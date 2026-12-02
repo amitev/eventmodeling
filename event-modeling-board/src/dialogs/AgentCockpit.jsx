@@ -107,11 +107,14 @@ function BuildControl({ builders, label, count, onBuild }) {
   );
 }
 
-function SliceTile({ slice, task, selected, onSelect, onRemove }) {
+const LOG_STATUSES = ['done', 'failed', 'blocked', 'changed'];
+
+function SliceTile({ slice, task, selected, logOpen, onSelect, onToggleLog }) {
   const status = task?.status ?? 'none';
+  const hasLog = LOG_STATUSES.includes(status);
   return (
     <li
-      className={`cockpit-slice ${status}${selected ? ' selected' : ''}${slice.fieldWarning ? ' has-warning' : ''}`}
+      className={`cockpit-slice ${status}${selected ? ' selected' : ''}${slice.fieldWarning ? ' has-warning' : ''}${hasLog ? ' has-log' : ''}`}
       aria-selected={selected}
       onMouseDown={(e) => {
         if (e.shiftKey) e.preventDefault(); // no text selection on Shift+click
@@ -125,6 +128,21 @@ function SliceTile({ slice, task, selected, onSelect, onRemove }) {
         <strong>{slice.name}</strong>
       </div>
       <div className="cockpit-slice-status">{task ? STATUS[status] : 'Not queued'}</div>
+      {hasLog && (
+        <button
+          type="button"
+          className={`cockpit-slice-log${logOpen ? ' active' : ''}`}
+          title="Build log"
+          aria-label="Build log"
+          aria-pressed={logOpen}
+          onClick={onToggleLog}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+            <rect x="2.5" y="1.5" width="11" height="13" rx="1" />
+            <path d="M5 5h6M5 8h6M5 11h4" />
+          </svg>
+        </button>
+      )}
       {slice.fieldWarning && (
         <span
           className="cockpit-slice-warning"
@@ -140,9 +158,6 @@ function SliceTile({ slice, task, selected, onSelect, onRemove }) {
           </svg>
         </span>
       )}
-      <div className="cockpit-slice-actions">
-        {removable(task) && <button type="button" onClick={() => onRemove([slice])}>Remove</button>}
-      </div>
     </li>
   );
 }
@@ -154,6 +169,7 @@ export function AgentCockpit({ chapters, queue, buttonRef, headerRef, onClose })
   const top = useBelowHeader(headerRef);
   const [error, setError] = useState('');
   const [picked, setPicked] = useState(() => new Set());
+  const [logSliceId, setLogSliceId] = useState(null);
   const anchor = useRef(null); // { chapterId, sliceId } of the last click without Shift
   const tasks = new Map(queue.tasks.map((task) => [task.sliceId, task]));
   const allSlices = chapters.flatMap(({ id: chapterId, contextId, slices }) =>
@@ -162,9 +178,9 @@ export function AgentCockpit({ chapters, queue, buttonRef, headerRef, onClose })
   const toBuild = selection.filter((slice) => buildable(tasks.get(slice.id)));
   const toRemove = selection.filter((slice) => removable(tasks.get(slice.id)));
 
-  // Build log: show when exactly one slice with a completed build is selected
-  const selectedCompletedSlice = selection.length === 1 && selection[0] && ['done', 'failed', 'blocked', 'changed'].includes(tasks.get(selection[0].id)?.status) ? selection[0] : null;
-  const selectedCompletedTask = selectedCompletedSlice ? tasks.get(selectedCompletedSlice.id) : null;
+  // Build log: opened only by the icon on a slice card, independent of the selection
+  const logTask = logSliceId ? tasks.get(logSliceId) : null;
+  const selectedCompletedTask = logTask && LOG_STATUSES.includes(logTask.status) ? logTask : null;
   const buildLogText = (selectedCompletedTask?.buildStatus ?? selectedCompletedTask?.status) === 'done'
     ? selectedCompletedTask.response : selectedCompletedTask?.error;
 
@@ -247,8 +263,9 @@ export function AgentCockpit({ chapters, queue, buttonRef, headerRef, onClose })
                       slice={slice}
                       task={tasks.get(slice.id)}
                       selected={picked.has(slice.id)}
+                      logOpen={logSliceId === slice.id}
                       onSelect={(e) => select(chapter, slice, e)}
-                      onRemove={remove}
+                      onToggleLog={() => setLogSliceId((id) => (id === slice.id ? null : slice.id))}
                     />
                   ))}
                 </ul>
