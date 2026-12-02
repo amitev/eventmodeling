@@ -190,8 +190,9 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .slice.flow-end::after { border-right: 2px dashed #e53935; }
 .slice-add.active { background: rgba(255, 255, 255, 0.9); color: #333; }
 .slice-actions { display: none; align-items: center; gap: 4px; flex: none; }
-/* To keep the header compact, its buttons (except the info button) show only while the mouse is over it. */
+/* Keep the compact header's buttons hidden until it is hovered, focused, or dragged. */
 .slice-header:hover .slice-actions, .slice-header:focus-within .slice-actions, .slice.dragging .slice-actions { display: flex; }
+.slice-header.editing .slice-actions { display: none; }
 .slice-add.slice-grip { cursor: grab; touch-action: none; }
 /* The slice being reordered follows the pointer; its elements settle in the new place on release. */
 .slice.dragging { background: rgba(138, 127, 201, 0.15); box-shadow: 0 0 0 2px rgba(138, 127, 201, 0.6); }

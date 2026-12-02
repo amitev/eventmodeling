@@ -187,7 +187,7 @@ export function SliceNode({ id, data }) {
         title="Connect this slice to another Chapter"
       />
       <div
-        className="slice-header nodrag nopan"
+        className={`slice-header nodrag nopan${editing ? ' editing' : ''}`}
         title={data.name}
         onPointerDown={(e) => {
           press.current = { x: e.clientX, y: e.clientY };
@@ -197,7 +197,6 @@ export function SliceNode({ id, data }) {
         onDoubleClick={() => setEditing(true)}
       >
         <div className="slice-title">
-          <InfoButton id={id} info={data.info} hotkey="Shift+I with a Cell of this slice selected" />
           {editing ? (
             <input
               ref={ref}
@@ -218,6 +217,7 @@ export function SliceNode({ id, data }) {
           )}
         </div>
         <div className="slice-actions">
+          <InfoButton id={id} info={data.info} hotkey="Shift+I with a Cell of this slice selected" />
           <AgentTaskButton id={id} className="slice-add" />
           <button
             className="slice-add slice-auto-name nodrag"
