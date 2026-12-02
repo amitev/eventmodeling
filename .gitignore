@@ -6,6 +6,7 @@ dist/
 cli/board/public/
 
 .em/
+prototype
 
 # Logs
 npm-debug.log*

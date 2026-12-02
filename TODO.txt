@@ -19,11 +19,14 @@ You can do this at any point, even much later. In an EVL (L=legacy) codebase, it
 
 
 Lanes
+- Make the (i) not always hidable
 
 Chapters
 
 Slices
 - duplicate slice as a result of all copy elements
+- Make the (i) not always hidable
+
 
 Elements
 - Automatic name from previous element - too hard to do correctly.
@@ -64,14 +67,27 @@ Guardrails
 API
 - load slice should include context and chapter info
 
+Agent reconnect every 5 seconds instead of 10
+
 Agent tasks
-- Task = chats?
+- Persist last 20 slice builder tasks
+- Failed slice build sholdn't have a remove button
+- What's the purpose of the Remove button?!
+
+- Tasks should have a state "Waiting for human" with a corresponding icon.
+- Reply prompt should be much shorter (if any at all) as everything is already in the context
 - Copy rules from Dilger
 
 Cockpit
 - Long slice titles
 
 Agentic
+
+
+Slice
+- get title from screen if only screen is there
+-
+
 - Ralph loop? - Agents should be like elves in a fairy tale. When you wake up - work is done. It sounds weird, but it matches pretty well.
 Not pushing work to agents, they pull it.
 - Invisible agents - What if an Agent gets notified what I´m doing? Why should I tell it to add examples? It should know. If an agent knows, I just added an Event to an Event Model - why wouldn´t it just add the examples? Silently.
