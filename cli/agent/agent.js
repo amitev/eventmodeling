@@ -297,8 +297,27 @@ async function buildSlice(url, agentId, task, dialect, model, children, signal) 
 }
 
 export function parseModelingResponse(dialect, output) {
-  const { status, response, cost, currency } = parseBuildResponse(dialect, output);
-  return { status, response, cost, currency };
+  const parsed = dialect.parseResponse(output);
+  const xmlMatch = parsed.result.match(/<build>([\s\S]*?)<\/build>/);
+  if (!xmlMatch) throw new Error('Invalid modeling task response: expected <build>...</build> XML');
+  const outcomeMatch = xmlMatch[1].match(/<outcome>(.*?)<\/outcome>/);
+  const responseMatch = xmlMatch[1].match(/<response>([\s\S]*?)<\/response>/);
+  if (!outcomeMatch || !responseMatch) {
+    throw new Error('Invalid modeling task response: missing <outcome> or <response> tags');
+  }
+  const statuses = {
+    success: 'done',
+    failed: 'failed',
+    'needs-information': 'needs-information',
+    'decision-required': 'decision-required',
+  };
+  const status = statuses[outcomeMatch[1].trim()];
+  if (!status) {
+    throw new Error('Invalid modeling task response: <outcome> must be success, failed, needs-information or decision-required');
+  }
+  const response = responseMatch[1].trim();
+  if (!response) throw new Error('Invalid modeling task response: <response> must be non-empty text');
+  return { status, response, cost: parsed.cost, currency: parsed.currency };
 }
 
 export function modelingPrompt(template, apiUrl, target, instruction, tempDir) {

@@ -74,7 +74,6 @@ Agent tasks
 - Failed slice build sholdn't have a remove button
 - What's the purpose of the Remove button?!
 
-- Tasks should have a state "Waiting for human" with a corresponding icon.
 - Reply prompt should be much shorter (if any at all) as everything is already in the context
 - Copy rules from Dilger
 

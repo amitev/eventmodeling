@@ -62,10 +62,12 @@ test('modeling task temp directories are prepared and cleaned before reporting s
   await fs.writeFile(path.join(tempRoot, 'keep.txt'), 'unrelated');
   const directories = new Set();
   for (const [name, result, expectedStatus] of [
-    ['success', '<build><success>true</success><response>Reviewed.</response></build>', 'done'],
-    ['failure', '<build><success>false</success><response>Needs a decision.</response></build>', 'failed'],
+    ['success', '<build><outcome>success</outcome><response>Reviewed.</response></build>', 'done'],
+    ['failure', '<build><outcome>failed</outcome><response>Could not finish the review.</response></build>', 'failed'],
+    ['needs information', '<build><outcome>needs-information</outcome><response>Which date range should I use?</response></build>', 'needs-information'],
+    ['decision required', '<build><outcome>decision-required</outcome><response>Choose the monthly or quarterly report.</response></build>', 'decision-required'],
     ['invalid response', 'invalid', 'failed'],
-    ['follow-up', '<build><success>true</success><response>Reviewed.</response></build>', 'done'],
+    ['follow-up', '<build><outcome>success</outcome><response>Reviewed.</response></build>', 'done'],
   ]) {
     await t.test(name, async (t) => {
       let stream;
@@ -94,7 +96,7 @@ test('modeling task temp directories are prepared and cleaned before reporting s
           assert.equal(new URL(url).searchParams.get('turnId'), task.turnId);
           return Response.json({ scope: { type: 'context', contextId: 'ctx' }, followUp: name === 'follow-up' });
         }
-        if (resource.endsWith('/done') || resource.endsWith('/failed')) {
+        if (/\/(?:done|failed|needs-information|decision-required)$/.test(resource)) {
           report = { status: resource.split('/').pop(), ...JSON.parse(options.body) };
           remainingAtReport = await fs.readdir(tempRoot);
           stream.enqueue(encoder.encode('event: stop\ndata: {}\n\n'));
@@ -126,16 +128,21 @@ test('modeling task temp directories are prepared and cleaned before reporting s
       assert.equal(report.turnId, task.turnId);
       if (name === 'invalid response') {
         assert.equal(report.response, null);
-        assert.match(report.error, /Invalid build response/);
+        assert.match(report.error, /Invalid modeling task response/);
       } else {
-        assert.equal(report.response, name === 'failure' ? 'Needs a decision.' : 'Reviewed.');
+        const responses = {
+          failure: 'Could not finish the review.',
+          'needs information': 'Which date range should I use?',
+          'decision required': 'Choose the monthly or quarterly report.',
+        };
+        assert.equal(report.response, responses[name] ?? 'Reviewed.');
         assert.equal(report.error, undefined);
       }
       assert.deepEqual(remainingAtReport, ['keep.txt']);
       assert.equal(await fs.readFile(path.join(tempRoot, 'keep.txt'), 'utf8'), 'unrelated');
     });
   }
-  assert.equal(directories.size, 4);
+  assert.equal(directories.size, 6);
 });
 
 test('build response maps success and failure to queue outcomes', () => {

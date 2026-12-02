@@ -100,11 +100,12 @@ test('modeling history retains the last 10 completions and all unfinished tasks 
   const interrupted = tasks.add({ ...input, modeler: 'Haydn' });
   tasks.next('Haydn');
   const finished = [];
+  const outcomes = ['done', 'failed', 'needs-information', 'decision-required'];
   for (let index = 0; index < 12; index++) {
     const task = tasks.add(input);
     finished.push(task);
     assert.equal(tasks.next('Mozart').id, task.id);
-    tasks.finish(task.id, 'Mozart', index % 2 ? 'failed' : 'done', `Response ${index}`, null, 0.125, 'USD');
+    tasks.finish(task.id, 'Mozart', outcomes[index % outcomes.length], `Response ${index}`, null, 0.125, 'USD');
   }
   // An old task finishing last must survive retention without moving above newer-created tasks.
   tasks.finish(interrupted.id, 'Haydn', 'done', 'Finished late');
@@ -115,7 +116,7 @@ test('modeling history retains the last 10 completions and all unfinished tasks 
   assert.deepEqual(before.map(({ id }) => id), [
     queued.id, running.id, ...finished.slice(3).reverse().map(({ id }) => id), interrupted.id,
   ]);
-  assert.equal(before.filter(({ status }) => status === 'done' || status === 'failed').length, 10);
+  assert.equal(before.filter(({ status }) => outcomes.includes(status)).length, 10);
   const stored = JSON.parse(await fs.readFile(path.join(root, '.em', '.tasks', 'modeling.json'), 'utf8'));
   assert.deepEqual(stored.map(({ id }) => id), before.map(({ id }) => id));
   assert.equal(stored[1].turns.at(-1).status, 'queued');
@@ -189,18 +190,25 @@ test('scope validation rejects stale Cells, moved elements and extra target IDs'
   assert.deepEqual(resolveModelingScope(model, cell).scope, cell);
 });
 
-test('modeling response preserves agent feedback and rejects success-shaped invalid responses', () => {
-  const response = '<build><success>false</success><response>Outside-scope work is needed.</response></build>';
-  assert.deepEqual(parseModelingResponse(claude, JSON.stringify({ result: response })), {
-    status: 'failed', response: 'Outside-scope work is needed.',
-  });
+test('modeling response maps explicit outcomes and rejects invalid responses', () => {
+  for (const [outcome, status] of [
+    ['success', 'done'],
+    ['failed', 'failed'],
+    ['needs-information', 'needs-information'],
+    ['decision-required', 'decision-required'],
+  ]) {
+    const response = `<build><outcome>${outcome}</outcome><response>Agent feedback.</response></build>`;
+    assert.deepEqual(parseModelingResponse(claude, JSON.stringify({ result: response })), {
+      status, response: 'Agent feedback.',
+    });
+  }
   for (const value of [
     '{"success":true,"response":"Done"}',
-    '<build><success>true</success></build>',
-    '<build><success>true</success><response> </response></build>',
-    '<build><success>yes</success><response>Done</response></build>',
+    '<build><outcome>success</outcome></build>',
+    '<build><outcome>success</outcome><response> </response></build>',
+    '<build><outcome>unknown</outcome><response>Done</response></build>',
   ]) {
-    assert.throws(() => parseModelingResponse(claude, JSON.stringify({ result: value })), /Invalid build response/);
+    assert.throws(() => parseModelingResponse(claude, JSON.stringify({ result: value })), /Invalid modeling task response/);
   }
   assert.equal(
     modelingPrompt('{apiUrl}\n{scope}\n{instruction}', 'http://localhost:4400/api/model', { label: '{instruction}' }, 'Keep {scope} literal'),
@@ -222,7 +230,7 @@ test('modeling API routes only to selected modelers and expose queued history an
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}/api`;
   const request = async (method, resource, body, status) => {
-    const completion = resource.match(/\/modeling-tasks\/([^/]+)\/(?:done|failed)$/);
+    const completion = resource.match(/\/modeling-tasks\/([^/]+)\/(?:done|failed|needs-information|decision-required)$/);
     if (method === 'POST' && completion) body = { turnId: completion[1], ...body };
     const response = await fetch(base + resource, {
       method, ...(body === undefined ? {} : {
@@ -281,6 +289,8 @@ test('modeling API routes only to selected modelers and expose queued history an
   await request('POST', `/agents/${other.id}/modeling-tasks/${first.id}/done`, { response: 'Wrong agent' }, 409);
   await request('POST', `${endpoint}/done`, { response: ' ' }, 400);
   await request('POST', `${endpoint}/done`, { turnId: null, response: 'Missing turn.' }, 400);
+  await request('POST', `${endpoint}/needs-information`, {}, 400);
+  await request('POST', `${endpoint}/decision-required`, { response: ' ' }, 400);
   await request('POST', `${endpoint}/failed`, {}, 400);
   await request('POST', `${endpoint}/done`, { response: 'Checked all slices.' }, 204);
   assert.equal((await modeler.event('modeling-task')).id, second.id);
@@ -288,11 +298,11 @@ test('modeling API routes only to selected modelers and expose queued history an
   assert.deepEqual(history.map(({ id }) => id), [separate.id, second.id, first.id]);
   assert.equal(history[2].response, 'Checked all slices.');
   assert.equal(history[2].status, 'done');
-  await request('POST', `/agents/${modeler.id}/modeling-tasks/${second.id}/failed`, { response: 'Needs a decision.' }, 204);
-  const failed = (await request('GET', '/modeling-tasks', undefined, 200))[1];
-  assert.equal(failed.status, 'failed');
-  assert.equal(failed.response, 'Needs a decision.');
-  assert.equal(failed.error, null);
+  await request('POST', `/agents/${modeler.id}/modeling-tasks/${second.id}/needs-information`, { response: 'Which date range should I use?' }, 204);
+  const needsInformation = (await request('GET', '/modeling-tasks', undefined, 200))[1];
+  assert.equal(needsInformation.status, 'needs-information');
+  assert.equal(needsInformation.response, 'Which date range should I use?');
+  assert.equal(needsInformation.error, null);
   await request('POST', `/agents/${other.id}/modeling-tasks/${separate.id}/failed`, { error: 'Could not reach model API.' }, 204);
   const technical = (await request('GET', '/modeling-tasks', undefined, 200))[0];
   assert.equal(technical.status, 'failed');
@@ -304,7 +314,7 @@ test('modeling API routes only to selected modelers and expose queued history an
   const followUp = await request('POST', messages, { prompt: 'Cover all cases.' }, 201);
   assert.equal(followUp.id, second.id);
   assert.equal(followUp.turns.length, 2);
-  assert.equal(followUp.turns[0].response, 'Needs a decision.');
+  assert.equal(followUp.turns[0].response, 'Which date range should I use?');
   assert.equal((await modeler.event('modeling-task')).turnId, followUp.turnId);
   await request('POST', messages, { prompt: 'Too early.' }, 409);
   const followUpEndpoint = `/agents/${modeler.id}/modeling-tasks/${second.id}`;
@@ -312,13 +322,20 @@ test('modeling API routes only to selected modelers and expose queued history an
   const followUpScope = await request('GET', `${followUpEndpoint}/scope?turnId=${followUp.turnId}`, undefined, 200);
   assert.equal(followUpScope.followUp, true);
   await request('POST', `${followUpEndpoint}/done`, { response: 'Stale reply.' }, 409);
-  await request('POST', `${followUpEndpoint}/done`, { turnId: followUp.turnId, response: 'All scenarios added.' }, 204);
+  await request('POST', `${followUpEndpoint}/decision-required`, { turnId: followUp.turnId, response: 'Choose the standard or extended report.' }, 204);
+  const decisionStatus = (await request('GET', '/modeling-tasks', undefined, 200)).find(({ id }) => id === second.id);
+  assert.equal(decisionStatus.status, 'decision-required');
+  assert.equal(decisionStatus.response, 'Choose the standard or extended report.');
+  const decisionFollowUp = await request('POST', messages, { prompt: 'Use the extended report.' }, 201);
+  assert.equal(decisionFollowUp.turns.length, 3);
+  assert.equal((await modeler.event('modeling-task')).turnId, decisionFollowUp.turnId);
+  await request('POST', `${followUpEndpoint}/done`, { turnId: decisionFollowUp.turnId, response: 'The extended report is ready.' }, 204);
   await request('DELETE', `/agents/${modeler.id}`, undefined, 204);
   await request('POST', messages, { prompt: 'Continue.' }, 409);
   const reconnected = await connect('Mozart', 'modeler');
   const resumed = await request('POST', messages, { prompt: 'Check the corner cases too.' }, 201);
   assert.equal((await reconnected.event('modeling-task')).turnId, resumed.turnId);
-  assert.equal(resumed.turns.length, 3);
+  assert.equal(resumed.turns.length, 4);
   assert.deepEqual(resumed.scope, scope);
   const contextScope = { type: 'context', contextId: context.id };
   const contextTask = await request('POST', '/modeling-tasks', {

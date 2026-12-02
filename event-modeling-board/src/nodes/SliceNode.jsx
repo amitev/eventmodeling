@@ -21,13 +21,12 @@ import { BoardActions } from '../state/BoardActions.js';
 import { AgentTaskButton, chapterMetadataOf, CopyContextButton, InfoButton, useChapterDrag, useHorizontalDrag } from './parts.jsx';
 
 // A slice is a vertical band across all lanes: one end-to-end piece of behavior. It is not
-// selectable; clicking its header selects the top Cell of the slice.
+// selectable; its header is used to move the Chapter, rename the slice or reorder it.
 export function SliceNode({ id, data }) {
   const { setNodes, getNodes } = useReactFlow();
   const startDrag = useHorizontalDrag();
   const [editing, setEditing] = useState(false);
   const ref = useRef(null);
-  const press = useRef(null);
   // The last slice of a Chapter cannot be deleted.
   const canRemove = useStore((s) => chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).sliceCount > 1);
   // The last slice of a Chapter has no right border: the Chapter outline is there.
@@ -95,7 +94,7 @@ export function SliceNode({ id, data }) {
   const history = useContext(HistoryContext);
   const zoom = useStore((s) => s.transform[2]);
   const [lift, setLift] = useState(null); // while dragging: how far the header is from its place, in px
-  const { addSliceAfter, removeSlice, selectCell, activate, compactChapter } = useContext(BoardActions);
+  const { addSliceAfter, removeSlice, activate, compactChapter } = useContext(BoardActions);
 
   const startReorder = (e) => {
     if (e.button !== 0) return;
@@ -147,17 +146,6 @@ export function SliceNode({ id, data }) {
     window.addEventListener('pointercancel', up);
   };
 
-  // A plain click (no drag) on the header selects the top Cell of this slice.
-  const selectTopCell = (e) => {
-    if (e.target.closest('button, input')) return;
-    const p = press.current;
-    if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) >= 4) return;
-    const ns = getNodes();
-    const chapterId = ns.find((n) => n.id === id)?.parentId;
-    const top = lanesOf(ns, chapterId)[0];
-    if (top) selectCell({ chapterId, laneId: top.id, sliceId: id });
-  };
-
   // Each drag is computed from a snapshot taken at pointer-down, so the following
   // slices, their elements and a grown Chapter follow the edge both ways.
   const resizeRight = (e) => {
@@ -190,10 +178,8 @@ export function SliceNode({ id, data }) {
         className={`slice-header nodrag nopan${editing ? ' editing' : ''}`}
         title={data.name}
         onPointerDown={(e) => {
-          press.current = { x: e.clientX, y: e.clientY };
           startChapterDrag(e);
         }}
-        onClick={selectTopCell}
         onDoubleClick={() => setEditing(true)}
       >
         <div className="slice-title">

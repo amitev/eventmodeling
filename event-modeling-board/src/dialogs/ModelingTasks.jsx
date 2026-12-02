@@ -4,12 +4,29 @@ import { RobotIcon } from '../AgentIcons.jsx';
 import { MarkdownEditor, renderMarkdown } from './InfoDialog.jsx';
 import { useBackdropClose, useBelowHeader, useModalFocus, useOutsideClose } from './popup.js';
 
-const STATUS = { queued: 'Queued', running: 'In progress', done: 'Done', failed: 'Failed' };
+const STATUS = {
+  queued: 'Queued',
+  running: 'In progress',
+  done: 'Done',
+  failed: 'Failed',
+  'needs-information': 'Needs more information',
+  'decision-required': 'Decision required',
+};
 const STATUS_ICON = {
   queued: <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.8" />,
   running: <path d="M8 2.5a5.5 5.5 0 1 0 5.5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />,
   done: <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
   failed: <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />,
+  'needs-information': <>
+    <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    <path d="M6.3 6.2a1.8 1.8 0 1 1 2.8 1.5c-.7.4-1.1.8-1.1 1.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <circle cx="8" cy="11.8" r=".65" fill="currentColor" />
+  </>,
+  'decision-required': <>
+    <path d="M8 1.8 14.2 13H1.8L8 1.8Z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+    <path d="M8 5.2v3.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <circle cx="8" cy="10.8" r=".65" fill="currentColor" />
+  </>,
 };
 
 function formatDuration({ startedAt, completedAt }) {
@@ -225,7 +242,8 @@ export function ModelingTaskComposer({ target, agents, onSend, onClose }) {
 
 function TaskConversation({ task, agents, onReply }) {
   const active = task.status === 'queued' || task.status === 'running';
-  const [open, setOpen] = useState(active);
+  const needsUserInput = task.status === 'needs-information' || task.status === 'decision-required';
+  const [open, setOpen] = useState(active || needsUserInput);
   const [prompt, setPrompt] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -235,8 +253,8 @@ function TaskConversation({ task, agents, onReply }) {
   const blocked = active ? 'Wait for the current reply to finish.'
     : !modeler ? `Connect modeler "${task.modeler}" to continue this conversation.` : '';
   useEffect(() => {
-    if (active) setOpen(true);
-  }, [active]);
+    if (active || needsUserInput) setOpen(true);
+  }, [active, needsUserInput]);
   const send = async () => {
     if (inFlight.current || blocked || !prompt.trim()) return;
     inFlight.current = true;

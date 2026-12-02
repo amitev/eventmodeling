@@ -1344,7 +1344,7 @@ function Board() {
   useEffect(() => watchRevision(revisionSync.notify), [revisionSync]);
 
   const completedModelingTasks = modelingTasks.tasks
-    .filter((task) => task.status === 'done' || task.status === 'failed')
+    .filter((task) => ['done', 'failed', 'needs-information', 'decision-required'].includes(task.status))
     .map((task) => task.turnId).join(',');
   useEffect(() => {
     if (!completedModelingTasks) return;

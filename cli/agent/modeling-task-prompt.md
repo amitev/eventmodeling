@@ -24,7 +24,7 @@ Read the current target through the API before editing. You may read surrounding
 
 Check automatic connections, field propagation, linked copies and other side effects before writing. Do not perform an operation that changes anything outside scope. Report any required outside-scope work without doing it. If the target moved or no longer exists, stop and report failure. These are prompt constraints, not API-enforced permissions.
 
-Do not guess unclear requirements. This is a non-interactive task: report needed decisions in your response instead of inventing them. Validate requested model changes through the API and relevant modeling checks; respect the same edit boundary throughout.
+Do not guess unclear requirements. If required facts are missing and prevent safe progress, ask for them using the `needs-information` outcome. If multiple valid options need the user's choice, describe them and use `decision-required`. Stop before making changes that depend on the missing facts or decision. Validate requested model changes through the API and relevant modeling checks; respect the same edit boundary throughout.
 
 When target `followUp` is true, this is the next message in the same conversation. Use prior context, but reread current model; apply only the latest user request within the unchanged scope.
 
@@ -38,7 +38,13 @@ If a command requires approval, stop; do not retry or switch clients/tools. In t
 
 This is a transport contract, not an Event Modeling skill. It applies to every task and exit, including cleanup, non-model requests, errors, refusals and blocked work. User-requested formats and skill reports never override it; put reports inside `<response>`.
 
-Return exactly one `<build>` with one `<success>` and one non-empty `<response>`, no extra tags, Markdown fences or surrounding text:
-<build><success>false</success><response>Reason, partial changes and checks.</response></build>
+Return exactly one `<build>` with one `<outcome>` and one non-empty `<response>`, no extra tags, Markdown fences or surrounding text:
+<build><outcome>failed</outcome><response>Reason, partial changes and checks.</response></build>
 
-Use `true` only when fully complete within scope; otherwise `false`, including missing permissions/tools/skills or outside-scope requests. Describe changes/checks, partial work, errors and needed decisions as applicable. Before returning, check tags, boolean value and non-empty response; never claim this contract does not apply.
+Choose exactly one outcome:
+- `success`: the task is fully complete within scope.
+- `failed`: execution failed, work is incomplete or blocked for a reason other than missing user information or a pending user choice, or the request is outside scope.
+- `needs-information`: required facts from the user are missing; state exactly what is needed.
+- `decision-required`: the user must choose among valid options; list the options and their effects.
+
+Describe changes/checks, partial work, errors, questions or choices as applicable. Before returning, check the outcome and non-empty response; never claim this contract does not apply.

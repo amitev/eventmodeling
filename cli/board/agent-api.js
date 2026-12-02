@@ -210,7 +210,9 @@ export function agentApi(store, rootDir) {
   router.post('/modeling-tasks/:taskId/messages', async (req, res) => {
     const prompt = text(req.body?.prompt, 'Message is required');
     const task = modelingTasks.get(req.params.taskId);
-    if (!['done', 'failed'].includes(task.status)) throw new HttpError(409, 'Wait for the current reply to finish');
+    if (!['done', 'failed', 'needs-information', 'decision-required'].includes(task.status)) {
+      throw new HttpError(409, 'Wait for the current reply to finish');
+    }
     const session = modelerByName(task.modeler);
     if (!session) throw new HttpError(409, `Modeler "${task.modeler}" must be connected`);
     await store.read((model) => resolveModelingScope(model, task.scope, { followUp: true }));
@@ -231,15 +233,15 @@ export function agentApi(store, rootDir) {
     res.set('Cache-Control', 'no-store').json({ ...target, followUp });
   });
 
-  for (const result of ['done', 'failed']) {
+  for (const result of ['done', 'failed', 'needs-information', 'decision-required']) {
     router.post(`/agents/:id/modeling-tasks/:taskId/${result}`, (req, res) => {
       const session = liveModeler(req.params.id);
       const turnId = text(req.body?.turnId, 'Turn id is required');
       const response = req.body?.response == null ? null : text(req.body.response, 'Agent response must not be blank');
       const error = result === 'failed' && req.body?.error != null
         ? text(req.body.error, 'Task error must not be blank') : null;
-      if (result === 'done' ? response === null : response === null && error === null) {
-        throw new HttpError(400, result === 'done' ? 'Agent response is required' : 'Agent response or task error is required');
+      if (result === 'failed' ? response === null && error === null : response === null) {
+        throw new HttpError(400, result === 'failed' ? 'Agent response or task error is required' : 'Agent response is required');
       }
       const cost = typeof req.body?.cost === 'number' && Number.isFinite(req.body.cost) && req.body.cost >= 0
         ? req.body.cost : null;

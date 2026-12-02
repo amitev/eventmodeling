@@ -3,18 +3,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { HttpError } from './http-error.js';
 
-const completed = (task) => task.status === 'done' || task.status === 'failed';
+const RESULT_STATUSES = ['done', 'failed', 'needs-information', 'decision-required'];
+const completed = (task) => RESULT_STATUSES.includes(task.status);
 const timestamp = (value) => typeof value === 'string' && Number.isFinite(Date.parse(value));
 const current = (task) => task.turns.at(-1);
 const validTurn = (turn) => turn && typeof turn.id === 'string' &&
   Number.isSafeInteger(turn.sequence) && turn.sequence > 0 &&
   typeof turn.prompt === 'string' && turn.prompt.trim() &&
-  ['queued', 'running', 'done', 'failed'].includes(turn.status) && timestamp(turn.createdAt) &&
+  ['queued', 'running', ...RESULT_STATUSES].includes(turn.status) && timestamp(turn.createdAt) &&
   (turn.startedAt === null || timestamp(turn.startedAt)) &&
   (turn.response === null || typeof turn.response === 'string') &&
   (turn.error === null || typeof turn.error === 'string') &&
   (completed(turn)
-    ? timestamp(turn.completedAt) && (turn.status === 'done' ? turn.response : turn.response || turn.error)
+    ? timestamp(turn.completedAt) && (turn.status === 'failed' ? turn.response || turn.error : turn.response)
     : turn.completedAt === null) &&
   (turn.cost === null || typeof turn.cost === 'number' && Number.isFinite(turn.cost) && turn.cost >= 0) &&
   (turn.currency === null || typeof turn.currency === 'string');
