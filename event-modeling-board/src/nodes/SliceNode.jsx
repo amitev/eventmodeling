@@ -76,8 +76,10 @@ export function SliceNode({ id, data }) {
       AUTOMATION: 'processor',
       TRANSLATION: 'processor',
     }[type];
-    if (!sourceKind) return;
-    const sources = elements.filter((n) => n.data.kind === sourceKind);
+    // A slice holding just one Screen takes its name.
+    const lone = elements.length === 1 && elements[0].data.kind === 'screen';
+    if (!sourceKind && !lone) return;
+    const sources = lone ? elements : elements.filter((n) => n.data.kind === sourceKind);
     if (sources.length !== 1) return;
     const source = sources[0];
     const sourceName = source.data.copyOf
