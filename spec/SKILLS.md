@@ -43,6 +43,10 @@ Requirements and learnings for skills and agent workflows, not board or server b
 - **A5.2** Navigation, review and implementation skills read `isList` from element/Chapter content, following `copyOf`; outline/search omit it. Report conflicts with documented query behavior; read-only skills never fix flags.
 - **A5.3** Generated implementation skills map `isList` through confirmed stack decisions; item fields stay separate (R9.9). Conflicts block implementation.
 - **A5.4** Prototype export includes each Read Model's original `isList` as a boolean, default `false`.
+- **A5.5** Prototype `execute()` rejects missing required Command fields before writing Events; `optional: true` and `generated: true` fields are exempt. Screen, Automation and scenario paths share the check.
+- **A5.6** With user confirmation, prototype may bind Read Model table columns by header labels when Screen HTML has no id/class hooks; it does not edit board HTML.
+- **A5.7** Prototype applies explicit, unambiguous scenario-description rules to outcomes; conflicting or missing rules remain gaps, never invented.
+- **A5.8** Prototype tabs stay horizontal and content-sized; render view content only in panes and scope pane lookup away from tab buttons.
 
 ## 6. Scenario-driven tests
 

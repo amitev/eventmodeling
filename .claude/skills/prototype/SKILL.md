@@ -43,6 +43,8 @@ Hand-write page once; rewrite only for engine/layout changes. Model-only changes
 
 Header: Screen tabs, **Automations** only if `MODEL.processors` nonempty, **Scenarios**, **Events**, **Reset** (empties store). Toast shows every action's result.
 
+Keep tabs horizontal and content-sized. Render view content in its pane, never its tab button; scope pane lookup to the views container because both may share `data-view`.
+
 **Screen tabs:** one per Screen name; duplicate names across Chapters still get separate tabs labelled by Chapter.
 - HTML is full document with global styles: isolate in `<iframe srcdoc>`.
 - Parent attaches listeners/renders via `frame.contentDocument` after `load`. **Set handler for every HTML Screen; clear `frame.onload = null` for URL/placeholders** to prevent stale handlers and cross-origin access.
@@ -58,14 +60,16 @@ Header: Screen tabs, **Automations** only if `MODEL.processors` nonempty, **Scen
 **Command values:** Screen text inputs → text, checkboxes → booleans. `list: true` unsupported: warn. Empty = `''` / `false`.
 
 **Executing a Command** `execute(command, values, store)`:
+**Outcome selection:** Apply explicit, unambiguous scenario descriptions/examples before generic matching; if several rules apply, use scenario list order.
 1. Candidates: scenarios with `when.element` = Command id.
 2. Applies only if both match:
    - **Given:** every entry matches stored Event id = `element`; for each shared Command/Event field, Command value is empty or equals Event value. Repeated entries for same Event need **distinct stored Events**.
    - **When:** compare actual values against `when.example` (absent = empty) for **nongenerated** Command fields. Booleans equal; others both empty or both nonempty. **Do not compare typed text itself.**
 3. Use **first matching scenario in list order**.
-4. `error`: refuse with exact text; store nothing.
-5. Otherwise append one Event per `then`, in order. Each data field's precedence: **nonempty same-name Command value → matching Given Event's same-name value → generated value if marked (`uuid`: new UUID; `date`/`datetime`: now) → Then example → empty**.
-6. No match: refuse **"No scenario covers this case"**, naming missing Given Events or mismatched field. Model gap; never invent behavior.
+4. **Before applying it**, validate every Command field where `optional !== true` and `generated !== true`. A nonblank value from Screen, Read Model row, Automation values or matching Given Events satisfies it; `false` and `0` count as present. Validate required nested object fields recursively. If any required value is missing or unsupported, refuse with its field path and write no Events. Keep this guard in shared `execute()` so Screen actions, Automations and scenario checks all enforce it; never rely on mockup `required` attributes.
+5. `error`: refuse with exact text; store nothing.
+6. Otherwise append one Event per `then`, in order. Each data field's precedence: **nonempty same-name Command value → matching Given Event's same-name value → generated value if marked (`uuid`: new UUID; `date`/`datetime`: now) → Then example → empty**.
+7. No match: refuse **"No scenario covers this case"**, naming missing Given Events or mismatched field. Model gap; never invent behavior.
 
 **Read Models** `project(readModel, store)`: fold entries with id in `readModel.eventIds`, in store order. **Only Events with feeding arrows count**; worker completion without arrow never closes item (export warns).
 - Key: Read Model `identifier: true` fields also present on Event. No key: append-only rows; warn to mark an identifier.
@@ -75,6 +79,7 @@ Header: Screen tabs, **Automations** only if `MODEL.processors` nonempty, **Scen
 - Plain Read Model removal Events: **ask**, never infer from Deleted/Removed/Cancelled/Closed names. Record answer as `const REMOVING = [Event ids]` atop page script; treat like `closingEventIds`.
 
 **Screen data:** for each `readModelIds` entry, match normalized element id/class to normalized field name. Set `textContent` (`value` for inputs). For a multi-item query, list template = first repeated sibling with same tag/class containing matching elements; clone/fill once per result item, remove template. Empty result: one **"No items"** line.
+- If no id/class bindings exist, propose a table-header-to-field mapping and ask the user to confirm it. Confirmed mappings are prototype-only; never edit board HTML for this fallback. Ask/report unmapped or ambiguous headers.
 
 **Acting on a Screen.**
 - `input`/`select`/`textarea` → Command field by normalized field name matching input id or label text. Label: `label[for]` or wrapping label; neither: nearest preceding element in same container (`previousElementSibling`, else parent's `previousElementSibling`), e.g. div/span/heading.
