@@ -202,7 +202,7 @@ export function agentApi(store, rootDir) {
     const prompt = text(req.body?.prompt, 'Task prompt is required');
     const target = await store.read((model) => resolveModelingScope(model, req.body?.scope));
     const session = liveModeler(agentId);
-    const task = modelingTasks.add({ ...target, prompt, modeler: session.name, harness: session.harness });
+    const task = modelingTasks.add({ ...target, prompt, modeler: session.name, harness: session.harness, model: session.model });
     res.status(201).json(task);
     dispatchModeling(session.name);
   });
@@ -217,7 +217,7 @@ export function agentApi(store, rootDir) {
     if (!session) throw new HttpError(409, `Modeler "${task.modeler}" must be connected`);
     await store.read((model) => resolveModelingScope(model, task.scope, { followUp: true }));
     if (modelerByName(task.modeler) !== session) throw new HttpError(409, 'Original modeler disconnected');
-    const updated = modelingTasks.reply(task.id, prompt);
+    const updated = modelingTasks.reply(task.id, prompt, session.model);
     res.status(201).json(updated);
     dispatchModeling(session.name);
   });

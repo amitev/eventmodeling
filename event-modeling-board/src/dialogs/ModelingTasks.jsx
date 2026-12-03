@@ -277,7 +277,7 @@ function TaskConversation({ task, agents, onReply }) {
         <strong>{task.label}</strong>
         <span>{formatTotalCost(task.turns)}</span>
       </summary>
-      <div className="task-location">{task.scope.type} - {task.modeler}</div>
+      <div className="task-location">{task.scope.type} - {task.modeler}{task.model ? ` (${task.model})` : ''}</div>
       {task.turns.map((turn, index) => (
         <section className="modeling-task-turn" key={turn.id} aria-label={`Message ${index + 1}`}>
           <div className="task-location">

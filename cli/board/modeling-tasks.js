@@ -54,6 +54,7 @@ function readTasks(file) {
     !task || ['id', 'contextId', 'label', 'modeler'].some((key) => typeof task[key] !== 'string' || !task[key].trim()) ||
     !task.scope || !['context', 'chapter', 'slice', 'cell', 'element'].includes(task.scope.type) ||
     !timestamp(task.createdAt) || ![null, 'claude'].includes(task.harness) ||
+    !(task.model == null || typeof task.model === 'string' && task.model.trim()) ||
     !Array.isArray(task.turns) || !task.turns.length || task.turns.some((turn, index) =>
       !validTurn(turn) || index < task.turns.length - 1 && !completed(turn)) ||
     new Set(task.turns.map((turn) => turn.id)).size !== task.turns.length
@@ -154,20 +155,20 @@ export function createModelingTasks(rootDir) {
   return {
     list: () => tasks.map(copy),
     get: (id) => copy(find(id)),
-    add({ scope, contextId, label, prompt, modeler, harness = 'claude' }) {
+    add({ scope, contextId, label, prompt, modeler, harness = 'claude', model = null }) {
       const id = randomUUID();
       const turn = newTurn(id, prompt);
       const task = {
-        id, scope: { ...scope }, contextId, label, modeler, harness,
+        id, scope: { ...scope }, contextId, label, modeler, harness, model,
         createdAt: turn.createdAt, turns: [turn],
       };
       commit([task, ...tasks]);
       return copy(task);
     },
-    reply(id, prompt) {
+    reply(id, prompt, model) {
       const task = find(id);
       if (!completed(current(task))) throw new HttpError(409, 'Wait for the current reply to finish');
-      const updated = { ...task, harness: 'claude', turns: [...task.turns, newTurn(randomUUID(), prompt)] };
+      const updated = { ...task, harness: 'claude', model: model ?? task.model ?? null, turns: [...task.turns, newTurn(randomUUID(), prompt)] };
       commit(tasks.map((item) => item.id === id ? updated : item));
       return copy(updated);
     },
