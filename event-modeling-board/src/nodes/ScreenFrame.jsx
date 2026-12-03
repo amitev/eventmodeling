@@ -14,6 +14,7 @@ function observeContent(doc, report) {
     pending = 0;
     const watch = new Set();
     let bounds = null;
+    let canvasColor = null;
     const add = (rect, clip) => {
       const left = Math.max(rect.left, clip.left);
       const top = Math.max(rect.top, clip.top);
@@ -35,6 +36,7 @@ function observeContent(doc, report) {
       const border = ['Top', 'Right', 'Bottom', 'Left'].some((side) =>
         parseFloat(style[`border${side}Width`]) > 0 &&
         style[`border${side}Style`] !== 'none' && !transparent(style[`border${side}Color`]));
+      if (!canvasColor && element !== doc.body && visible && canvas && !transparent(style.backgroundColor)) canvasColor = style.backgroundColor;
       const outlined = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
       const surface = style.backgroundImage !== 'none' || !transparent(style.backgroundColor);
       const replaced = /^(INPUT|SELECT|TEXTAREA|BUTTON|IMG|SVG|CANVAS|VIDEO|IFRAME|OBJECT|EMBED|HR)$/i.test(element.tagName);
@@ -62,8 +64,10 @@ function observeContent(doc, report) {
     for (const element of observed) if (!watch.has(element)) resize.unobserve(element);
     for (const element of watch) if (!observed.has(element)) resize.observe(element);
     observed = watch;
+    const pageColors = [doc.documentElement, doc.body].map((el) => view.getComputedStyle(el).backgroundColor);
     const result = bounds ? {
       x: bounds.left, y: bounds.top, width: bounds.right - bounds.left, height: bounds.bottom - bounds.top,
+      background: pageColors.find((color) => !transparent(color)) ?? canvasColor,
     } : null;
     const signature = JSON.stringify(result);
     if (signature !== previous) {
@@ -147,8 +151,11 @@ export function ScreenFrame({ html, url, title, width, height, className, script
   };
   const current = measurement?.token === token ? measurement : null;
   const fit = fitMockup(url ? null : current?.bounds, width, height);
+  // The frame may come from a sandboxed page: accept only a plain colour.
+  const background = !url && /^rgba?\([\d\s.,%/]+\)$/.test(current?.bounds?.background ?? '') ? current.bounds.background : null;
   return (
     <>
+      {background && <div className="screen-frame-canvas" style={{ background }} />}
       <iframe
         ref={frame}
         key={url ?? 'code'}

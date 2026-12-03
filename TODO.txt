@@ -29,8 +29,6 @@ Elements
 
 Screens
 
-Specs
-- To learn the difference between GWT and storylines and see what to do with them - storylines are only for the READ models.
 
 Common
 
@@ -40,7 +38,6 @@ Export
 - Generate diagrams - story telling, BPMN, etc.
 
 Prototypes
-- TEST it again before DEMO
 - Just zoom in on the interesting part of the model and ask the agent to build a prototype. No need to tell it for what - it´ll know. The Prototype implements the Business Logic as defined in the Event Model. It takes only a few minutes - and every change is incremental from there.
 
 Other features to add
@@ -63,8 +60,6 @@ Agent reconnect every 5 seconds instead of 10
 
 Agent tasks
 - Persist last 20 slice builder tasks
-- Failed slice build sholdn't have a remove button
-- What's the purpose of the Remove button?!
 
 - Reply prompt should be much shorter (if any at all) as everything is already in the context
 - Copy rules from Dilger

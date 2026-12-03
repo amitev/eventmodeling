@@ -108,6 +108,7 @@ Requirements and learnings for skills and agent workflows, not board or server b
 
 - **A13.1** `html-screen` adds unique, semantic `id` attributes to relevant field controls and highlightable targets when applicable; omit decorative wrappers.
 - **A13.2** Screen highlights prefer unique, non-empty HTML ids; structural paths are fallback.
+- **A13.3** `html-screen` puts the page background on the outermost element and never forces page height (`min-height:768px`, `100vh`). The board fills the preview with that colour (R3.8a).
 
 ## 14. Slice-scoped lane changes
 

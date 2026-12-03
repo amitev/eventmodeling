@@ -51,7 +51,7 @@ Guidelines:
 - **Static, view-only:** no JavaScript or interactivity beyond static HTML; sandbox blocks scripts/form submission.
 - One standalone markup per Screen; **omit `<html>`, `<head>`, `<body>`**, server adds them.
 - Prefer inline styles (`style="..."`); small `<style>` block allowed. No CSS frameworks, CDN links or external files.
-- **Full width by default:** no outer fixed/max width or auto-centred narrow card. Use `width:100%` or block default, ordinary padding. Specific width only when user explicitly requests (e.g. mobile layout, 420px card). Inner layout may use grid/percentages/flex. Prefer realistic full-bleed background (e.g. light gray) over bare white form.
+- **Full width by default:** no outer fixed/max width or auto-centred narrow card. Use `width:100%` or block default, ordinary padding. Specific width only when user explicitly requests (e.g. mobile layout, 420px card). Inner layout may use grid/percentages/flex. Prefer realistic full-bleed background (e.g. light gray) over bare white form. Put the page background on the outermost element, and size content by itself: no `min-height:768px`/`100vh` to fill the page. The board fits the visible content and fills the rest of the preview with that background colour.
 - **Stable HTML ids:** give relevant field controls and highlightable targets (e.g. inputs, buttons/links, key displayed values) unique, semantic `id` attributes when applicable. Keep them stable; omit them on decorative wrappers. IDs survive compaction and anchor highlights across layout changes.
 - Server **removes on every write**; never rely on:
   - tags `script`, `noscript`, `title`, `meta`, `base`, `template`, `iframe`, `object`, `embed`, and `link` unless it is a stylesheet;
