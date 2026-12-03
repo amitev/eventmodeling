@@ -30,7 +30,7 @@ export function fitMockup(bounds, width, height) {
   const scale = Math.min(width / (bounds.width + padding * 2), height / (bounds.height + padding * 2));
   return {
     x: (width - bounds.width * scale) / 2 - bounds.x * scale,
-    y: (height - bounds.height * scale) / 2 - bounds.y * scale,
+    y: (padding - bounds.y) * scale,
     scale,
   };
 }
