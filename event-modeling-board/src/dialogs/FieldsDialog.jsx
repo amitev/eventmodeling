@@ -110,10 +110,10 @@ function FieldRows({ fields, path, edit, counter, sourceNames }) {
                 type="button"
                 className={`f-rm${sourceId ? ' f-unlink' : ''}`}
                 title={sourceId ? 'Unlink and remove this inherited field; the source is unchanged' : 'Remove the field'}
-                aria-label={sourceId ? `Unlink inherited field ${f.name}` : 'Remove the field'}
+                aria-label={sourceId ? `Unlink inherited field ${f.name}` : `Delete field ${f.name}`}
                 onClick={unlink}
               >
-                {sourceId ? 'Unlink' : '×'}
+                {sourceId ? 'Unlink' : 'Delete'}
               </button>
             </div>
             {sourceId && (
