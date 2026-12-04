@@ -146,14 +146,16 @@ test('modeling task temp directories are prepared and cleaned before reporting s
 });
 
 test('build response maps success and failure to queue outcomes', () => {
-  const success = JSON.stringify({ success: true, response: 'Slice implemented.' });
-  const failure = JSON.stringify({ success: false, response: 'Missing a required decision.' });
+  const success = '<build><success>true</success><response>Slice implemented.</response></build>';
+  const failure = '<build><success>false</success><response>Missing a required decision.</response></build>';
 
-  assert.deepEqual(parseBuildResponse(claude, JSON.stringify({ result: success })), { status: 'done' });
-  assert.deepEqual(parseBuildResponse(claude, JSON.stringify({ result: failure })), {
-    status: 'failed',
-    error: 'Missing a required decision.',
-  });
+  const done = parseBuildResponse(claude, JSON.stringify({ result: success }));
+  assert.equal(done.status, 'done');
+  assert.equal(done.response, 'Slice implemented.');
+  assert.equal(done.error, undefined);
+  const failed = parseBuildResponse(claude, JSON.stringify({ result: failure }));
+  assert.equal(failed.status, 'failed');
+  assert.equal(failed.error, 'Missing a required decision.');
 });
 
 test('agent rejects unsupported harnesses before connecting', async (t) => {
@@ -165,11 +167,11 @@ test('agent rejects unsupported harnesses before connecting', async (t) => {
 
 test('invalid build response is rejected instead of reported done', () => {
   assert.throws(
-    () => parseBuildResponse(claude, JSON.stringify({ result: '{"success":true,"response":"Done","extra":1}' })),
-    /expected only "success" and "response" fields/,
+    () => parseBuildResponse(claude, JSON.stringify({ result: '{"success":true,"response":"Done"}' })),
+    /expected <build>/,
   );
   assert.throws(
-    () => parseBuildResponse(claude, JSON.stringify({ result: '{"success":"true","response":"Done"}' })),
-    /"success" must be a boolean/,
+    () => parseBuildResponse(claude, JSON.stringify({ result: '<build><success>yes</success><response>Done</response></build>' })),
+    /<success> must be "true" or "false"/,
   );
 });

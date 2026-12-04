@@ -198,9 +198,9 @@ test('modeling response maps explicit outcomes and rejects invalid responses', (
     ['decision-required', 'decision-required'],
   ]) {
     const response = `<build><outcome>${outcome}</outcome><response>Agent feedback.</response></build>`;
-    assert.deepEqual(parseModelingResponse(claude, JSON.stringify({ result: response })), {
-      status, response: 'Agent feedback.',
-    });
+    const parsed = parseModelingResponse(claude, JSON.stringify({ result: response }));
+    assert.equal(parsed.status, status);
+    assert.equal(parsed.response, 'Agent feedback.');
   }
   for (const value of [
     '{"success":true,"response":"Done"}',
