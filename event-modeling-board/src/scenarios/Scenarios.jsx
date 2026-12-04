@@ -73,6 +73,19 @@ export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId
   };
   const stop = (e) => e.stopPropagation();
 
+  // The wheel scrolls the list only over its scrollbar; elsewhere it zooms the board (R1.2).
+  const listRef = useRef(null);
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return undefined;
+    const onWheel = (e) => {
+      const barWidth = el.offsetWidth - el.clientWidth;
+      if (barWidth > 0 && e.clientX >= el.getBoundingClientRect().right - barWidth) e.stopPropagation();
+    };
+    el.addEventListener('wheel', onWheel);
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
   return (
     <div className={`sticky scenarios ${selected ? 'selected' : ''}`} style={{ width }}>
       <div className="scenarios-head">
@@ -90,7 +103,7 @@ export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId
           </svg>
         </button>
       </div>
-      <div className="scenarios-list">
+      <div ref={listRef} className="scenarios-list">
         {!scenarios.length && <div className="scenarios-empty">No scenarios yet</div>}
         {scenarios.map((s, i) => (
           <div
