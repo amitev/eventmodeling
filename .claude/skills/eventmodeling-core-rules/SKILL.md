@@ -83,8 +83,8 @@ Anything else, including empty slice: no type.
   - Invalid: `OrderSummaryProjector`, `InvoiceListRepository` (implementation)
 - Optional: Command/downstream consumer does not require one.
 - **Never directly validates Command**; Command uses documented preconditions.
-- **Result shape:** fields describe one result item. Set element `isList: true` for list results; omitted means `false`. This is primarily a code-generation hint, not a field flag. Never wrap multiple results in an outer `list: true` field; field `list` is only for a collection-valued attribute within one item. Ask when cardinality is unclear; report conflicts with documented query behavior.
-- **Is list toggle:** toolbar `[]` icon, centred horizontally/vertically and filled when on. Tooltip: "Defines whether the ReadModel is a list element. Primarily serves as a hint for code generation." API writes/reads: API reference.
+- **Result shape:** fields describe one result item. Set element `isList: true` for list results; omitted means `false`. When `isList` is true, Query Then examples use an array of item objects (`[]` is valid). Never wrap multiple results in an outer `list: true` field; field `list` is only for a collection-valued attribute within one item. Ask when cardinality is unclear; report conflicts with documented query behavior.
+- **Is list toggle:** toolbar `[]` icon, centred horizontally/vertically and filled when on. Tooltip: "Defines whether the Read Model returns a list. Query scenarios show result rows; also used for code generation." API writes/reads: API reference.
 
 ### SCREEN
 - What user sees/acts on; user-facing name, not internals.

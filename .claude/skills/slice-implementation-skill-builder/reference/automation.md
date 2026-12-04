@@ -9,7 +9,7 @@ Both share one shape: a todo list (Read Model) feeds a Processor, which issues a
 
 | Where | What it gives |
 |---|---|
-| `READ_MODEL` element | the **todo query**: items still to do; `isList: true` hints list results, `fields` describe one todo item, `info` gives implementation constraints; copies use original content |
+| `READ_MODEL` element | the **todo query**: items still to do; `isList: true` means list results, `fields` describe one todo item, `info` gives implementation constraints; copies use original content |
 | `EVENT` elements with an arrow to the Read Model | the Events that **open** a todo item (their fields fill it); each Event's `info` gives implementation constraints |
 | `PROCESSOR` element | the automation's name: it takes todo items and issues the Command. No fields of its own: it passes the Read Model's fields on; its `info` gives implementation constraints |
 | `COMMAND` element (arrow Processor → Command) | the action: `fields` (`generated` ones are filled by the system) and `info` implementation constraints |

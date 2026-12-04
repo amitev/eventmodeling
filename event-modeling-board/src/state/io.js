@@ -16,7 +16,11 @@ export const serializeScenario = (s) => {
     name: s.name,
     description: s.description,
     given: s.given.map(entry),
-    when: s.when ? entry(s.when) : null,
+    when: s.when
+      ? s.when.type === 'query'
+        ? { type: 'query', name: s.when.name, readModel: s.when.readModel, example: structuredClone(s.when.example) }
+        : entry(s.when)
+      : null,
     then: s.then.map(entry),
     error: s.error,
   };
@@ -253,18 +257,42 @@ export function parseBoard(text) {
   const elements = new Map(); // element id -> { chapter, type, copy }
   const copies = []; // linked copies' copyOf ids, checked once every element is known
   const references = []; // scenario entries' element ids, checked once every element is known
-  const exampleData = (v, path) => {
-    if (!isObject(v)) fail(path, 'must be an object');
+  const exampleData = (v, path, allowList = false) => {
+    const listOfObjects = allowList && Array.isArray(v) && v.every(isObject);
+    if (!isObject(v) && !listOfObjects) fail(path, 'must be an object or a list of result objects');
     if (!isExampleValue(v)) fail(path, 'values must be text, true/false, lists or objects of these');
     return structuredClone(v);
   };
-  const scenarioEntry = (v, path, chapter, type) => {
+  const scenarioEntry = (v, path, chapter, type, options = {}) => {
     object(v, ['element', 'example'], path);
     string(v.element, at(path, 'element'));
-    references.push({ path: at(path, 'element'), id: v.element, chapter, type });
-    return { element: v.element, example: exampleData(v.example, at(path, 'example')) };
+    const example = exampleData(v.example, at(path, 'example'), options.listResult);
+    references.push({
+      path: at(path, 'element'),
+      examplePath: at(path, 'example'),
+      example,
+      id: v.element,
+      chapter,
+      type,
+      ...options,
+    });
+    return { element: v.element, example };
   };
-  const scenarioList = (v, path, chapter) => {
+  const scenarioQuery = (v, path, chapter, slice, stateRead) => {
+    object(v, ['type', 'name', 'readModel', 'example'], path);
+    if (v.type !== 'query') fail(at(path, 'type'), 'must be "query"');
+    if (!stateRead) fail(path, 'a Query is only valid in a STATE_READ slice');
+    name(v.name, at(path, 'name'));
+    string(v.readModel, at(path, 'readModel'));
+    references.push({ path: at(path, 'readModel'), id: v.readModel, chapter, type: 'read_model', slice, sameSlice: true });
+    return {
+      type: 'query',
+      name: v.name,
+      readModel: v.readModel,
+      example: exampleData(v.example, at(path, 'example')),
+    };
+  };
+  const scenarioList = (v, path, chapter, slice, stateRead) => {
     list(v, path);
     return v.map((s, si) => {
       const sp = `${path}[${si}]`;
@@ -273,13 +301,34 @@ export function parseBoard(text) {
       name(s.name, at(sp, 'name'));
       string(s.description, at(sp, 'description'));
       list(s.given, at(sp, 'given'));
-      const given = s.given.map((e, i) => scenarioEntry(e, `${at(sp, 'given')}[${i}]`, chapter, 'event'));
-      const when = s.when === null ? null : scenarioEntry(s.when, at(sp, 'when'), chapter, 'command');
+      const given = s.given.map((e, i) =>
+        scenarioEntry(e, `${at(sp, 'given')}[${i}]`, chapter, 'event', { allowCopy: stateRead })
+      );
+      const when =
+        s.when === null
+          ? null
+          : isObject(s.when) && s.when.type === 'query'
+            ? scenarioQuery(s.when, at(sp, 'when'), chapter, slice, stateRead)
+            : scenarioEntry(s.when, at(sp, 'when'), chapter, 'command');
       list(s.then, at(sp, 'then'));
-      const then = s.then.map((e, i) => scenarioEntry(e, `${at(sp, 'then')}[${i}]`, chapter, 'event'));
+      const resultType = when?.type === 'query' ? 'read_model' : 'event';
+      const then = s.then.map((e, i) =>
+        scenarioEntry(
+          e,
+          `${at(sp, 'then')}[${i}]`,
+          chapter,
+          resultType,
+          when?.type === 'query' ? { slice, sameSlice: true, listResult: true } : {}
+        )
+      );
       if (s.error !== null) {
         string(s.error, at(sp, 'error'));
         if (then.length) fail(at(sp, 'error'), 'must be null when "then" is not empty');
+      }
+      if (when?.type === 'query') {
+        if (then.length !== 1) fail(at(sp, 'then'), 'a Query needs exactly one Read Model');
+        if (then[0].element !== when.readModel) fail(at(sp, 'then'), 'must use the Query Read Model');
+        if (s.error !== null) fail(at(sp, 'error'), 'must be null for a Query');
       }
       return { id: s.id, name: s.name, description: s.description, given, when, then, error: s.error };
     });
@@ -445,6 +494,9 @@ export function parseBoard(text) {
       const sliceNode = makeSlice(sl.id, cursor, width, sl.name, c.id, sl.info, sl.flowEnd);
       if (hasKey(sl, 'updatedAt')) sliceNode.data.updatedAt = sl.updatedAt;
       nodes.push(sliceNode);
+      const stateRead =
+        sl.elements.every((item) => isObject(item) && typeof item.type === 'string' && typeof item.lane === 'string' && laneType.has(item.lane)) &&
+        sliceType(sl.elements.map((item) => ({ kind: item.type.toLowerCase(), lane: laneType.get(item.lane) }))) === 'STATE_READ';
 
       const specCells = new Set(); // Spec lanes already holding an element in this slice
       sl.elements.forEach((el, ei) => {
@@ -532,10 +584,10 @@ export function parseBoard(text) {
         }
         list(el.connectsTo, at(ep, 'connectsTo'));
         if (isScenarios || el.type === 'notes') unconnectable.add(el.id);
-        elements.set(el.id, { chapter: c.id, type: el.type, copy: isCopy, path: ep });
+        elements.set(el.id, { chapter: c.id, slice: sl.id, type: el.type, copy: isCopy, isList: el.isList === true, path: ep });
         const content = el.html ? extractHighlights(el.html) : null;
         const highlights = el.highlights ?? content?.highlights ?? [];
-        const scenarios = isScenarios ? scenarioList(el.scenarios, at(ep, 'scenarios'), c.id) : null;
+        const scenarios = isScenarios ? scenarioList(el.scenarios, at(ep, 'scenarios'), c.id, sl.id, stateRead) : null;
         links.push({ owner: el.id, kind: 'element', path: at(ep, 'connectsTo'), ids: el.connectsTo });
         nodes.push({
           id: el.id,
@@ -563,12 +615,19 @@ export function parseBoard(text) {
     });
   });
 
-  for (const { path, id, chapter, type } of references) {
+  for (const { path, examplePath, example, id, chapter, type, slice, sameSlice, allowCopy, listResult } of references) {
     const target = elements.get(id);
     if (!target) fail(path, `no element with id "${id}"`);
     if (target.chapter !== chapter) fail(path, `"${id}" is not an element of the same chapter`);
-    if (target.copy) fail(path, `"${id}" is a linked copy`);
-    if (target.type !== type) fail(path, `"${id}" must be ${type === 'event' ? 'an event' : 'a command'}`);
+    if (sameSlice && target.slice !== slice) fail(path, `"${id}" is not an element of the same slice`);
+    if (target.copy && !allowCopy) fail(path, `"${id}" is a linked copy`);
+    if (target.type !== type) {
+      const label = { event: 'an event', command: 'a command', read_model: 'a Read Model' }[type];
+      fail(path, `"${id}" must be ${label}`);
+    }
+    if (listResult && target.isList !== Array.isArray(example)) {
+      fail(examplePath, target.isList ? 'must be a list of result objects' : 'must be an object for a non-list Read Model');
+    }
   }
 
   for (const { path, id, type } of copies) {

@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useReactFlow } from '@xyflow/react';
 import { useBackdropClose, useModalFocus } from '../dialogs/popup.js';
-import { ExampleTree, FreeEntries } from './ExampleTree.jsx';
+import { ExampleList, ExampleTree, FreeEntries } from './ExampleTree.jsx';
 import { exampleLines, fitExample, previewOfRows, rowsOf, valueOfRows } from '../model/examples.js';
-import { KINDS } from '../model/model.js';
+import { KINDS, membersOf, sliceOf, slices } from '../model/model.js';
 
 const Icon = ({ children }) => (
   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -12,20 +12,33 @@ const Icon = ({ children }) => (
   </svg>
 );
 
-// A scenario: { id, title, description, given: [entry], when: entry | null, then: [entry],
-// error: text | null }. An entry is { element: id of an Event/Command, example: example data
-// (see examples.js) }.
-export const entriesOf = (s) => [...s.given, ...(s.when ? [s.when] : []), ...s.then];
+// A Query is inline, but refers to the Read Model whose fields shape its example data.
+export const entriesOf = (s) => [
+  ...s.given,
+  ...(s.when ? [s.when.type === 'query' ? { element: s.when.readModel } : s.when] : []),
+  ...s.then,
+];
 
-// Scenarios that use an element which is gone or no longer in the Scenarios element's Chapter
-// are deleted. Returns { nodes, removed: [titles] }, or null when nothing changes.
+// Invalid element references and Queries whose Read Model left its State Read slice are deleted.
+// Returns { nodes, removed: [titles] }, or null when nothing changes.
 export function pruneScenarios(nodes) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
+  const memberMap = membersOf(nodes);
   const removed = [];
   const next = nodes.map((n) => {
     if (n.type !== 'sticky' || n.data.kind !== 'scenarios') return n;
+    const slice = sliceOf(slices(nodes, n.parentId), n);
+    const members = slice ? memberMap.get(slice.id) ?? [] : [];
+    const stateRead =
+      members.some((member) => member.data.kind === 'read_model') &&
+      members.every((member) => ['read_model', 'screen', 'scenarios', 'notes'].includes(member.data.kind));
     const kept = n.data.scenarios.filter((s) => {
-      const ok = entriesOf(s).every((e) => byId.get(e.element)?.parentId === n.parentId);
+      const querySource = s.when?.type === 'query' ? byId.get(s.when.readModel) : null;
+      const queryOk =
+        s.when?.type !== 'query' ||
+        (stateRead && querySource?.parentId === n.parentId && querySource.data.kind === 'read_model' &&
+          sliceOf(slices(nodes, n.parentId), querySource)?.id === slice?.id);
+      const ok = queryOk && entriesOf(s).every((e) => byId.get(e.element)?.parentId === n.parentId);
       if (!ok) removed.push(s.name || 'Untitled');
       return ok;
     });
@@ -160,11 +173,15 @@ export function ScenariosView({ scenarios, elements, onClose }) {
         <div className="sv-box-body">
           {filled ? (
             <>
-              {entries.map((e, i) => (
-                <span key={i} className={`sv-chip ${elements.get(e.element)?.kind ?? ''}`}>
-                  {elements.get(e.element)?.name || 'Untitled'}
-                </span>
-              ))}
+              {entries.map((e, i) => {
+                const element = elements.get(e.element);
+                return (
+                  <span key={i} className={`sv-chip ${e.kind ?? element?.kind ?? ''}`}>
+                    {e.name ?? element?.name ?? 'Untitled'}
+                    {!e.name && element?.isList && ' []'}
+                  </span>
+                );
+              })}
               {error && <span className="sv-error">{error}</span>}
             </>
           ) : (
@@ -187,9 +204,17 @@ export function ScenariosView({ scenarios, elements, onClose }) {
                 <div className="sv-row">
                   {box('Given', s.given, 'event')}
                   <span className="sv-arrow">→</span>
-                  {box('When', s.when ? [s.when] : [], 'command')}
+                  {box(
+                    'When',
+                    s.when?.type === 'query'
+                      ? [{ element: s.when.readModel, name: s.when.name, kind: 'query' }]
+                      : s.when
+                        ? [s.when]
+                        : [],
+                    s.when?.type === 'query' ? 'query' : 'command'
+                  )}
                   <span className="sv-arrow">→</span>
-                  {box('Then', s.then, 'event', s.error || null)}
+                  {box('Then', s.then, s.when?.type === 'query' ? 'read_model' : 'event', s.error || null)}
                 </div>
               </section>
             ))
@@ -215,7 +240,17 @@ const newEntry = (element, example = {}) => ({
   element,
   example,
   rows: rowsOf(example),
+  items: Array.isArray(example) ? example.map((value) => ({ key: ++keySeq, value, rows: rowsOf(value) })) : [],
 });
+const newQuery = (readModel, name = '', example = {}) => ({
+  key: ++keySeq,
+  type: 'query',
+  name,
+  readModel,
+  example,
+  rows: rowsOf(example),
+});
+const elementIdOf = (e) => (e?.type === 'query' ? e.readModel : e?.element);
 
 const SECTIONS = {
   given: { label: 'Given', key: 'G', kind: 'event', plural: 'Events' },
@@ -226,8 +261,8 @@ const SECTIONS = {
 const isTyping = (t) =>
   t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
-// The list to choose an Event or Command from: a filter field (name or slice) over boxes in the
-// element's colour, like the search box (R1e). Arrows and Enter choose without the mouse.
+// The list to choose an Event, Command or State Read Read Model from: a filter field (name or
+// slice) over boxes in the element's colour, like the search box (R1e). Arrows and Enter choose.
 function ElementPicker({ options, empty, onPick }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
@@ -280,7 +315,10 @@ function ElementPicker({ options, empty, onPick }) {
               onMouseMove={() => setActive(i)}
               onClick={() => onPick(c)}
             >
-              <span className={`gwt-option-name${c.name ? '' : ' empty'}`}>{c.name || 'Untitled'}</span>
+              <span className={`gwt-option-name${c.name ? '' : ' empty'}`}>
+                {c.name || 'Untitled'}
+                {c.isList && ' []'}
+              </span>
               <small>{c.where}</small>
             </button>
           ))
@@ -292,20 +330,33 @@ function ElementPicker({ options, empty, onPick }) {
   );
 }
 
-const draftOf = (scenario) => ({
-  name: scenario?.name ?? '',
-  description: scenario?.description ?? '',
-  given: (scenario?.given ?? []).map((e) => newEntry(e.element, e.example)),
-  when: scenario?.when ? newEntry(scenario.when.element, scenario.when.example) : null,
-  then: (scenario?.then ?? []).map((e) => newEntry(e.element, e.example)),
-  error: scenario?.error ?? null,
-});
+const draftOf = (scenario, byId) => {
+  const entry = (e) => {
+    const candidate = byId.get(e.element);
+    const example =
+      candidate?.kind === 'read_model' && candidate.isList && !Array.isArray(e.example) ? [e.example] : e.example;
+    return newEntry(e.element, example);
+  };
+  return {
+    name: scenario?.name ?? '',
+    description: scenario?.description ?? '',
+    given: (scenario?.given ?? []).map(entry),
+    when: scenario?.when
+      ? scenario.when.type === 'query'
+        ? newQuery(scenario.when.readModel, scenario.when.name, scenario.when.example)
+        : entry(scenario.when)
+      : null,
+    then: (scenario?.then ?? []).map(entry),
+    error: scenario?.error ?? null,
+  };
+};
 
-// The popup keeps scenario drafts until Save. `candidates` are the Events and
-// Commands of the Chapter: { id, kind, name, fields, where }.
-export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClose }) {
+// The popup keeps scenario drafts until Save. `candidates` are Chapter Events and Commands
+// (including Event copies for State Read Given), plus current-slice original Read Models.
+export function ScenarioDialog({ scenario, scenarios, candidates, stateRead = false, onSave, onClose }) {
+  const byId = useMemo(() => new Map(candidates.map((c) => [c.id, c])), [candidates]);
   const [activeId, setActiveId] = useState(scenario?.id ?? null);
-  const [drafts, setDrafts] = useState(() => new Map([[scenario?.id ?? null, draftOf(scenario)]]));
+  const [drafts, setDrafts] = useState(() => new Map([[scenario?.id ?? null, draftOf(scenario, byId)]]));
   const changed = useRef(new Set(scenario ? [] : [null]));
   const draft = drafts.get(activeId);
   const setDraft = (update) => {
@@ -321,16 +372,17 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
   const titleInput = useRef(null);
   const activeNavigation = useRef(null);
   const [titleMissing, setTitleMissing] = useState(false);
-  const byId = useMemo(() => new Map(candidates.map((c) => [c.id, c])), [candidates]);
   const backdrop = useBackdropClose(onClose);
   const modal = useModalFocus();
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
   const entries = [...draft.given, ...(draft.when ? [draft.when] : []), ...draft.then];
   const current = entries.find((e) => e.key === selected);
+  const queryMode = draft.when?.type === 'query';
+  const readModels = candidates.filter((candidate) => candidate.kind === 'read_model');
 
   const switchScenario = (id) => {
     if (id === activeId) return;
-    setDrafts((ds) => ds.has(id) ? ds : new Map(ds).set(id, draftOf(scenarios.find((s) => s.id === id))));
+    setDrafts((ds) => ds.has(id) ? ds : new Map(ds).set(id, draftOf(scenarios.find((s) => s.id === id), byId)));
     setActiveId(id);
     setSelected(null);
     setPicker(null);
@@ -347,12 +399,44 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
     if (titleMissing) titleInput.current?.focus();
   }, [activeId, titleMissing]);
 
+  const createQuery = (readModel) => {
+    if (draft.error !== null) {
+      setProblem('Remove Then Error before adding a Query.');
+      return;
+    }
+    if (draft.then.some((entry) => byId.get(entry.element)?.kind !== 'read_model')) {
+      setProblem('Remove Then Events before adding a Query.');
+      return;
+    }
+    const query = newQuery(readModel);
+    const resultExample = byId.get(readModel)?.isList ? [] : {};
+    setPicker(null);
+    setSelected(query.key);
+    setProblem('');
+    set({ when: query, then: draft.then.length ? draft.then : [newEntry(readModel, resultExample)] });
+  };
   const open = (section) => {
-    if (section === 'then' && draft.error !== null) return;
+    if (section === 'then' && (draft.error !== null || ((stateRead || queryMode) && draft.then.length))) return;
+    if (section === 'when' && stateRead) {
+      if (queryMode) return;
+      if (draft.then.length) {
+        createQuery(draft.then[0].element);
+        return;
+      }
+      if (readModels.length === 1) {
+        createQuery(readModels[0].id);
+        return;
+      }
+    }
     setPicker((p) => (p === section ? null : section));
   };
   const pick = (section, candidate) => {
-    const entry = newEntry(candidate.id);
+    if (section === 'when' && stateRead) {
+      createQuery(draft.then[0]?.element ?? candidate.id);
+      return;
+    }
+    if (section === 'then' && (stateRead || queryMode) && draft.then.length) return;
+    const entry = newEntry(candidate.id, section === 'then' && candidate.isList ? [] : {});
     setPicker(null);
     setSelected(entry.key);
     setProblem('');
@@ -360,7 +444,11 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
   };
   const removeEntry = (section, key) => {
     if (selected === key) setSelected(null);
-    set(section === 'when' ? { when: null } : { [section]: draft[section].filter((e) => e.key !== key) });
+    if (section === 'when') {
+      set({ when: null, ...(queryMode ? { then: [] } : {}) });
+      return;
+    }
+    set({ [section]: draft[section].filter((e) => e.key !== key) });
   };
   const setEntry = (key, patch) =>
     setDraft((d) => {
@@ -368,7 +456,7 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
       return { ...d, given: d.given.map(edit), when: d.when && edit(d.when), then: d.then.map(edit) };
     });
   const openError = () => {
-    if (draft.then.length) return;
+    if (draft.then.length || stateRead || queryMode) return;
     setPicker(null);
     if (draft.error === null) set({ error: '' });
     setFocusError(true);
@@ -384,7 +472,7 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
   // (the nearest column of the next section). Nothing selected: the first card. Stops at the edges.
   const moveSelection = (dRow, dCol) => {
     const rows = [draft.given, draft.when ? [draft.when] : [], draft.then]
-      .map((row) => row.filter((e) => byId.has(e.element)))
+      .map((row) => row.filter((e) => byId.has(elementIdOf(e))))
       .filter((row) => row.length);
     if (!rows.length) return;
     const r = rows.findIndex((row) => row.some((e) => e.key === selected));
@@ -456,10 +544,44 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
     return () => window.removeEventListener('pointerdown', close);
   }, [picker]);
 
-  const nameOf = (e) => byId.get(e.element)?.name || 'Untitled';
-  const fieldsOf = (e) => byId.get(e.element)?.fields ?? [];
+  const isListResult = (e) => e.type !== 'query' && byId.get(elementIdOf(e))?.isList === true;
+  const nameOf = (e) => {
+    const name = (e.type === 'query' ? e.name : byId.get(e.element)?.name) || 'Untitled';
+    return isListResult(e) ? `${name} []` : name;
+  };
+  const kindOf = (e) => (e.type === 'query' ? 'query' : byId.get(e.element)?.kind);
+  const fieldsOf = (e) => byId.get(elementIdOf(e))?.fields ?? [];
+  const listItemsOf = (e) =>
+    (e.items ?? []).map((item) => ({
+      ...item,
+      value: fieldsOf(e).length ? fitExample(fieldsOf(e), item.value) : item.value,
+    }));
   // The example data of an entry: shaped like the element's fields, or its free entries.
-  const valueOf = (e) => (fieldsOf(e).length ? fitExample(fieldsOf(e), e.example) : previewOfRows(e.rows));
+  const valueOf = (e) =>
+    isListResult(e)
+      ? listItemsOf(e).map((item) => (fieldsOf(e).length ? item.value : previewOfRows(item.rows)))
+      : fieldsOf(e).length
+        ? fitExample(fieldsOf(e), e.example)
+        : previewOfRows(e.rows);
+  const exampleOf = (e) => {
+    if (!isListResult(e)) {
+      return fieldsOf(e).length ? { value: valueOf(e) } : valueOfRows(e.rows);
+    }
+    const fields = fieldsOf(e);
+    const items = listItemsOf(e);
+    if (fields.length) return { value: items.map((item) => item.value) };
+    const values = [];
+    for (const [i, item] of items.entries()) {
+      const result = valueOfRows(item.rows);
+      if (result.error) return { error: `result ${i + 1}: ${result.error}` };
+      values.push(result.value);
+    }
+    return { value: values };
+  };
+  const addListItem = (e) =>
+    setEntry(e.key, {
+      items: [...(e.items ?? []), { key: ++keySeq, value: fitExample(fieldsOf(e), {}), rows: [] }],
+    });
 
   const save = () => {
     const saved = [];
@@ -471,9 +593,24 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
         titleInput.current?.focus();
         return;
       }
+      if (d.when?.type === 'query' && !d.when.name.trim()) {
+        switchScenario(id);
+        setSelected(d.when.key);
+        setProblem('A Query needs a name.');
+        return;
+      }
+      if (
+        d.when?.type === 'query' &&
+        (d.error !== null || d.then.length !== 1 || d.then[0].element !== d.when.readModel)
+      ) {
+        switchScenario(id);
+        setSelected(d.when.key);
+        setProblem('A Query needs exactly one matching Read Model in Then and no Then Error.');
+        return;
+      }
       const values = new Map();
-      for (const e of entriesOf(d)) {
-        const r = fieldsOf(e).length ? { value: valueOf(e) } : valueOfRows(e.rows);
+      for (const e of [...d.given, ...(d.when ? [d.when] : []), ...d.then]) {
+        const r = exampleOf(e);
         if (r.error) {
           switchScenario(id);
           setSelected(e.key);
@@ -488,7 +625,11 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
         name: d.name.trim(),
         description: d.description,
         given: d.given.map(out),
-        when: d.when ? out(d.when) : null,
+        when: d.when
+          ? d.when.type === 'query'
+            ? { type: 'query', name: d.when.name.trim(), readModel: d.when.readModel, example: values.get(d.when.key) }
+            : out(d.when)
+          : null,
         then: d.then.map(out),
         error: d.error,
       });
@@ -499,22 +640,43 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
   const chip = (section) => {
     const { label, key, kind, plural } = SECTIONS[section];
     const list = section === 'when' ? [] : draft[section];
-    const options = candidates.filter((c) => c.kind === kind);
+    const expectedKind =
+      section === 'given'
+        ? 'event'
+        : section === 'when'
+          ? stateRead
+            ? 'read_model'
+            : kind
+          : stateRead || queryMode
+            ? 'read_model'
+            : kind;
+    const options = candidates.filter(
+      (c) =>
+        c.kind === expectedKind &&
+        (section !== 'then' || !queryMode || c.id === draft.when.readModel)
+    );
     const has = section === 'when' ? !!draft.when : list.length > 0;
+    const disabled =
+      (section === 'then' && (draft.error !== null || ((stateRead || queryMode) && list.length > 0))) ||
+      (section === 'when' && stateRead && queryMode);
     return (
       <span className="gwt-chip-wrap">
         <button
           className="gwt-chip"
-          title={`Choose ${label === 'Given' || label === 'Then' ? 'an event' : 'the command'} (${key})`}
-          disabled={section === 'then' && draft.error !== null}
+          title={
+            section === 'when' && stateRead
+              ? `Choose a Read Model for the Query (${key})`
+              : `Choose ${label === 'Given' || label === 'Then' ? 'an event' : 'the command'} (${key})`
+          }
+          disabled={disabled}
           onClick={() => open(section)}
         >
           {label} ({key})
         </button>
-        {has && (
+        {has && !(section === 'when' && stateRead && queryMode) && (
           <button
             className="gwt-more"
-            disabled={section === 'then' && draft.error !== null}
+            disabled={disabled}
             aria-label={`Choose ${label} element`}
             onClick={() => open(section)}
           >
@@ -524,7 +686,11 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
         {picker === section && (
           <ElementPicker
             options={options}
-            empty={`No ${plural} in this Chapter`}
+            empty={
+              (section === 'when' || section === 'then') && (stateRead || queryMode)
+                ? 'No Read Models in this slice'
+                : `No ${plural} in this Chapter`
+            }
             onPick={(c) => pick(section, c)}
           />
         )}
@@ -533,20 +699,35 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
   };
 
   const card = (section, e) => {
-    const c = byId.get(e.element);
+    const c = byId.get(elementIdOf(e));
     if (!c) return null;
     return (
       <div
         key={e.key}
         data-entry={e.key}
-        className={`gwt-card ${c.kind}${selected === e.key ? ' selected' : ''}`}
+        className={`gwt-card ${kindOf(e)}${selected === e.key ? ' selected' : ''}`}
         onClick={() => {
           setSelected(e.key);
           setProblem('');
         }}
       >
         <div className="gwt-card-head">
-          <span className="gwt-card-title">{nameOf(e)}</span>
+          {e.type === 'query' ? (
+            <input
+              className="gwt-card-title-input"
+              aria-label="Query name"
+              placeholder="Query name"
+              value={e.name}
+              onFocus={() => setSelected(e.key)}
+              onClick={(event) => event.stopPropagation()}
+              onChange={(event) => {
+                setEntry(e.key, { name: event.target.value });
+                setProblem('');
+              }}
+            />
+          ) : (
+            <span className="gwt-card-title">{nameOf(e)}</span>
+          )}
           <button
             aria-label="Remove"
             title="Remove"
@@ -559,6 +740,12 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
           </button>
         </div>
         <div className="gwt-card-body">
+          {e.type === 'query' && (
+            <div className="gwt-query-source">
+              Read Model: {byId.get(e.readModel)?.name || 'Untitled'}
+              {byId.get(e.readModel)?.isList && ' []'}
+            </div>
+          )}
           {exampleLines(valueOf(e)).map((l, i) => (
             <div key={i} style={{ paddingLeft: l.depth * 8 }}>
               {l.text}
@@ -631,7 +818,7 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
               <button
                 className="gwt-chip gwt-error-chip"
                 title="Expect an error instead of events (E)"
-                disabled={draft.then.length > 0}
+                disabled={draft.then.length > 0 || stateRead || queryMode}
                 onClick={openError}
               >
                 Then Error (E)
@@ -667,11 +854,31 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
         <div className="scenario-example">
           {current ? (
             <>
-              <div className={`scenario-example-head ${byId.get(current.element)?.kind}`}>
-                <div className="scenario-example-title">{nameOf(current)}</div>
+              <div className={`scenario-example-head ${kindOf(current)}`}>
+                {current.type === 'query' ? (
+                  <input
+                    className="scenario-example-title scenario-example-title-input"
+                    aria-label="Query name"
+                    placeholder="Query name"
+                    value={current.name}
+                    onChange={(event) => {
+                      setEntry(current.key, { name: event.target.value });
+                      setProblem('');
+                    }}
+                  />
+                ) : (
+                  <div className="scenario-example-title">{nameOf(current)}</div>
+                )}
                 <div className="scenario-example-sub">Example data</div>
               </div>
-              {fieldsOf(current).length ? (
+              {isListResult(current) ? (
+                <ExampleList
+                  fields={fieldsOf(current)}
+                  items={listItemsOf(current)}
+                  onChange={(items) => setEntry(current.key, { items })}
+                  onAdd={() => addListItem(current)}
+                />
+              ) : fieldsOf(current).length ? (
                 <ExampleTree
                   key={current.key}
                   fields={fieldsOf(current)}
@@ -683,7 +890,7 @@ export function ScenarioDialog({ scenario, scenarios, candidates, onSave, onClos
               )}
             </>
           ) : (
-            <div className="scenario-example-none">Select an Event or Command to edit its example data.</div>
+            <div className="scenario-example-none">Select an Event, Command, Read Model or Query to edit its example data.</div>
           )}
         </div>
       </div>

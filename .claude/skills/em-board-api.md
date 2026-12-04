@@ -89,7 +89,7 @@ Unknown body keys/ids: 400; unknown path ids: 404. Board-pull validation. Return
 - Lane: same Chapter as slice, accepts type (`/rules`); `SPEC`: one element/slice.
 - Type-only keys: `SCREEN`: `html`/`url` (never both), `highlights`; `NOTES`: `markdown`, `color` (`red`, `green`, `yellow`); `READ_MODEL`: `isList`. No `info`/`name` on `SCENARIOS`/`NOTES`. `fields`: `SCREEN`, `COMMAND`, `EVENT`, `READ_MODEL` only.
 - `highlights`: `[{ id: "customer-name", color: "blue" }]`; prefer unique nonempty HTML ids, else `{ path: "body/form[1]/input[2]", color: "blue" }` (same-tag sibling indices). Exactly one target key/entry; no duplicate targets/extra keys. Lane colours except `none`; default no highlights; `[]`/`null` removes. Invalid colour/target: 400. Copies edit independently. Across Contexts: structure/id edits clear path selections; id selections survive while unique target exists. Response `clearedHighlights?`: affected Screen ids. Explicit selections apply after clearing; formatting/text edits preserve selections.
-- `isList`: list-result/code-generation hint, default `false`; `true` stores, `false`/`null` removes, other values: 400. Fields describe one result item; field `list` marks collection-valued attributes.
+- `isList`: list result shape/code-generation hint, default `false`; `true` stores, `false`/`null` removes, other values: 400. Fields describe one result item; field `list` marks collection-valued attributes. Query Then examples must match the flag.
 - `x`: offset from slice left, ≥40 (≥20 for `SCENARIOS`/`NOTES`); omitted: board placement. Slice grows as needed.
 - Default `autoConnect=true`: Screen→Command, Command→Event, Read Model→Screen, Event→Read Model.
 - `fields`: `[{ name, type?, list?, id?, optional?, generated?, pii?, technical?, fields? }]`; defaults: type `string`, flags `false`; `object` nests `fields`.
@@ -102,7 +102,7 @@ Unknown body keys/ids: 400; unknown path ids: 404. Board-pull validation. Return
 
 ### Scenario data
 
-`given`/`then`: lists; `when`: entry/`null`. Entry: `{ element, example? }`; same-Chapter, non-copy `EVENT` for given/then, `COMMAND` for when. `example`: object of text/booleans/lists/objects. `error`: text/`null`; nonempty `then` requires `null`.
+`given`: Event entries; State Read Given can use any Chapter Event, including linked copies (keep the copy id). Command `when`: `{ element, example? }`; Query `when`: `{ type: "query", name, readModel, example }`, only in a `STATE_READ` slice. Query's `readModel` is a non-copy Read Model in the same slice. Command `then`: Event entries or an error; Query `then`: exactly one entry for its Read Model, no error. Entry: `{ element, example? }`; examples are objects of text/booleans/lists/objects, except an `isList` Query Then example is an array of result-item objects (empty allowed). `error`: text/`null`.
 
 ### Atomic batch
 
@@ -110,7 +110,7 @@ Unknown body keys/ids: 400; unknown path ids: 404. Board-pull validation. Return
 
 **Batch ready writes with `compact: true`** unless full bodies needed. Keeps present `id`, `from`, `to`, `removed`, `moved`, `clearedHighlights`; preserves status/order/`ETag`. `compact`: boolean, default `false`.
 
-**Verify in batch:** `verify: ["$ch.slice", "$s", "<slice id>"]` adds ordered, deduplicated `slices`. Invalid input/missing final slice: 400, full rollback. Summary: `chapter`, `id`, `name`, `type`, `width`, `elements` (`id`, `name`, `type`, `lane`, `connectsTo`, `copyOf?`). Field holders: top-level `fields` names; Read Models: `isList`; Screens: `hasHtml`/`hasUrl`; copies resolve originals. Scenarios: `id`, `name`, `given`/`then` Event ids, `when` Command id/`null`, `error`. Exact field definitions, HTML and scenario examples omitted; read only when needed.
+**Verify in batch:** `verify: ["$ch.slice", "$s", "<slice id>"]` adds ordered, deduplicated `slices`. Invalid input/missing final slice: 400, full rollback. Summary: `chapter`, `id`, `name`, `type`, `width`, `elements` (`id`, `name`, `type`, `lane`, `connectsTo`, `copyOf?`). Field holders: top-level `fields` names; Read Models: `isList`; Screens: `hasHtml`/`hasUrl`; copies resolve originals. Scenarios: `id`, `name`, `given` Event ids, `then` Event or Read Model ids, `when` Command id, Query `{ type, name, readModel }` or `null`, `error`. Exact field definitions, HTML and scenario examples omitted; read only when needed.
 
 Example: `{"compact":true,"ops":[{"method":"POST","path":"/chapters/CH/slices","body":{"name":"Add item"},"as":"s"},{"method":"POST","path":"/elements","body":{"slice":"$s","lane":"LANE","type":"COMMAND","name":"Add item"}}]}`
 

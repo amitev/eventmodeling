@@ -18,10 +18,10 @@ Read `eventmodeling-core-rules` first; use `model-navigation` for lookups. Do no
 | Change | `PATCH /elements/:id` `{ name?, info?, isList?, html?, url?, highlights?, markdown?, color?, fields?, slice?, lane?, x? }`; `null` removes optional property; unknown keys: 400 |
 | Type | Immutable; replace element (below), never PATCH `type` |
 | Content | Screen only: `html`/`url`, setting either removes other. Notes only: `markdown`/`color`. Fields only: Screen, Command, Event, Read Model |
-| Read Model list | `isList`: list-result/code-generation hint; default `false`. `true` stores it; `false`/`null` removes it; other values or element types: 400. Does not change fields or propagate downstream |
+| Read Model list | `isList`: list result shape/code-generation hint; default `false`. `true` stores it; `false`/`null` removes it; other values or element types: 400. Query Then examples must match the new shape; incompatible writes are rejected |
 | Linked copy | PATCH only `slice`, `lane`, `x`, Screen `highlights` (shared API reference); other fields: 409 naming original. Edit original for content |
-| Move | `slice` + `lane` together; lane must accept type. Omitted `x`: board placement; supplied: given offset. `x` alone moves within Cell. Keeps arrows, adds none |
-| Cross-Chapter move | Allowed, including copies; **deletes scenarios using element**. Existing arrows may cross Chapters: report, offer local-copy replacements (`em-connections`, Across Chapters). `SCENARIOS` cannot change Chapter (409) |
+| Move | `slice` + `lane` together; lane must accept type. Omitted `x`: board placement; supplied: given offset. `x` alone moves within Cell. Keeps arrows, adds none. Moving a Query's Read Model out of its slice deletes scenarios using that Query |
+| Cross-Chapter move | Allowed, including copies; **deletes scenarios using element**. Scenario references include Query `when.readModel`. Existing arrows may cross Chapters: report, offer local-copy replacements (`em-connections`, Across Chapters). `SCENARIOS` cannot change Chapter (409) |
 | Spec lane | At most one element per slice; occupied destination Cell refused |
 | Rename | References use id; scenarios/copies show new name automatically. Field renames never propagate (`element-fields`) |
 | Info | Markdown, default empty; not on Scenarios/Notes. Mainly implementation details (formats, limits, integrations, technical constraints); never citations, summaries or traceability. Summaries go in Notes, which may also hold implementation details |
@@ -34,7 +34,7 @@ Read `eventmodeling-core-rules` first; use `model-navigation` for lookups. Do no
 2. **Before moves/deletes**, inspect:
    - Incoming/outgoing arrows: `connectsTo` and elements listing this id.
    - Copies in any Chapter: `copyOf` = this id.
-   - Scenarios: `GET /chapters/:id?screenContent=false`; list entries using element/copies in `given`, `when`, `then`.
+   - Scenarios: `GET /chapters/:id?screenContent=false`; list entries using element/copies in `given`, Command `when`, `then`, or Query `when.readModel`.
    - Downstream fields: children and further consumers.
 3. Summarize impact (counts/names). **Confirm before every delete, cross-Chapter move dropping scenarios, or irreversible change.** Side-effect-free rename/content edit needs no confirmation.
 

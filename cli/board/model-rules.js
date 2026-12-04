@@ -219,7 +219,7 @@ export function validateModel({ contexts, chapters }) {
     if (used.has(id)) fail(path, `duplicate id "${id}"`);
     used.set(id, kind);
   };
-  const elements = new Map(); // id -> { chapter, type, copy }
+  const elements = new Map(); // id -> { chapter, slice, type, copy }
   const links = [];
   const references = [];
   const copies = [];
@@ -265,10 +265,35 @@ export function validateModel({ contexts, chapters }) {
       if (f.type === 'object') fieldList(f.fields, `${fp}.fields`, ids);
     });
   };
-  const entry = (v, path, chapter, type) => {
+  const entry = (v, path, chapter, type, options = {}) => {
     if (!isObject(v) || !isText(v.element)) fail(`${path}.element`, 'must be an element id');
-    if (!isObject(v.example) || !isExampleValue(v.example)) fail(`${path}.example`, 'values must be text, true/false, lists or objects of these');
-    references.push({ path: `${path}.element`, id: v.element, chapter, type });
+    const exampleIsList = options.listResult && Array.isArray(v.example) && v.example.every(isObject);
+    if ((!isObject(v.example) && !exampleIsList) || !isExampleValue(v.example)) {
+      fail(`${path}.example`, 'values must be an object or a list of result objects');
+    }
+    references.push({
+      path: `${path}.element`,
+      examplePath: `${path}.example`,
+      example: v.example,
+      id: v.element,
+      chapter,
+      type,
+      ...options,
+    });
+  };
+  const query = (v, path, chapter, slice, stateRead) => {
+    if (!isObject(v)) fail(path, 'must be an object');
+    for (const key of Object.keys(v)) {
+      if (!['type', 'name', 'readModel', 'example'].includes(key)) fail(`${path}.${key}`, 'is not allowed');
+    }
+    if (v.type !== 'query') fail(`${path}.type`, 'must be "query"');
+    if (!stateRead) fail(path, 'a Query is only valid in a STATE_READ slice');
+    if (!isText(v.name)) fail(`${path}.name`, 'must not be empty');
+    if (!isText(v.readModel)) fail(`${path}.readModel`, 'must be a Read Model id');
+    if (!isObject(v.example) || !isExampleValue(v.example)) {
+      fail(`${path}.example`, 'values must be text, true/false, lists or objects of these');
+    }
+    references.push({ path: `${path}.readModel`, id: v.readModel, chapter, type: 'READ_MODEL', slice, sameSlice: true });
   };
 
   contexts.forEach((c, i) => {
@@ -321,6 +346,9 @@ export function validateModel({ contexts, chapters }) {
       if (!Array.isArray(s.connectsTo)) fail(`${sp}.connectsTo`, 'must be a list');
       links.push({ owner: s.id, chapter: c.id, kind: 'chapter', path: `${sp}.connectsTo`, ids: s.connectsTo });
       if (!Array.isArray(s.elements)) fail(`${sp}.elements`, 'must be a list');
+      const stateRead =
+        s.elements.every((element) => isObject(element) && ELEMENT_TYPES.includes(element.type) && laneType.has(element.lane)) &&
+        sliceType(s.elements.map((element) => ({ type: element.type, laneType: laneType.get(element.lane) }))) === 'STATE_READ';
       const specCells = new Set();
       s.elements.forEach((e, ei) => {
         const ep = `${sp}.elements[${ei}]`;
@@ -383,7 +411,7 @@ export function validateModel({ contexts, chapters }) {
         }
         if (!Array.isArray(e.connectsTo)) fail(`${ep}.connectsTo`, 'must be a list');
         links.push({ owner: e.id, kind: 'element', path: `${ep}.connectsTo`, ids: e.connectsTo });
-        elements.set(e.id, { chapter: c.id, type: e.type, copy: isCopy, element: e, path: ep });
+        elements.set(e.id, { chapter: c.id, slice: s.id, type: e.type, copy: isCopy, element: e, path: ep });
         if (e.type === 'SCENARIOS') {
           if (!Array.isArray(e.scenarios)) fail(`${ep}.scenarios`, 'must be a list');
           e.scenarios.forEach((sc, k) => {
@@ -392,9 +420,21 @@ export function validateModel({ contexts, chapters }) {
             if (!isText(sc.name)) fail(`${scp}.name`, 'must not be empty');
             if (typeof sc.description !== 'string') fail(`${scp}.description`, 'must be a text');
             if (!Array.isArray(sc.given) || !Array.isArray(sc.then)) fail(scp, 'given and then must be lists');
-            sc.given.forEach((x, i) => entry(x, `${scp}.given[${i}]`, c.id, 'EVENT'));
-            if (sc.when !== null) entry(sc.when, `${scp}.when`, c.id, 'COMMAND');
-            sc.then.forEach((x, i) => entry(x, `${scp}.then[${i}]`, c.id, 'EVENT'));
+            sc.given.forEach((x, i) => entry(x, `${scp}.given[${i}]`, c.id, 'EVENT', { allowCopy: stateRead }));
+            const whenQuery = isObject(sc.when) && sc.when.type === 'query';
+            if (sc.when !== null) {
+              if (whenQuery) query(sc.when, `${scp}.when`, c.id, s.id, stateRead);
+              else entry(sc.when, `${scp}.when`, c.id, 'COMMAND');
+            }
+            const thenType = whenQuery ? 'READ_MODEL' : 'EVENT';
+            sc.then.forEach((x, i) => entry(x, `${scp}.then[${i}]`, c.id, thenType, {
+              ...(whenQuery ? { slice: s.id, sameSlice: true, listResult: true } : {}),
+            }));
+            if (whenQuery) {
+              if (sc.then.length !== 1) fail(`${scp}.then`, 'a Query needs exactly one Read Model');
+              if (sc.then[0]?.element !== sc.when.readModel) fail(`${scp}.then`, 'must use the Query Read Model');
+              if (sc.error !== null) fail(`${scp}.error`, 'must be null for a Query');
+            }
             if (sc.error !== null && typeof sc.error !== 'string') fail(`${scp}.error`, 'must be a text or null');
             if (sc.error !== null && sc.then.length) fail(`${scp}.error`, 'must be null when "then" is not empty');
           });
@@ -405,12 +445,19 @@ export function validateModel({ contexts, chapters }) {
     });
   });
 
-  for (const { path, id, chapter, type } of references) {
+  for (const { path, examplePath, example, id, chapter, type, slice, sameSlice, allowCopy, listResult } of references) {
     const target = elements.get(id);
     if (!target) fail(path, `no element with id "${id}"`);
     if (target.chapter !== chapter) fail(path, `"${id}" is not an element of the same chapter`);
-    if (target.copy) fail(path, `"${id}" is a linked copy`);
-    if (target.type !== type) fail(path, `"${id}" must be ${type === 'EVENT' ? 'an event' : 'a command'}`);
+    if (sameSlice && target.slice !== slice) fail(path, `"${id}" is not an element of the same slice`);
+    if (target.copy && !allowCopy) fail(path, `"${id}" is a linked copy`);
+    if (target.type !== type) {
+      const label = { EVENT: 'an Event', COMMAND: 'a Command', READ_MODEL: 'a Read Model' }[type];
+      fail(path, `"${id}" must be ${label}`);
+    }
+    if (listResult && (target.element.isList === true) !== Array.isArray(example)) {
+      fail(examplePath, target.element.isList === true ? 'must be a list of result objects' : 'must be an object for a non-list Read Model');
+    }
   }
   for (const { path, id, type } of copies) {
     const original = elements.get(id);

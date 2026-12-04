@@ -35,6 +35,7 @@ import {
   orderedField,
   randomId,
   readModelEventSources,
+  sliceType,
   snapUp,
 } from './model-rules.js';
 
@@ -351,7 +352,9 @@ function removeElements(model, ids) {
     }
   }
   const scenarios = [];
-  const usesGone = (sc) => [...sc.given, ...(sc.when ? [sc.when] : []), ...sc.then].some((x) => gone.has(x.element));
+  const usesGone = (sc) =>
+    [...sc.given, ...(sc.when ? [sc.when.type === 'query' ? { element: sc.when.readModel } : sc.when] : []), ...sc.then]
+      .some((x) => gone.has(x.element));
   for (const c of model.chapters) {
     for (const s of c.slices) {
       s.elements = s.elements.filter((e) => !gone.has(e.id));
@@ -888,6 +891,8 @@ function patchElement(model, { params, body: b }) {
     if (target.chapter !== chapter) {
       if (el.type === 'SCENARIOS') throw new HttpError(409, 'A Scenarios element cannot move to another Chapter');
       removeScenariosUsing(model, el.id);
+    } else if (el.type === 'READ_MODEL' && target.slice !== slice) {
+      removeScenariosUsing(model, el.id, true);
     }
     const moved = target.slice !== slice || p.lane !== el.lane;
     el.x = place(target.slice, lane, el.type, 'x' in p ? p.x : moved ? undefined : el.x, el);
@@ -903,9 +908,13 @@ function patchElement(model, { params, body: b }) {
   });
 }
 
-// The element left its Chapter: the scenarios that use it go (R3.17).
-function removeScenariosUsing(model, id) {
-  const usesIt = (sc) => [...sc.given, ...(sc.when ? [sc.when] : []), ...sc.then].some((x) => x.element === id);
+// Remove scenarios for an element leaving its Chapter, or Queries for a Read Model leaving its slice.
+function removeScenariosUsing(model, id, queryOnly = false) {
+  const usesIt = (sc) =>
+    queryOnly
+      ? sc.when?.type === 'query' && sc.when.readModel === id
+      : [...sc.given, ...(sc.when ? [sc.when.type === 'query' ? { element: sc.when.readModel } : sc.when] : []), ...sc.then]
+          .some((x) => x.element === id);
   for (const c of model.chapters) {
     for (const s of c.slices) for (const e of s.elements) if (e.scenarios) e.scenarios = e.scenarios.filter((sc) => !usesIt(sc));
   }
@@ -949,35 +958,76 @@ function deleteConnection(model, { body: b }) {
 
 // ---------- Scenarios ----------
 
-function entry(ix, chapter, v, type, what) {
+function entry(ix, chapter, v, type, what, allowCopy = false) {
   const e = body(v, ['element', 'example']);
   const target = referenced(ix.elements, e.element, 'element');
   if (target.chapter !== chapter) throw bad(`${what}: "${e.element}" is not an element of the same Chapter`);
-  if (target.element.copyOf) throw bad(`${what}: "${e.element}" is a linked copy`);
-  if (target.element.type !== type) throw bad(`${what}: "${e.element}" must be ${type === 'EVENT' ? 'an Event' : 'a Command'}`);
-  const example = e.example ?? {};
-  if (!isObject(example) || !isExampleValue(example)) throw bad(`${what}.example: values must be text, true/false, lists or objects of these`);
+  if (target.element.copyOf && !allowCopy) throw bad(`${what}: "${e.element}" is a linked copy`);
+  if (target.element.type !== type) {
+    const label = { EVENT: 'an Event', COMMAND: 'a Command', READ_MODEL: 'a Read Model' }[type];
+    throw bad(`${what}: "${e.element}" must be ${label}`);
+  }
+  const listResult = type === 'READ_MODEL' && target.element.isList === true;
+  const example = e.example ?? (listResult ? [] : {});
+  const validExample = listResult
+    ? Array.isArray(example) && example.every((item) => isObject(item) && isExampleValue(item))
+    : isObject(example) && isExampleValue(example);
+  if (!validExample) {
+    throw bad(`${what}.example: ${listResult ? 'a list Read Model needs a list of result objects' : 'must be an object of example data'}`);
+  }
   return { element: e.element, example };
 }
 
-function applyScenario(ix, chapter, scenario, p) {
+const isStateReadSlice = (ix, slice) =>
+  sliceType(slice.elements.map((e) => ({ type: e.type, laneType: ix.lanes.get(e.lane)?.lane.type }))) === 'STATE_READ';
+
+function query(ix, chapter, slice, v, what) {
+  const q = body(v, ['type', 'name', 'readModel', 'example']);
+  if (q.type !== 'query') throw bad(`${what}.type must be "query"`);
+  if (!isStateReadSlice(ix, slice)) throw bad(`${what}: a Query is only valid in a STATE_READ slice`);
+  const target = referenced(ix.elements, q.readModel, 'Read Model');
+  if (target.chapter !== chapter) throw bad(`${what}.readModel: "${q.readModel}" is not an element of the same Chapter`);
+  if (target.slice !== slice) throw bad(`${what}.readModel: "${q.readModel}" is not an element of the same slice`);
+  if (target.element.copyOf) throw bad(`${what}.readModel: "${q.readModel}" is a linked copy`);
+  if (target.element.type !== 'READ_MODEL') throw bad(`${what}.readModel: "${q.readModel}" must be a Read Model`);
+  const name = text(q.name, `${what}.name`);
+  const example = q.example ?? {};
+  if (!isObject(example) || !isExampleValue(example)) {
+    throw bad(`${what}.example: values must be text, true/false, lists or objects of these`);
+  }
+  return { type: 'query', name, readModel: q.readModel, example };
+}
+
+function applyScenario(ix, chapter, slice, scenario, p) {
   if ('name' in p) scenario.name = text(p.name, 'name');
   if ('description' in p) {
     if (typeof p.description !== 'string') throw bad('description must be a text');
     scenario.description = p.description;
   }
-  const list = (k, type) => {
+  const list = (k, type, allowCopy = false) => {
     if (!Array.isArray(p[k])) throw bad(`${k} must be a list`);
-    return p[k].map((v, i) => entry(ix, chapter, v, type, `${k}[${i}]`));
+    return p[k].map((v, i) => entry(ix, chapter, v, type, `${k}[${i}]`, allowCopy));
   };
-  if ('given' in p) scenario.given = list('given', 'EVENT');
-  if ('when' in p) scenario.when = p.when === null ? null : entry(ix, chapter, p.when, 'COMMAND', 'when');
-  if ('then' in p) scenario.then = list('then', 'EVENT');
+  if ('given' in p) scenario.given = list('given', 'EVENT', isStateReadSlice(ix, slice));
+  if ('when' in p) {
+    scenario.when =
+      p.when === null
+        ? null
+        : isObject(p.when) && p.when.type === 'query'
+          ? query(ix, chapter, slice, p.when, 'when')
+          : entry(ix, chapter, p.when, 'COMMAND', 'when');
+  }
+  if ('then' in p) scenario.then = list('then', scenario.when?.type === 'query' ? 'READ_MODEL' : 'EVENT');
   if ('error' in p) {
     if (p.error !== null && typeof p.error !== 'string') throw bad('error must be a text or null');
     scenario.error = p.error;
   }
   if (scenario.error !== null && scenario.then.length) throw bad('error must be null when then is not empty (R3.15)');
+  if (scenario.when?.type === 'query') {
+    if (scenario.then.length !== 1) throw bad('then must have exactly one Read Model for a Query');
+    if (scenario.then[0].element !== scenario.when.readModel) throw bad('then must use the Query Read Model');
+    if (scenario.error !== null) throw bad('error must be null for a Query');
+  }
 }
 
 const SCENARIO_KEYS = ['name', 'description', 'given', 'when', 'then', 'error'];
@@ -992,11 +1042,11 @@ function insertAt(list, item, at) {
 function createScenario(model, { params, body: b }) {
   const p = body(b, [...SCENARIO_KEYS, 'index']);
   const ix = index(model);
-  const { chapter, element } = found(ix.elements, params.id, 'element');
+  const { chapter, slice, element } = found(ix.elements, params.id, 'element');
   if (element.type !== 'SCENARIOS') throw bad(`A ${element.type} element has no scenarios`);
   const scenario = { id: newId(ix), name: '', description: '', given: [], when: null, then: [], error: null };
   text(p.name, 'name');
-  applyScenario(ix, chapter, scenario, p);
+  applyScenario(ix, chapter, slice, scenario, p);
   insertAt(element.scenarios, scenario, p.index);
   return lookup('scenarios', scenario.id);
 }
@@ -1004,8 +1054,8 @@ function createScenario(model, { params, body: b }) {
 function patchScenario(model, { params, body: b }) {
   const p = body(b, [...SCENARIO_KEYS, 'index']);
   const ix = index(model);
-  const { chapter, element, scenario } = found(ix.scenarios, params.id, 'scenario');
-  applyScenario(ix, chapter, scenario, p);
+  const { chapter, slice, element, scenario } = found(ix.scenarios, params.id, 'scenario');
+  applyScenario(ix, chapter, slice, scenario, p);
   if ('index' in p) {
     element.scenarios = element.scenarios.filter((s) => s !== scenario);
     insertAt(element.scenarios, scenario, p.index);
@@ -1115,7 +1165,10 @@ function sliceSummary(ix, id) {
           id: s.id,
           name: s.name,
           given: s.given.map((entry) => entry.element),
-          when: s.when?.element ?? null,
+          when:
+            s.when?.type === 'query'
+              ? { type: 'query', name: s.when.name, readModel: s.when.readModel }
+              : s.when?.element ?? null,
           then: s.then.map((entry) => entry.element),
           error: s.error ?? null,
         })) } : {}),

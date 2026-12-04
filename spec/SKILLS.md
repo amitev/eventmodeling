@@ -54,6 +54,9 @@ Requirements and learnings for skills and agent workflows, not board or server b
 - **A6.1** Test-implementation skills read scenario `description` alongside name, GWT/error and example data; apply stated requirements to setup, actions and assertions, not only labels/comments.
 - **A6.2** Generated implementation skills stop before code changes on ambiguous descriptions, conflicts with GWT/example data, or conflicts between scenarios for the same conditions; never invent requirements or silently choose one source.
 - **A6.3** Report description requirements covered by tests. Prototype checks report requirements they cannot exercise as coverage gaps; GWT matches alone do not prove full coverage.
+- **A6.4** Generated State Read skills use Query `when.example` as input and the matching Read Model's `then.example` as expected output in scenario tests; an `isList` Read Model's expected output is an array of result items.
+- **A6.5** State Read scenario skills allow Given to reference any Event in the Chapter, including linked copies; use the copy id and the original's definition.
+- **A6.6** Model checks validate example field names in each item of an `isList` Query result.
 
 ## 7. Automation feedback
 

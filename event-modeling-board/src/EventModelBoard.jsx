@@ -36,6 +36,7 @@ import {
   stickyH,
   slices,
   lanesOf,
+  sliceType,
   setSliceWidth,
   minSliceWidth,
   sliceOf,
@@ -1210,6 +1211,17 @@ function Board() {
   );
 
   const scenariosViewNode = scenariosViewId && nodes.find((n) => n.id === scenariosViewId);
+  const scenarioViewElements = useMemo(() => {
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    return new Map(
+      nodes
+        .filter((n) => n.type === 'sticky')
+        .map((n) => {
+          const source = n.data.copyOf ? byId.get(n.data.copyOf) : n;
+          return [n.id, { name: source?.data.name ?? '', kind: n.data.kind, isList: source?.data.isList === true }];
+        })
+    );
+  }, [nodes]);
   // The Screens of the movie strip's Chapter in reading order (R11.2); a linked copy shows its original.
   const movieScreens = useMemo(() => {
     if (!movieId) return [];
@@ -1225,30 +1237,47 @@ function Board() {
         return { id: n.id, name: (shown.name ?? '').trim(), html: shown.html ? highlightHtml(shown.html, n.data.highlights) : shown.html, url: shown.url };
       });
   }, [nodes, movieId]);
-  // The scenario popup: the Events and Commands of the Scenarios element's Chapter are offered.
+  // The scenario popup: Chapter Events and Commands, plus Read Models in the current slice.
+  // State Read Given can use Event copies from the Chapter too.
   const scenarioNode = scenarioEdit && nodes.find((n) => n.id === scenarioEdit.nodeId);
   const editedScenario = scenarioNode?.data.scenarios?.find((s) => s.id === scenarioEdit.scenarioId) ?? null;
-  const scenarioCandidates = useMemo(() => {
-    if (!scenarioNode) return [];
+  const scenarioSliceInfo = useMemo(() => {
+    if (!scenarioNode) return { type: null, candidates: [] };
     const ss = slices(nodes, scenarioNode.parentId);
-    return nodes
-      .filter(
-        (n) =>
-          n.type === 'sticky' &&
-          n.parentId === scenarioNode.parentId &&
-          !n.data.copyOf &&
-          (n.data.kind === 'event' || n.data.kind === 'command')
-      )
-      .map((n) => ({
-        id: n.id,
-        kind: n.data.kind,
-        name: n.data.name,
-        fields: n.data.fields ?? [],
-        where: sliceOf(ss, n)?.data.name ?? '',
-        order: [sliceOf(ss, n)?.position.x ?? 0, n.position.x, n.position.y],
+    const scenarioSlice = sliceOf(ss, scenarioNode);
+    const members = scenarioSlice ? membersOf(nodes).get(scenarioSlice.id) ?? [] : [];
+    const laneTypes = new Map(lanesOf(nodes, scenarioNode.parentId).map((lane) => [lane.id, lane.data.type]));
+    const type = sliceType(
+      members.map((member) => ({
+        kind: member.data.kind,
+        lane: laneTypes.get(cellOfElement(nodes, member)?.laneId),
       }))
+    );
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const candidates = nodes
+      .filter((n) => {
+        if (n.type !== 'sticky' || n.parentId !== scenarioNode.parentId) return false;
+        if (n.data.kind === 'event') return type === 'STATE_READ' || !n.data.copyOf;
+        if (n.data.copyOf) return false;
+        return n.data.kind === 'command' || (n.data.kind === 'read_model' && sliceOf(ss, n)?.id === scenarioSlice?.id);
+      })
+      .map((n) => {
+        const source = n.data.copyOf ? byId.get(n.data.copyOf) : n;
+        const slice = sliceOf(ss, n);
+        return {
+          id: n.id,
+          kind: n.data.kind,
+          name: source?.data.name ?? n.data.name,
+          fields: source?.data.fields ?? n.data.fields ?? [],
+          isList: source?.data.isList === true,
+          where: slice?.data.name ?? '',
+          order: [slice?.position.x ?? 0, n.position.x, n.position.y],
+        };
+      })
       .sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1] || a.order[2] - b.order[2]);
+    return { type, candidates };
   }, [nodes, scenarioNode]);
+  const scenarioCandidates = scenarioSliceInfo.candidates;
 
   const saveScenario = (scenarios) => {
     const { nodeId } = scenarioEdit;
@@ -2296,7 +2325,7 @@ function Board() {
       {scenariosViewNode && (
         <ScenariosView
           scenarios={scenariosViewNode.data.scenarios}
-          elements={new Map(nodes.filter((n) => n.type === 'sticky').map((n) => [n.id, { name: n.data.name, kind: n.data.kind }]))}
+          elements={scenarioViewElements}
           onClose={() => setScenariosViewId(null)}
         />
       )}
@@ -2306,6 +2335,7 @@ function Board() {
           scenario={editedScenario}
           scenarios={scenarioNode.data.scenarios}
           candidates={scenarioCandidates}
+          stateRead={scenarioSliceInfo.type === 'STATE_READ'}
           onSave={saveScenario}
           onClose={() => setScenarioEdit(null)}
         />

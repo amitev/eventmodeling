@@ -244,7 +244,7 @@ export function StickyNode({ id, data, selected }) {
             <button
               type="button"
               className={`info-btn nodrag${data.isList ? ' has-info' : ''}`}
-              title="Defines whether the ReadModel is a list element. Primarily serves as a hint for code generation."
+              title="Defines whether the Read Model returns a list. Query scenarios show result rows; also used for code generation."
               aria-label="Is list"
               aria-pressed={!!data.isList}
               onClick={() => update({ isList: !data.isList })}

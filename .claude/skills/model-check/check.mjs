@@ -154,16 +154,29 @@ for (const ch of chapters.filter(wanted)) {
     for (const s of sc.scenarios ?? []) {
       const ctx = { chapter: ch, slice, el: { ...sc, name: `scenario "${s.name}"` } };
       const unknown = [];
-      for (const [tag, en] of [...s.given.map((g) => ['Given', g]), ...(s.when ? [['When', s.when]] : []), ...s.then.map((t) => ['Then', t])]) {
+      const when = s.when?.type === 'query' ? { element: s.when.readModel, example: s.when.example } : s.when;
+      for (const [tag, en] of [...s.given.map((g) => ['Given', g]), ...(when ? [['When', when]] : []), ...s.then.map((t) => ['Then', t])]) {
         const target = byId.get(en.element)?.el;
         if (!target) continue;
         const known = new Set(fieldsOf(target).map((f) => f.name));
-        for (const k of Object.keys(en.example ?? {})) if (!known.has(k)) unknown.push(`${tag} ${nameOf(target)}.${k}`);
+        const listResult = tag === 'Then' && target.type === 'READ_MODEL' && original(target).isList === true;
+        const examples = listResult ? en.example : [en.example];
+        for (const [i, example] of examples.entries()) {
+          for (const k of Object.keys(example ?? {})) {
+            if (!known.has(k)) unknown.push(`${tag}${listResult ? ` result ${i + 1}` : ''} ${nameOf(target)}.${k}`);
+          }
+        }
       }
       if (unknown.length) add('GAP', ctx, `example key(s) that are not fields of their element: ${unknown.join(', ')}`);
-      if (s.when) used.add(s.when.element);
-      if (!s.when) add('GAP', ctx, 'has no When (Command)');
-      if (!s.then.length && s.error === null) add('GAP', ctx, 'has neither Then Events nor an expected error');
+      const isQuery = s.when?.type === 'query';
+      if (s.when && !isQuery) used.add(s.when.element);
+      if (!s.when) add('GAP', ctx, 'has no When (Command or Query)');
+      if (isQuery && (s.then.length !== 1 || s.then[0]?.element !== s.when.readModel || s.error !== null)) {
+        add('GAP', ctx, 'Query must return its Read Model once, with no error');
+      } else if (!s.then.length && s.error === null) {
+        add('GAP', ctx, 'has neither Then Events nor an expected error');
+      }
+      if (isQuery) continue;
       const cmd = s.when && byId.get(s.when.element)?.el;
       if (cmd) for (const t of s.then) if (!cmd.connectsTo.includes(t.element)) add('CANDIDATE', ctx, `Then Event "${nameOf(byId.get(t.element)?.el ?? {})}" is not produced by the When Command`);
     }
@@ -193,7 +206,13 @@ for (const f of findings) {
 // is checked against Events that its scenarios give (Given).
 if ('dependencies' in args) {
   const whenScenarios = new Map();
-  for (const { el } of byId.values()) for (const s of el.scenarios ?? []) if (s.when) whenScenarios.set(s.when.element, [...(whenScenarios.get(s.when.element) ?? []), s]);
+  for (const { el } of byId.values()) {
+    for (const s of el.scenarios ?? []) {
+      if (s.when && s.when.type !== 'query') {
+        whenScenarios.set(s.when.element, [...(whenScenarios.get(s.when.element) ?? []), s]);
+      }
+    }
+  }
   const label = (info) => `${info.chapter.name} > ${info.slice.name}`;
   console.log('\nDependencies between slices (through Events only):');
   let any = false;

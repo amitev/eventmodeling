@@ -1,9 +1,8 @@
 import { OBJECT } from './fields.js';
 
-// Example data of a scenario entry (R3.16): an object with a value per field of the element,
-// keyed by field name. A value is text (every type but boolean), true/false, an object (an
-// `object` field) or a list of these (a list field). An element without fields has free
-// entries: name to text.
+// Scenario entry examples are field-value objects; Query Then for an `isList` Read Model is
+// an array of those objects. Values are text, true/false, nested objects or field lists; an
+// element without fields uses free entries.
 
 export const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -32,9 +31,19 @@ const hasContent = (v) =>
   (Array.isArray(v) && v.some(hasContent)) ||
   (isObj(v) && Object.values(v).some(hasContent));
 
-// The lines that show example data compactly: { depth, text }. Empty values (empty text,
-// false, empty lists and objects) are left out.
+// The lines that show example data compactly: { depth, text }. Empty field values are left
+// out; an empty top-level result list is shown as "No results".
 export function exampleLines(value, depth = 0, out = []) {
+  if (Array.isArray(value)) {
+    if (!value.length) out.push({ depth, text: 'No results' });
+    else {
+      value.forEach((item, i) => {
+        out.push({ depth, text: `Result ${i + 1}` });
+        if (isObj(item)) exampleLines(item, depth + 1, out);
+      });
+    }
+    return out;
+  }
   for (const [name, v] of Object.entries(value)) {
     if (!hasContent(v)) continue;
     if (Array.isArray(v) && v.every((x) => !isObj(x))) {
