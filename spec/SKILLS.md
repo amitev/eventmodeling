@@ -15,6 +15,7 @@ Requirements and learnings for skills and agent workflows, not board or server b
   - Verify stored model; report gaps and runtime work not implemented. Board checks never prove integration correctness.
 - **A1.3** Prototype export excludes translation Processors' outputs from closing Events and missing-closing-arrow warnings.
   - **Learning (implementation):** use derived slice type (R5b.1); linked Processors use original's slice.
+- **A1.4** Generated implementation skills state that Integration-lane Events and Read Models belong to an external system, not the current Context; follow core rules for translation and internal Read Model inputs.
 
 ## 2. Field editing
 
