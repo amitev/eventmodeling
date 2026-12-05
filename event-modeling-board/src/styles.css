@@ -309,9 +309,14 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   cursor: grab; user-select: none; touch-action: none;
 }
 .lane-header:active { cursor: grabbing; }
-/* To keep the header quiet, its buttons (except the info button) show only while the mouse is over it;
-   otherwise the title takes their room and shows as much of its name as possible. */
-.lane-header:not(:hover):not(:focus-within):not(.picking) :is(.lane-remove, .lane-color, .lane-add, .lane-letter) { display: none; }
+.lane-header-top, .lane-header-bottom {
+  position: absolute; z-index: 1; left: 0; right: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.lane-header-top { top: 6px; }
+.lane-header-bottom { bottom: 6px; }
+.lane-header:not(:hover):not(:focus-within):not(.picking) :is(.lane-header-top, .lane-header-bottom) { display: none; }
+.lane-header .lane-palette { top: 48px; }
 /* The title reads bottom to top; long titles are cut off with an ellipsis (full name on hover). */
 .lane-header .lane-label {
   margin: 0; cursor: inherit; flex: 1; min-height: 0; max-height: 100%;
@@ -329,9 +334,10 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   border: 1px solid #aab; border-radius: 3px; background: #fff; color: #a33;
 }
 .lane-add { color: #2e7d32; }
-/* The lane type, centred at the top of the lane's first Cell. */
-.lane-type {
+/* The lane name, centred at the top of every Cell. */
+.lane-cell-label {
   position: absolute; top: 6px; text-align: center; pointer-events: none; user-select: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font: 700 11px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #8a8aa0;
 }
 /* The letter button adds a lane of the next type. */
@@ -980,7 +986,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .toolbar .hotkeys-btn.pressed { background: #1a73e8; border-color: #1a73e8; color: #fff; }
 .app.overview .slice { background: none; }
 .app.overview .slice::after, .app.overview .slice-header, .app.overview .slice-handle { display: none; }
-.app.overview .lane-type, .app.overview .chapter-handle, .app.overview .element-toolbar { display: none; }
+.app.overview .lane-cell-label, .app.overview .chapter-handle, .app.overview .element-toolbar { display: none; }
 .app.overview .lane-header :is(.lane-remove, .lane-color, .lane-add, .lane-letter, .info-btn) { display: none; }
 .app.overview .notes-colors, .app.overview .scenarios-foot, .app.overview .scenario-icon { display: none; }
 .app.overview .scenario-item { pointer-events: none; }

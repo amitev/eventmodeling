@@ -166,13 +166,13 @@ export const chaptersOf = (nodes) => nodes.filter((n) => n.type === 'chapter');
 
 export function chapterMetadata(nodes) {
   const laneCounts = new Map();
+  const sliceColumns = [];
   let laneTop = Infinity;
   let laneBottom = -Infinity;
   let lanesHeight = 0;
   let width = 0;
   let sliceCount = 0;
   let lastSliceX = -Infinity;
-  let firstSlice;
   let screenCount = 0;
   for (const n of nodes) {
     if (n.type === 'lane') {
@@ -184,12 +184,12 @@ export function chapterMetadata(nodes) {
     } else if (n.type === 'slice') {
       sliceCount++;
       lastSliceX = Math.max(lastSliceX, n.position.x);
-      if (!firstSlice || n.position.x < firstSlice.position.x) firstSlice = n;
+      sliceColumns.push({ id: n.id, left: n.position.x, width: n.data.width });
     } else if (n.type === 'sticky' && n.data.kind === 'screen') {
       screenCount++;
     }
   }
-  return { laneCounts, laneTop, laneBottom, lanesHeight, width: width || 1, sliceCount, lastSliceX, firstSliceWidth: firstSlice?.data.width ?? 0, screenCount };
+  return { laneCounts, laneTop, laneBottom, lanesHeight, width: width || 1, sliceCount, lastSliceX, sliceColumns, screenCount };
 }
 
 export const setSliceWidth = (nodes, id, width) =>

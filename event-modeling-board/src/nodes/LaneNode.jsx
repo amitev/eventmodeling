@@ -13,8 +13,7 @@ export function LaneNode({ id, data }) {
     const count = chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).laneCounts.get(data.type) ?? 0;
     return !REQUIRED_LANE_TYPES.includes(data.type) || count > 1;
   });
-  // Width of the Chapter's first slice, which the lane type is centred in.
-  const firstSliceWidth = useStore((s) => chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).firstSliceWidth);
+  const sliceColumns = useStore((s) => chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).sliceColumns);
   // Outline classes: only the top lane draws the Chapter's top edge, the bottom lane its bottom edge.
   const edges = useStore((s) => {
     const me = s.nodeLookup.get(id);
@@ -62,24 +61,28 @@ export function LaneNode({ id, data }) {
       className={`lane color-${data.color}${edges}`}
       style={{ width: data.width ?? LANE_WIDTH, height: data.height }}
     >
-      <div className="lane-type" style={{ left: LABEL_ZONE, width: firstSliceWidth }}>
-        {LANE_TYPES[data.type].label}
-      </div>
+      {sliceColumns.map(({ id: sliceId, left, width }) => (
+        <div key={sliceId} className="lane-cell-label" style={{ left, width }}>
+          {data.label}
+        </div>
+      ))}
       <div
         className={`lane-header nodrag nopan${picking ? ' picking' : ''}`}
         style={{ width: LABEL_ZONE }}
         onPointerDown={startChapterDrag}
       >
-        {canRemove && (
-          <button
-            className="lane-remove"
-            title="Remove lane"
-            aria-label="Remove lane"
-            onClick={() => removeLane(id)}
-          />
-        )}
-        <ColorPicker color={data.color} onChange={setColor} open={picking} onOpenChange={setPicking} />
-        <InfoButton id={id} info={data.info} />
+        <div className="lane-header-top">
+          <InfoButton id={id} info={data.info} />
+          <ColorPicker color={data.color} onChange={setColor} open={picking} onOpenChange={setPicking} />
+          {canRemove && (
+            <button
+              className="lane-remove"
+              title="Remove lane"
+              aria-label="Remove lane"
+              onClick={() => removeLane(id)}
+            />
+          )}
+        </div>
         {/* Edited in a horizontal input floating over the header: the label column is too narrow for it. */}
         <span
           ref={ref}
@@ -107,23 +110,25 @@ export function LaneNode({ id, data }) {
             />,
             document.body
           )}
-        <button
-          className="lane-add"
-          title={`Add lane below: ${LANE_TYPES[data.type].label}`}
-          aria-label={`Add lane below: ${LANE_TYPES[data.type].label}`}
-          onClick={() => addLaneAfter(id, data.type)}
-        />
-        {nextLaneTypes(data.type).map((t) => (
+        <div className="lane-header-bottom">
           <button
-            key={t}
-            className="lane-letter"
-            title={`Add lane below: ${LANE_TYPES[t].label}`}
-            aria-label={`Add lane below: ${LANE_TYPES[t].label}`}
-            onClick={() => addLaneAfter(id, t)}
-          >
-            {LANE_TYPES[t].letter}
-          </button>
-        ))}
+            className="lane-add"
+            title={`Add lane below: ${LANE_TYPES[data.type].label}`}
+            aria-label={`Add lane below: ${LANE_TYPES[data.type].label}`}
+            onClick={() => addLaneAfter(id, data.type)}
+          />
+          {nextLaneTypes(data.type).map((t) => (
+            <button
+              key={t}
+              className="lane-letter"
+              title={`Add lane below: ${LANE_TYPES[t].label}`}
+              aria-label={`Add lane below: ${LANE_TYPES[t].label}`}
+              onClick={() => addLaneAfter(id, t)}
+            >
+              {LANE_TYPES[t].letter}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
