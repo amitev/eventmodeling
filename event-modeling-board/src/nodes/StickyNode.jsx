@@ -126,8 +126,8 @@ export function StickyNode({ id, data, selected }) {
     update({ name: name.trim() });
   };
 
-  // The toolbar above a selected element: Agent Task, Copy and Info, Fields and HTML mockup buttons where they
-  // apply, and Copy Context. It grows with zoom-in, from 24px buttons up to 28px (R1c.1a). A linked copy
+  // The toolbar starts with Agent Task, Copy Context and Info, then other actions where they
+  // apply. It grows with zoom-in, from 24px buttons up to 28px (R1c.1a). A linked copy
   // (R3.22) has Screen content/view buttons; Notes and Scenarios have Agent Task and Copy Context.
   const toolbarScale = useStore((s) => Math.min(28 / 24, Math.max(1, s.transform[2])));
   const contentButton = (
@@ -165,17 +165,15 @@ export function StickyNode({ id, data, selected }) {
       style={{ '--tb-scale': toolbarScale, zIndex: 5 }}
     >
       <AgentTaskButton id={id} />
-      {data.kind === 'notes' || data.kind === 'scenarios' ? (
-        copyContextButton
-      ) : isCopy ? (
+      {copyContextButton}
+      {data.kind !== 'notes' && data.kind !== 'scenarios' && (isCopy ? (
         <>
           {isScreen && <>{contentButton}{eyeButton}</>}
-          {copyContextButton}
         </>
       ) : (
         <>
-          <CopyButton id={id} />
           <InfoButton id={id} info={data.info} hotkey="I" />
+          <CopyButton id={id} />
           {data.kind === 'processor' && (
             <div
               ref={iconMenuRef}
@@ -260,9 +258,8 @@ export function StickyNode({ id, data, selected }) {
               {eyeButton}
             </>
           )}
-          {copyContextButton}
         </>
-      )}
+      ))}
     </NodeToolbar>
   );
 

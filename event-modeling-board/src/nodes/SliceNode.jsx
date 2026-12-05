@@ -205,8 +205,9 @@ export function SliceNode({ id, data }) {
           )}
         </div>
         <div className="slice-actions">
-          <InfoButton id={id} info={data.info} hotkey="Shift+I with a Cell of this slice selected" />
           <AgentTaskButton id={id} className="slice-add" />
+          <CopyContextButton sliceId={id} className="slice-add" />
+          <InfoButton id={id} info={data.info} hotkey="Shift+I with a Cell of this slice selected" />
           <button
             className="slice-add slice-auto-name nodrag"
             title="Name from slice elements"
@@ -218,7 +219,6 @@ export function SliceNode({ id, data }) {
               <path d="M1.5 8.5L7.2 2.8M6.3 1.7L7.4 2.8M7.7 1.1L8.9 2.3M7.8 3.2L8.9 4.3" />
             </svg>
           </button>
-          <CopyContextButton sliceId={id} className="slice-add" />
           <button
             type="button"
             className="slice-add nodrag"
