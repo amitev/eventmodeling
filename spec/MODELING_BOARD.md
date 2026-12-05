@@ -158,7 +158,7 @@ Business requirements agreed so far. They describe behaviour, not implementation
   | Integration | 🔗 | Event, Read Model (external integrations) |
   | Spec | S | Scenarios, Notes (at most **one element per Cell**, left aligned, R3.21) |
 
-  Several lanes of one type are allowed. Every Cell shows the editable lane name as small faint uppercase text at its top, centred within its slice, colour `rgba(138, 138, 160, 0.5)`; long names use an ellipsis. Elements are drawn above it. Each lane offers the letter button of the next type in the list (Actor: I; Interaction: E; Event: 🔗 and S, as Integration is optional; Integration: S); a Spec lane has none. A Chapter always has at least one Actor, Interaction and Event lane (R2.5, R7.4).
+  Several lanes of one type are allowed. Every Cell shows the editable lane name as small faint uppercase text at its top, centred within its slice, colour `rgba(138, 138, 160, 0.4)`; long names use an ellipsis. Elements are drawn above it. Each lane offers the letter button of the next type in the list (Actor: I; Interaction: E; Event: 🔗 and S, as Integration is optional; Integration: S); a Spec lane has none. A Chapter always has at least one Actor, Interaction and Event lane (R2.5, R7.4).
 
 **Learning (implementation).** Lanes and slices are translucent and overlap. A later-added lane was drawn above the slices and looked lighter than older lanes until a reload reordered the items. Items are drawn in list order (a child's z-index cannot go below its parent's), so lanes are kept before slices and elements in the list.
 
