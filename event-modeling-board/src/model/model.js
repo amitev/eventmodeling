@@ -7,6 +7,7 @@ import { MarkerType } from '@xyflow/react';
 // This file holds the board's constants, layout rules and node factories (no UI).
 export const LANE_WIDTH = 3200;
 export const LABEL_ZONE = 48; // reserved strip at the left of each lane; slices stay out of it
+export const HOVER_ACTIVATE_DELAY_MS = 150;
 
 // Lane types, in the fixed top-to-bottom order lanes keep, with the element types each accepts
 // and the letter on the header button that adds a lane of that type.

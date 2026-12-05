@@ -2,11 +2,28 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { highlightHtml } from '../../../cli/board/html-highlights.js';
 import { useReactFlow, useStore } from '@xyflow/react';
-import { chapterMetadata, LANE_COLORS, snap, stickyH, stickyW, stretchWidths } from '../model/model.js';
+import { chapterMetadata, HOVER_ACTIVATE_DELAY_MS, LANE_COLORS, snap, stickyH, stickyW, stretchWidths } from '../model/model.js';
 import { HistoryContext } from '../state/history.js';
 import { ScreenFrame } from './ScreenFrame.jsx';
 import { BoardActions } from '../state/BoardActions.js';
 import { AgentTaskIcon } from '../AgentIcons.jsx';
+
+export function useDelayedHover() {
+  const [hovered, setHovered] = useState(false);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return {
+    hovered,
+    onMouseEnter: () => {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setHovered(true), HOVER_ACTIVATE_DELAY_MS);
+    },
+    onMouseLeave: () => {
+      clearTimeout(timer.current);
+      setHovered(false);
+    },
+  };
+}
 
 export function ColorPicker({ color, onChange, open, onOpenChange, disabled = false, label = 'Lane colour', allowNone = true, floating = false, swatchStyle }) {
   const ref = useRef(null);

@@ -18,13 +18,14 @@ import {
 import { cleanName, filterNameInput } from '../model/names.js';
 import { HistoryContext } from '../state/history.js';
 import { BoardActions } from '../state/BoardActions.js';
-import { AgentTaskButton, chapterMetadataOf, CopyContextButton, InfoButton, useChapterDrag, useHorizontalDrag } from './parts.jsx';
+import { AgentTaskButton, chapterMetadataOf, CopyContextButton, InfoButton, useChapterDrag, useDelayedHover, useHorizontalDrag } from './parts.jsx';
 
 // A slice is a vertical band across all lanes: one end-to-end piece of behavior. It is not
 // selectable; its header is used to move the Chapter, rename the slice or reorder it.
 export function SliceNode({ id, data }) {
   const { setNodes, getNodes } = useReactFlow();
   const startDrag = useHorizontalDrag();
+  const { hovered, ...hoverHandlers } = useDelayedHover();
   const [editing, setEditing] = useState(false);
   const ref = useRef(null);
   // The last slice of a Chapter cannot be deleted.
@@ -177,7 +178,8 @@ export function SliceNode({ id, data }) {
         title="Connect this slice to another Chapter"
       />
       <div
-        className={`slice-header nodrag nopan${editing ? ' editing' : ''}`}
+        className={`slice-header nodrag nopan${editing ? ' editing' : ''}${hovered ? ' hovered' : ''}`}
+        {...hoverHandlers}
         title={data.name}
         onPointerDown={(e) => {
           startChapterDrag(e);

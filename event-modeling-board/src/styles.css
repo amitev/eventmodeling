@@ -192,7 +192,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .slice-add.active { background: rgba(255, 255, 255, 0.9); color: #333; }
 .slice-actions { display: none; align-items: center; gap: 4px; flex: none; }
 /* Keep the compact header's buttons hidden until it is hovered, focused, or dragged. */
-.slice-header:hover .slice-actions, .slice-header:focus-within .slice-actions, .slice.dragging .slice-actions { display: flex; }
+.slice-header.hovered .slice-actions, .slice-header:focus-within .slice-actions, .slice.dragging .slice-actions { display: flex; }
 .slice-header.editing .slice-actions { display: none; }
 .slice-add.slice-grip { cursor: grab; touch-action: none; }
 /* The slice being reordered follows the pointer; its elements settle in the new place on release. */
@@ -316,7 +316,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 }
 .lane-header-top { top: 6px; }
 .lane-header-bottom { bottom: 6px; }
-.lane-header:not(:hover):not(:focus-within):not(.picking) :is(.lane-header-top, .lane-header-bottom) { display: none; }
+.lane-header:not(.hovered):not(:focus-within):not(.picking) :is(.lane-header-top, .lane-header-bottom) { display: none; }
 .lane-header .lane-palette { top: 48px; }
 /* The title reads bottom to top; long titles are cut off with an ellipsis (full name on hover). */
 .lane-header .lane-label {

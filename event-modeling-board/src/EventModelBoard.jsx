@@ -18,6 +18,7 @@ import {
   LANES,
   LANE_HEIGHT,
   GRID,
+  HOVER_ACTIVATE_DELAY_MS,
   DEFAULT_SLICE_WIDTH,
   SLICE_MIN_WIDTH,
   KINDS,
@@ -130,7 +131,6 @@ const NEW_CONTEXT = '__new-context__';
 const CHAPTER_TITLE_RISE = 100;
 // How long after the last change the board is pushed to the server (R10.1), in ms.
 const PUSH_DELAY_MS = 1000;
-const EDGE_HOVER_ACTIVATE_DELAY_MS = 100;
 const KEYBOARD_PAN_STEP = 100;
 
 function Board() {
@@ -2137,7 +2137,7 @@ function Board() {
                   if (edgeHoverTimer.current.edgeId !== edge.id) return;
                   edgeHoverTimer.current = { edgeId: null, timer: null };
                   setHoveredElementEdgeId(edge.id);
-                }, EDGE_HOVER_ACTIVATE_DELAY_MS),
+                }, HOVER_ACTIVATE_DELAY_MS),
               };
             }
           }}

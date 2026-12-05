@@ -3,11 +3,12 @@ import { createPortal } from 'react-dom';
 import { useReactFlow, useStore } from '@xyflow/react';
 import { LANE_WIDTH, LABEL_ZONE, LANE_TYPES, REQUIRED_LANE_TYPES, nextLaneTypes } from '../model/model.js';
 import { BoardActions } from '../state/BoardActions.js';
-import { chapterMetadataOf, ColorPicker, InfoButton, useChapterDrag } from './parts.jsx';
+import { chapterMetadataOf, ColorPicker, InfoButton, useChapterDrag, useDelayedHover } from './parts.jsx';
 
 export function LaneNode({ id, data }) {
   const { setNodes } = useReactFlow();
   const { removeLane, addLaneAfter, overview } = useContext(BoardActions);
+  const { hovered, ...hoverHandlers } = useDelayedHover();
   // The last lane of a required type (Actor, Interaction, Event) of a Chapter cannot be removed.
   const canRemove = useStore((s) => {
     const count = chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).laneCounts.get(data.type) ?? 0;
@@ -67,7 +68,8 @@ export function LaneNode({ id, data }) {
         </div>
       ))}
       <div
-        className={`lane-header nodrag nopan${picking ? ' picking' : ''}`}
+        className={`lane-header nodrag nopan${picking ? ' picking' : ''}${hovered ? ' hovered' : ''}`}
+        {...hoverHandlers}
         style={{ width: LABEL_ZONE }}
         onPointerDown={startChapterDrag}
       >
