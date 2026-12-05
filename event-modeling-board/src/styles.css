@@ -338,7 +338,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .lane-cell-label {
   position: absolute; top: 6px; text-align: center; pointer-events: none; user-select: none;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font: 700 11px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: #8a8aa0;
+  font: 700 11px system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(138, 138, 160, 0.5);
 }
 /* The letter button adds a lane of the next type. */
 .lane-letter {
