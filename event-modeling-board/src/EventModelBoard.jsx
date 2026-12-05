@@ -231,7 +231,11 @@ function Board() {
         .join('|')
     : '';
   const hiddenChapters = useMemo(() => new Set(hiddenKey ? hiddenKey.split('|') : []), [hiddenKey]);
-  const isHidden = (n) => hiddenChapters.has(n.id) || hiddenChapters.has(n.parentId);
+  const isHidden = useCallback(
+    (n) => hiddenChapters.has(n.id) || hiddenChapters.has(n.parentId) ||
+      (overview && n.type === 'sticky' && ['scenarios', 'notes'].includes(n.data.kind)),
+    [hiddenChapters, overview]
+  );
   const hoveredElementEdge = edges.find((edge) => edge.id === hoveredElementEdgeId);
   const focusedArrow = useMemo(() => {
     if (!hoveredElementEdge) return null;
@@ -272,8 +276,7 @@ function Board() {
           ...(visibilityChanged ? { hidden, selected: hidden ? false : n.selected } : {}),
         };
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [nodes, hiddenChapters, focusedArrow]
+    [nodes, isHidden, focusedArrow]
   );
 
   // An element arrow leaves the lower point of its source and enters the upper point of its
@@ -417,7 +420,7 @@ function Board() {
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const abs = (n) => [(byId.get(n.parentId)?.position.x ?? 0) + n.position.x, (byId.get(n.parentId)?.position.y ?? 0) + n.position.y];
     return nodes
-      .filter((n) => n.type === 'sticky' && !hiddenChapters.has(n.parentId))
+      .filter((n) => n.type === 'sticky' && !isHidden(n))
       .map((n) => ({
         id: n.id,
         kind: n.data.kind,
@@ -427,7 +430,7 @@ function Board() {
       }))
       .filter((i) => i.name)
       .sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1]);
-  }, [nodes, search.open, hiddenChapters]);
+  }, [nodes, search.open, isHidden]);
   const [notice, setNotice] = useState(null);
   const [fullscreen, setFullscreen] = useState(() => !!document.fullscreenElement);
   const fullscreenAvailable = !!(document.fullscreenEnabled &&
