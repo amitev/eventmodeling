@@ -209,6 +209,7 @@ function Board() {
     fitBoard();
   }, [nodesInitialized, fitBoard]);
   const canvasRef = useRef(null);
+  const quickConnection = useRef(null);
 
   // `count` ids that are unused on the board and different from each other.
   const newIds = (count = 1) => {
@@ -2071,7 +2072,26 @@ function Board() {
           </svg>
         </button>
       </header>
-      <div className="canvas" ref={canvasRef}>
+      <div
+        className="canvas"
+        ref={canvasRef}
+        onPointerDownCapture={(e) => {
+          // Capture the source before React Flow changes selection on mouse-down.
+          quickConnection.current = null;
+          if (overview || !e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || e.button !== 0) return;
+          const target = e.target;
+          if (!(target instanceof Element) ||
+              target.closest('button, input, textarea, select, a, [contenteditable], .react-flow__handle')) return;
+          const targetId = target.closest('.react-flow__node')?.getAttribute('data-id');
+          const ns = getNodes();
+          const selected = ns.filter((n) => n.selected && !n.hidden);
+          const clicked = ns.find((n) => n.id === targetId);
+          if (selected.length === 1 && selected[0].type === 'sticky' &&
+              clicked?.type === 'sticky' && !clicked.hidden && selected[0].id !== clicked.id) {
+            quickConnection.current = { source: selected[0].id, target: clicked.id };
+          }
+        }}
+      >
         <HistoryContext.Provider value={historyApi}>
         <BoardActions.Provider value={boardActions}>
         <CopySelection.Provider value={selectedCopyOriginalIds}>
@@ -2082,6 +2102,13 @@ function Board() {
           onNodesChange={handleNodesChange}
           onSelectionChange={handleSelectionChange}
           onNodeClick={(e, node) => {
+            const connection = quickConnection.current;
+            quickConnection.current = null;
+            if (!overview && e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey &&
+                connection?.target === node.id) {
+              onConnect(connection);
+              setNodes((ns) => selectOnly(ns, node.id));
+            }
             // Lanes cover the whole Cell area, so a click on the empty part of a Cell is
             // delivered to a lane node, not to the canvas: treat it as a click on the canvas.
             if (node.type === 'lane') selectCellAt(e);

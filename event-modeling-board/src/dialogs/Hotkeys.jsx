@@ -71,6 +71,7 @@ const HOTKEYS = [
   {
     group: 'Selected element',
     keys: [
+      ['Ctrl+click another element', 'Connect using board flow rules; select only the clicked element'],
       ['I', 'Open element info; Screens open the Info tab (not for Notes, Scenarios or a linked copy)'],
       ['F', 'Open the fields of a Screen, Command, Event or Read Model (not a linked copy)'],
       ['E', 'Open Screen Content (linked copies: code is read-only)'],
