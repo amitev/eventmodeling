@@ -287,11 +287,9 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .sticky-body.has-mockup { padding: 0; overflow: hidden; }
 .screen-frame-box { position: relative; width: 100%; height: 118px; overflow: hidden; background: #fff; box-sizing: border-box; }
 .screen-fit-error { position: absolute; z-index: 1; bottom: 0; left: 0; right: 0; padding: 3px 5px; background: #fff3cd; color: #664d03; font: 10px/1.3 system-ui, sans-serif; }
-/* Every Screen is as tall as one with a mockup: 26px header + 118px body (a 4:3 preview of the 158px body width) + borders. */
-.sticky.screen { min-height: 146px; }
-/* Command, Read Model and Event are exactly as tall as a Screen; the fields scroll in the body (R3.6c). */
-.sticky:is(.command, .read_model, .event) { height: 146px; }
-.sticky:is(.command, .read_model, .event) .sticky-body { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+/* Fixed-height elements scroll fields without changing mockup overflow (R3.6c). */
+.sticky:is(.screen, .command, .read_model, .event) { height: 146px; }
+.sticky:is(.screen, .command, .read_model, .event) .sticky-body:not(.has-mockup) { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 /* A Screen with a mockup grows 2.5x after the mouse stayed on it for 300ms (R3.10a; the `grown` class is set
    by StickyNode): only drawn so, the layout stays. Not while dragged. Its node is raised above the others. */
 .sticky.screen.zoomable { transition: transform 0.15s ease-out; transform-origin: center; }
