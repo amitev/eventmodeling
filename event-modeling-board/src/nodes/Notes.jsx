@@ -2,11 +2,13 @@ import { useMemo } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import { renderMarkdown } from '../dialogs/InfoDialog.jsx';
 import { NOTE_COLORS } from '../model/model.js';
+import { useScrollbarWheel } from './parts.jsx';
 
 // The card of a Notes element: its Markdown text, rendered. Editing opens the Markdown editor;
 // the View button (eye, hotkey V) opens it in read mode. Hovering the header shows the colour dots (R3.24).
 export function NotesCard({ id, data, selected, width, onEdit, onRead }) {
   const { setNodes } = useReactFlow();
+  const bodyRef = useScrollbarWheel();
   const html = useMemo(() => renderMarkdown(data.markdown ?? ''), [data.markdown]);
   const setColor = (color) =>
     setNodes((ns) =>
@@ -49,9 +51,9 @@ export function NotesCard({ id, data, selected, width, onEdit, onRead }) {
         </div>
       </div>
       {data.markdown ? (
-        <div className="notes-body" dangerouslySetInnerHTML={{ __html: html }} />
+        <div ref={bodyRef} className="notes-body" dangerouslySetInnerHTML={{ __html: html }} />
       ) : (
-        <div className="notes-body notes-empty">No notes yet</div>
+        <div ref={bodyRef} className="notes-body notes-empty">No notes yet</div>
       )}
     </div>
   );

@@ -5,6 +5,7 @@ import { useBackdropClose, useModalFocus } from '../dialogs/popup.js';
 import { ExampleList, ExampleTree, FreeEntries } from './ExampleTree.jsx';
 import { exampleLines, fitExample, previewOfRows, rowsOf, valueOfRows } from '../model/examples.js';
 import { KINDS, membersOf, sliceOf, slices } from '../model/model.js';
+import { useScrollbarWheel } from '../nodes/parts.jsx';
 
 const Icon = ({ children }) => (
   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -73,18 +74,7 @@ export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId
   };
   const stop = (e) => e.stopPropagation();
 
-  // The wheel scrolls the list only over its scrollbar; elsewhere it zooms the board (R1.2).
-  const listRef = useRef(null);
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el) return undefined;
-    const onWheel = (e) => {
-      const barWidth = el.offsetWidth - el.clientWidth;
-      if (barWidth > 0 && e.clientX >= el.getBoundingClientRect().right - barWidth) e.stopPropagation();
-    };
-    el.addEventListener('wheel', onWheel);
-    return () => el.removeEventListener('wheel', onWheel);
-  }, []);
+  const listRef = useScrollbarWheel();
 
   return (
     <div className={`sticky scenarios ${selected ? 'selected' : ''}`} style={{ width }}>

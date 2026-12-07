@@ -25,6 +25,22 @@ export function useDelayedHover() {
   };
 }
 
+// Wheel events reach the board except over the vertical scrollbar (R1.2).
+export function useScrollbarWheel() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const onWheel = (e) => {
+      const barWidth = el.offsetWidth - el.clientWidth;
+      if (barWidth > 0 && e.clientX >= el.getBoundingClientRect().right - barWidth) e.stopPropagation();
+    };
+    el.addEventListener('wheel', onWheel);
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+  return ref;
+}
+
 export function ColorPicker({ color, onChange, open, onOpenChange, disabled = false, label = 'Lane colour', allowNone = true, floating = false, swatchStyle }) {
   const ref = useRef(null);
   const [position, setPosition] = useState(null);
