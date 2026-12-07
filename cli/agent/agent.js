@@ -133,9 +133,12 @@ function logOutput(dialect, stdout) {
   }
 }
 
-async function runHarness(dialect, model, prompt, children, taskId, signal, requireResume = false) {
-  if (verbosity >= 1) console.log(`${dialect.label} prompt: ${prompt}`);
-  const args = await dialect.args(model, prompt, taskId, requireResume);
+async function runHarness(dialect, model, prompt, children, taskId, signal, requireResume = false, systemPrompt) {
+  if (verbosity >= 1) {
+    if (systemPrompt) console.log(`${dialect.label} system prompt: ${systemPrompt}`);
+    console.log(`${dialect.label} prompt: ${prompt}`);
+  }
+  const args = await dialect.args(model, prompt, taskId, requireResume, systemPrompt);
   signal?.throwIfAborted();
   return new Promise((resolve, reject) => {
     const child = spawn(dialect.command, args, {
@@ -320,9 +323,9 @@ export function parseModelingResponse(dialect, output) {
   return { status, response, cost: parsed.cost, currency: parsed.currency };
 }
 
-export function modelingPrompt(template, apiUrl, target, instruction, tempDir) {
-  const values = { apiUrl, scope: JSON.stringify(target), instruction, tempDir };
-  return template.replace(/\{(apiUrl|scope|instruction|tempDir)\}/g, (_, key) => values[key]);
+export function modelingPrompt(template, apiUrl, target, tempDir) {
+  const values = { apiUrl, scope: JSON.stringify(target), tempDir };
+  return template.replace(/\{(apiUrl|scope|tempDir)\}/g, (_, key) => values[key]);
 }
 
 async function modelTask(url, agentId, task, dialect, model, children, signal) {
@@ -348,8 +351,8 @@ async function modelTask(url, agentId, task, dialect, model, children, signal) {
     await mkdir(tempRoot, { recursive: true });
     tempDir = await mkdtemp(path.join(tempRoot, 'modeling-'));
     signal.throwIfAborted();
-    const prompt = modelingPrompt(template, new URL('/api/model', url).href, target, task.prompt, tempDir);
-    const output = await runHarness(dialect, model, prompt, children, task.id, signal, task.turns.length > 1);
+    const systemPrompt = modelingPrompt(template, new URL('/api/model', url).href, target, tempDir);
+    const output = await runHarness(dialect, model, task.prompt, children, task.id, signal, task.turns.length > 1, systemPrompt);
     ({ status, response, cost, currency } = parseModelingResponse(dialect, output));
   } catch (e) {
     if (signal.aborted) return;

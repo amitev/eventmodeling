@@ -52,7 +52,36 @@ function formatTotalCost(turns) {
   }
   const amounts = Array.from(totals, ([currency, cost]) =>
     `${currency === 'USD' ? '$' : `${currency || 'Unknown currency'} `}${cost.toFixed(3)}`);
-  return `Total cost: ${amounts.join(' + ') || 'N/A'}${incomplete ? ' (incomplete)' : ''}`;
+  return `${amounts.join(' + ') || 'N/A'}${incomplete ? ' (incomplete)' : ''}`;
+}
+
+const COMMANDS = ['model-validation-checklist', 'stressor-analysis', 'wdyt', 'walkthrough'];
+const LEADING_COMMAND = /^\/([\w-]+)[ \t]*/;
+
+function leadingCommand(text) {
+  const name = LEADING_COMMAND.exec(text)?.[1];
+  return COMMANDS.includes(name) ? name : '';
+}
+
+function withCommand(text, name) {
+  const rest = leadingCommand(text) ? text.replace(LEADING_COMMAND, '') : text;
+  return name ? `/${name} ${rest}` : rest;
+}
+
+function CommandSelect({ text, onChange, disabled, showLabel = true }) {
+  return (
+    <label className="modeling-task-command">
+      {showLabel && <span>Command</span>}
+      <select
+        aria-label="Command"
+        value={leadingCommand(text)} disabled={disabled}
+        onChange={(event) => onChange(withCommand(text, event.target.value))}
+      >
+        <option value="">No command</option>
+        {COMMANDS.map((name) => <option key={name} value={name}>/{name}</option>)}
+      </select>
+    </label>
+  );
 }
 
 function TaskStatusIcon({ status }) {
@@ -215,6 +244,9 @@ export function ModelingTaskComposer({ target, agents, onSend, onClose }) {
             <div className="modeling-task-empty">{agents === null ? 'Agents unavailable' : 'No modeling agent connected'}</div>
           )}
         </div>
+        <div className="modeling-task-agent">
+          <CommandSelect text={prompt} onChange={setPrompt} disabled={sending} />
+        </div>
         <div className="modeling-task-editor">
           <MarkdownEditor
             text={prompt} onChange={setPrompt} active={!sending}
@@ -240,7 +272,7 @@ export function ModelingTaskComposer({ target, agents, onSend, onClose }) {
   );
 }
 
-function TaskConversation({ task, agents, onReply }) {
+function TaskConversation({ task, agents, onReply, onDelete }) {
   const active = task.status === 'queued' || task.status === 'running';
   const needsUserInput = task.status === 'needs-information' || task.status === 'decision-required';
   const [open, setOpen] = useState(active || needsUserInput);
@@ -276,6 +308,23 @@ function TaskConversation({ task, agents, onReply }) {
         <TaskStatusIcon status={task.status} />
         <strong>{task.label}</strong>
         <span>{formatTotalCost(task.turns)}</span>
+        <button
+          type="button" className="task-delete" aria-label={`Delete ${task.label}`}
+          title={active ? 'Wait for the current reply to finish' : 'Delete task'} disabled={active}
+          onClick={async (event) => {
+            event.preventDefault();
+            if (active || !window.confirm(`Delete task "${task.label}"?`)) return;
+            try {
+              await onDelete(task.id);
+            } catch (err) {
+              setError(`Could not delete task: ${err.message}`);
+            }
+          }}
+        >
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.5 6.5v4M9.5 6.5v4" />
+          </svg>
+        </button>
       </summary>
       <div className="task-location">{task.scope.type} - {task.modeler}{task.model ? ` (${task.model})` : ''}</div>
       {task.turns.map((turn, index) => (
@@ -298,7 +347,7 @@ function TaskConversation({ task, agents, onReply }) {
       ))}
       {!active && <div className="modeling-task-followup">
         <strong>Reply</strong>
-        <small>Enter or Ctrl+S sends - Shift+Enter adds a line</small>
+        <CommandSelect text={prompt} onChange={setPrompt} disabled={!!blocked || sending} showLabel={false} />
         <div className="modeling-task-editor">
           <MarkdownEditor
             text={prompt} onChange={setPrompt} active={open && !blocked && !sending} autoFocus={false}
@@ -316,7 +365,7 @@ function TaskConversation({ task, agents, onReply }) {
         {blocked && <p className="modeling-task-empty">{blocked}</p>}
         {error && <div className="tasks-error" role="alert">{error}</div>}
         <div className="info-actions">
-          <button type="button" className="primary" disabled={!!blocked || sending || !prompt.trim()} onClick={send}>
+          <button type="button" className="primary" title="Send (Enter or Ctrl+S)" disabled={!!blocked || sending || !prompt.trim()} onClick={send}>
             {sending ? 'Sending...' : 'Send'}
           </button>
         </div>
@@ -351,7 +400,7 @@ export function ModelingTasksDialog({ queue, agents, buttonRef, headerRef, onClo
           <ul className="tasks-list">
             {queue.tasks.map((task) => (
               <li key={task.id}>
-                <TaskConversation task={task} agents={agents} onReply={queue.reply} />
+                <TaskConversation task={task} agents={agents} onReply={queue.reply} onDelete={queue.remove} />
               </li>
             ))}
           </ul>

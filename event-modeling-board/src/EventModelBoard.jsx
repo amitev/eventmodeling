@@ -348,6 +348,7 @@ function Board() {
   const modelingTasks = useModelingTasks();
   const modelingTasksButtonRef = useRef(null);
   const activeModelingTasks = modelingTasks.tasks.filter((task) => ['queued', 'running'].includes(task.status)).length;
+  const waitingModelingTasks = modelingTasks.tasks.filter((task) => ['needs-information', 'decision-required'].includes(task.status)).length;
   const activeBuilds = buildQueue.tasks.filter((task) => task.status === 'queued' || task.status === 'running').length;
   const tasksButtonRef = useRef(null);
   const buildQueueButtonRef = useRef(null);
@@ -1990,19 +1991,22 @@ function Board() {
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
             <path d="M1.5 4l1.5 1.5L5.5 2.5M7 4h7M1.5 10l1.5 1.5L5.5 8.5M7 10h7M7 14h7" />
           </svg>
-          <span className="task-count" aria-hidden="true">{openTaskCount}</span>
+          {openTaskCount > 0 && <span className="task-count" aria-hidden="true">{openTaskCount}</span>}
         </button>
         <button
           ref={modelingTasksButtonRef}
           className="tasks-button keep"
           onClick={() => setModelingTasksOpen((open) => !open)}
-          title={`Agent Tasks (${activeModelingTasks} active) (Shift+T)`}
-          aria-label={`Agent Tasks (${activeModelingTasks} active)`}
+          title={`Agent Tasks (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''}) (Shift+T)`}
+          aria-label={`Agent Tasks (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''})`}
           aria-haspopup="dialog"
           aria-expanded={modelingTasksOpen}
         >
           <AgentTaskIcon />
-          <span className="task-count" aria-hidden="true">{activeModelingTasks}</span>
+          <span className="task-counts" aria-hidden="true">
+            {waitingModelingTasks > 0 && <span className="task-count waiting">{waitingModelingTasks}</span>}
+            {activeModelingTasks > 0 && <span className="task-count">{activeModelingTasks}</span>}
+          </span>
         </button>
         <button
           ref={buildQueueButtonRef}
@@ -2022,7 +2026,7 @@ function Board() {
             <path d="M8 11.5l2-2.3" />
             <circle cx="8" cy="11.5" r="0.5" fill="currentColor" />
           </svg>
-          <span className="task-count" aria-hidden="true">{activeBuilds}</span>
+          {activeBuilds > 0 && <span className="task-count" aria-hidden="true">{activeBuilds}</span>}
         </button>
         <button
           className={`hotkeys-btn keep${overview ? ' pressed' : ''}`}

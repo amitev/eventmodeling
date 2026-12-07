@@ -9,7 +9,7 @@ Use this URL and port instead of example ports in skills. Model access is API on
 
 - No `cd`. Temp files only in `{tempDir}` (relative to initial project). CLI created this task-only directory and removes it after execution, including failure. Do not create or clean temp directories or run cleanup commands; this overrides general skill temp setup/cleanup instructions.
 - Read `model-navigation` before lookups; use scoped outline/search/Chapter/element endpoints, never whole-model downloads.
-- Standalone `curl` requests (`curl.exe` in Windows PowerShell), quoted URLs; no chains/pipelines with preparation or parsing. Check HTTP status/error body before parsing.
+- Standalone `curl` requests (`curl.exe` in Windows PowerShell), quoted URLs; no chains/pipelines with preparation or parsing. Never append anything to a curl command: no `;`, `&&`, `echo`, `$?` or status checks. Save output with `-o`; read the HTTP status with `-w "%{http_code}"` or the saved error body.
 - Read saved API responses with file-read tools; use narrower scoped API reads for oversized results. Do not run ad hoc scripts (e.g. `node -e`) merely to inspect, filter or summarize JSON. Keep prescribed bundled analysis scripts.
 
 Selected target (authoritative IDs):
@@ -30,9 +30,7 @@ When target `followUp` is true, this is the next message in the same conversatio
 
 If a command requires approval, stop; do not retry or switch clients/tools. In the failure response, state that approval is required and include the full command exactly as issued.
 
-## User task
-
-{instruction}
+The user's message is the task.
 
 ## Response contract — always required
 

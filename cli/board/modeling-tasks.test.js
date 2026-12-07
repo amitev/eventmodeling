@@ -211,8 +211,8 @@ test('modeling response maps explicit outcomes and rejects invalid responses', (
     assert.throws(() => parseModelingResponse(claude, JSON.stringify({ result: value })), /Invalid modeling task response/);
   }
   assert.equal(
-    modelingPrompt('{apiUrl}\n{scope}\n{instruction}', 'http://localhost:4400/api/model', { label: '{instruction}' }, 'Keep {scope} literal'),
-    'http://localhost:4400/api/model\n{"label":"{instruction}"}\nKeep {scope} literal',
+    modelingPrompt('{apiUrl}\n{scope}\n{tempDir}', 'http://localhost:4400/api/model', { label: '{tempDir}' }, 'tmp'),
+    'http://localhost:4400/api/model\n{"label":"{tempDir}"}\ntmp',
   );
 });
 

@@ -10,7 +10,10 @@ const CLAUDE_PERMISSIONS = [
   'Bash(rm .em/.tmp/*)',
   'Bash(rm -f .em/.tmp/*)',
   'Bash(rm -rf .em/.tmp/*)',
+  'Bash(node .claude/skills*)',
   ...(process.platform === 'win32' ? [
+    'PowerShell(node .claude/skills*)',
+    'PowerShell(node .claude\\skills*)',
     'Bash(curl.exe *http://localhost*)',
     'Bash(curl.exe *http://127.0.0.1*)',
     'PowerShell(curl *http://localhost*)',
@@ -93,8 +96,9 @@ export const claude = {
   label: 'Claude',
   command: 'claude',
   parseResponse,
-  args: async (model, prompt, taskId, requireResume = false) => [
+  args: async (model, prompt, taskId, requireResume = false, systemPrompt) => [
     '-p', prompt, '--model', model, '--output-format', 'json',
+    ...(systemPrompt ? ['--append-system-prompt', systemPrompt] : []),
     ...await sessionArgs(taskId, requireResume),
   ],
 };

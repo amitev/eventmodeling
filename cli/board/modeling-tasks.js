@@ -196,6 +196,11 @@ export function createModelingTasks(rootDir) {
       commit(tasks.map((item) => item.id === id ? updated : item)
         .filter((item) => !completed(current(item)) || retained.has(item.id)));
     },
+    remove(id) {
+      const task = find(id);
+      if (!completed(current(task))) throw new HttpError(409, 'Wait for the current reply to finish');
+      commit(tasks.filter((item) => item.id !== id));
+    },
     release(name) {
       const task = running(name);
       if (task) Object.assign(current(task), { status: 'queued', startedAt: null });

@@ -207,6 +207,11 @@ export function agentApi(store, rootDir) {
     dispatchModeling(session.name);
   });
 
+  router.delete('/modeling-tasks/:taskId', (req, res) => {
+    modelingTasks.remove(req.params.taskId);
+    res.status(204).end();
+  });
+
   router.post('/modeling-tasks/:taskId/messages', async (req, res) => {
     const prompt = text(req.body?.prompt, 'Message is required');
     const task = modelingTasks.get(req.params.taskId);
