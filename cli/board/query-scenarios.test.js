@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateModel } from './model-rules.js';
+import { canonical, sliceType as serverSliceType, validateModel } from './model-rules.js';
 import { execute, findRoute } from './model-edit.js';
 import { parseBoard, serialize } from '../../event-modeling-board/src/state/io.js';
 import { exampleLines } from '../../event-modeling-board/src/model/examples.js';
+import { sliceType as boardSliceType } from '../../event-modeling-board/src/model/model.js';
 
 const query = {
   type: 'query',
@@ -126,6 +127,54 @@ const stateChangeBoardWithEventCopy = () => {
   });
   return input;
 };
+
+test('board and server classify Screen-only slices as state read without classifying empty or mixed slices', () => {
+  for (const [types, expected] of [
+    [['SCREEN'], 'STATE_READ'],
+    [['SCREEN', 'SCREEN', 'NOTES', 'SCENARIOS'], 'STATE_READ'],
+    [['READ_MODEL'], 'STATE_READ'],
+    [['READ_MODEL', 'SCREEN'], 'STATE_READ'],
+    [[], null],
+    [['NOTES', 'SCENARIOS'], null],
+    [['SCREEN', 'EVENT'], null],
+    [['SCREEN', 'COMMAND', 'EVENT'], 'STATE_CHANGE'],
+  ]) {
+    assert.equal(serverSliceType(types.map((type) => ({ type }))), expected, types.join(', '));
+    assert.equal(boardSliceType(types.map((type) => ({ kind: type.toLowerCase() }))), expected, types.join(', '));
+  }
+});
+
+for (const copy of [false, true]) {
+  test(`Screen-only state read round-trips with a direct arrow from an earlier ${copy ? 'copied' : 'original'} Read Model`, () => {
+    const input = board();
+    const chapter = input.chapters[0];
+    if (copy) {
+      chapter.slices.push({
+        id: 'slc002', name: 'Order details', type: 'STATE_READ', width: 600, connectsTo: [],
+        elements: [{ id: 'rmcopy', type: 'READ_MODEL', lane: 'lan002', copyOf: 'rm0001', x: 40, connectsTo: [] }],
+      });
+    }
+    const source = copy ? chapter.slices[1].elements[0] : chapter.slices[0].elements[0];
+    source.connectsTo.push('scr001');
+    chapter.slices.push({
+      id: 'slc003', name: 'Order preview', type: null, width: 600, connectsTo: [],
+      elements: [{ id: 'scr001', type: 'SCREEN', lane: 'lan001', name: 'Order preview', x: 40, connectsTo: [] }],
+    });
+
+    validateModel(input);
+    const parsed = parseBoard(JSON.stringify(input));
+    const output = serialize(parsed.nodes, parsed.edges, parsed.contexts);
+    canonical(input);
+    validateModel(output);
+
+    for (const model of [input, output]) {
+      const slices = model.chapters[0].slices;
+      assert.equal(slices.at(-1).type, 'STATE_READ');
+      assert.deepEqual(slices.at(-1).elements.map((element) => element.type), ['SCREEN']);
+      assert.deepEqual(slices.flatMap((slice) => slice.elements).find((element) => element.id === source.id).connectsTo, ['scr001']);
+    }
+  });
+}
 
 test('Query scenarios round-trip and pass server model validation', () => {
   const input = board();

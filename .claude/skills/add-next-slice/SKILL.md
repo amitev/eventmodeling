@@ -53,10 +53,10 @@ Business names: `naming`. Fields/types from story: reuse recorded identifiers in
 
 Use `slice-modeler` recipe, **no further gathering**, one atomic batch.
 - **Type:** new Command → state change (Screen → Command → Event); Read Model → state read (Read Model → Screen); Processor → automation; external fact → translation. Translation requires known system name/Event/delivery from story/Note/request; named Integration lane + `info` (`eventmodeling-core-rules`, External systems). Missing details: **choose other capability**, report translation needing input; never infer.
-- **Name:** exact Command/Read Model/Processor name; never "New Slice".
+- **Name:** follow `naming`, including its Screen-only rule.
 - **Lane:** needed type; reuse earlier slice's lane for role. No evidence: first of type, report choice. Processor in system-actor lane, preferably above human lanes.
 - **Position:** Step 0.
-- **Arrows/fields:** recipe; Read Model fed by previous Events (right-most automatic, others explicit), Screen inherits fields.
+- **Arrows/fields:** recipe, checking consecutive state-read reuse in `eventmodeling-core-rules` before adding a Read Model; Screen inherits fields.
 - `info`: implementation details only (`slice-modeler`).
 
 ## Step 3 — Replace the placeholder Screen, matching the Chapter's style

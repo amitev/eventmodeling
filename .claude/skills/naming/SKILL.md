@@ -30,7 +30,7 @@ Standalone naming reference; definitions: `eventmodeling-core-rules` (Elements, 
 
 | Thing | Rule |
 |---|---|
-| Slice | **Exact Command, Read Model or Processor name**, including case/spacing (`Place Order`, `Order Summary`). Automation: Processor or Command name. Never "New Slice" |
+| Slice | **Exact Command, Read Model or Processor name**, including case/spacing (`Place Order`, `Order Summary`). Automation: Processor or Command; Screen-only: Screen. Never "New Slice" |
 | Scenario | Nonempty, short business sentence for one case: "Place order with a valid payment", "Reject order when stock is empty". Reason in description |
 | Lane | Actor: specific role/system actor (Customer, Seller, Payment Gateway), never generic "User". Others: type name unless user requests otherwise |
 | Chapter | Business process ("Orders", "Registration"); ask if unclear. Never leave "Chapter 1" |

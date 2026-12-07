@@ -107,7 +107,7 @@ export function sliceType(elements) {
   if (kinds.size && !kinds.has('processor') && only(['screen', 'command', 'event']) && kinds.has('command') && kinds.has('event')) {
     return 'STATE_CHANGE';
   }
-  if (kinds.has('read_model') && only(['read_model', 'screen'])) return 'STATE_READ';
+  if (kinds.size && only(['read_model', 'screen'])) return 'STATE_READ';
   return null;
 }
 

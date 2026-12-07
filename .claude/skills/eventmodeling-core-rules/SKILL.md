@@ -41,13 +41,13 @@ Types/allowed elements also in `GET /api/model/rules`; table defines membership,
 
 ## Slices
 
-A **slice** is a vertical band across all lanes: thinnest behavior cut, one Command or one Read Model view, never combined outside automation/translation. Slices communicate **only via Events**.
+A **slice** is a vertical band across all lanes: thinnest behavior cut, one Command or one Read Model view, never combined outside automation/translation. Slices communicate **only via Events**, except consecutive state-read reuse below.
 
 Board derives **type**, never user-selected; ignores SCENARIOS/NOTES, counts copies as original type:
 
 ```
 state change = SCREEN? → COMMAND → EVENT(s)                    only Screen, Command and Event, at least a Command and an Event
-state read   = READ_MODEL → SCREEN (fed by EVENTs of earlier slices)  only Read Model and Screen, at least a Read Model
+state read   = READ_MODEL → SCREEN (fed by EVENTs of earlier slices)  only Read Model and Screen, at least one of either; Screen-only allowed
 automation   = EVENT(s) → READ_MODEL → PROCESSOR → COMMAND → EVENT  a Processor, a Command and an Event, no element in an Integration lane
 translation  = as automation, with at least one element in an Integration lane
 ```
@@ -58,7 +58,7 @@ Anything else, including empty slice: no type.
 
 For Automation and Translation, the Event Model describes system behavior, not current wiring. Represent any information read from the system with a Read Model (green sticky note).
 
-**Slice name = exact Command/Read Model/Processor name**, same text/case/spacing (`Place Order`, `Order Summary`), not broader feature. Automation/translation: Processor or Command name. Never "New Slice".
+**Slice name = exact Command/Read Model/Processor name**, same text/case/spacing (`Place Order`, `Order Summary`), not broader feature. Automation/translation: Processor or Command name; Screen-only: Screen name. Never "New Slice".
 
 ## Elements
 
@@ -138,12 +138,21 @@ Add a state-read slice immediately after the later Event's slice with **linked c
 
 A new normal Read Model or Screen is justified only by a genuinely different business query, result contract or user interaction, not newer values or a later timeline position. Assess the Read Model and Screen separately: a new interaction may need a new Screen while reusing the Read Model. Read existing fields, `isList`, `info` and mockup before deciding; same names alone do not prove identity. Ask when uncertain.
 
+## Consecutive State-Read Reuse
+
+Before adding a Read Model for a **new state-read slice's Screen**, inspect the uninterrupted state-read run immediately before it in the same Chapter. Direct reuse requires an existing Read Model occurrence within that run:
+- Every slice in that run must use the required Read Model. Compare canonical identity via `copyOf`; for Screen-only slices, follow incoming Read Model arrows.
+- If all match, **link the new Screen directly to the Read Model occurrence in the closest preceding slice containing one**, whether original or copy. Do not create another Read Model or use a farther original instead.
+- A non-state-read slice ends the run; never skip over it. A different Read Model within the run prevents direct reuse. Otherwise follow normal linked-copy rules; ask if identity or usage is unclear.
+
+The new slice may contain only a Screen and still be state read. Do not add a Read Model merely to obtain a type. Query scenarios still require a non-copy Read Model in their own slice.
+
 ## Linked Copies
 
 **Linked copy**: `copyOf` original id; same type, mirrors element in another slice/Chapter. All types except Scenarios/Notes; copy of copy resolves original.
 - **Keep arrows within Chapter** (recommendation, not enforced): cross-Chapter dependency uses local copy, never direct arrow (`em-connections`, Across Chapters).
 - Never duplicate another lane's recorded fact under unlinked identity: connect forward to original or use copy.
-- Repeated appearances of the same Read Model or Screen, within or across Chapters, **must be linked copies of one canonical original**. Search and resolve existing copies to their original before creating an element; do not create an independent duplicate merely to connect a later Event.
+- When another occurrence is needed, repeated Read Model/Screen definitions **must be linked copies of one canonical original**. Check consecutive state-read reuse first; search and resolve copies before creating an element. Never create an independent duplicate merely to connect a later Event.
 - **Exception:** translation's internal Event is genuinely new domain fact in local language, **not copy**, even if external Event has same name.
 
 Create: `POST /elements` `{ slice, lane, copyOf }`; lane must accept original type; connect neighbors via `em-connections`.
@@ -220,6 +229,7 @@ Check these shapes when arrows are visible. Only **bed always violates**; others
 **Causality, not strict sequence:** Chapter starts with state read (Read Model → Screen), automation reacting to Event already on board, or the alternative-failure Event copy described above; never bare Command. Every Command has Screen/Processor trigger. Consecutive state changes require **new Screen/Processor trigger**; unissued second Command = gap.
 
 Valid slice transitions (`translation` follows `automation` rules):
+- state read → state read (consecutive reuse above)
 - state read → state change
 - state change → state read
 - state change → automation

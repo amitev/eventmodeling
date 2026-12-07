@@ -121,4 +121,11 @@ Requirements and learnings for skills and agent workflows, not board or server b
 
 - **A14.1** In slice-scoped Agent Tasks, `chapter-setup` permits requested lane additions and edits to lane name, info or color; never remove lanes or change lane type.
 
+## 15. Consecutive state-read reuse
+
+- **A15.1** For a new state-read slice's Screen, inspect the uninterrupted state-read run immediately before it in the same Chapter. Direct reuse requires a Read Model occurrence in that run. All slices must use the required Read Model, comparing originals via `copyOf`; Screen-only slices use their incoming Read Model arrows.
+- **A15.2** If A15.1 holds, link the Screen directly to the Read Model occurrence in the closest preceding slice containing one, whether original or copy. Do not create another Read Model or redirect to a farther original.
+- **A15.3** Never skip a non-state-read slice to find a source. A different Read Model within the run prevents direct reuse. Otherwise use normal reuse rules; never duplicate definitions or wire backward. Screen reuse is independent.
+- **A15.4** A Screen-only slice is `STATE_READ` (R5b.1), not a gap merely for lacking a local Read Model. This rule does not extend Query scenario references beyond their slice.
+
 Board rules: [Fields](./MODELING_BOARD.md#9-fields). API rules: [Editing API](./SERVER.md#4-editing-api).

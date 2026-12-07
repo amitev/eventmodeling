@@ -21,7 +21,7 @@ Read `eventmodeling-core-rules` first (elements, Connections Read Forward). Use 
 | Forbidden | Self, repeated pair (400), any arrow on `SCENARIOS`/`NOTES` |
 | Chapters | **Create same-Chapter arrows only.** Use local linked copies for cross-Chapter dependencies (below). Server accepts direct cross-Chapter arrows; this is a recommendation, not enforced |
 | Move | Keeps arrows, even across Chapters; adds none |
-| Linked copies | Required for repeated definitions; connect each occurrence explicitly, except the optional distant-copy arrow in `eventmodeling-core-rules`. Receive no fields, supply original's fields; content edits target the original |
+| Linked copies | Reuse rules: `eventmodeling-core-rules`. Connect each occurrence explicitly, except eligible distant-copy arrows. Receive no fields, supply original's fields; content edits target original |
 | Storage | Source `connectsTo` lists target ids; arrows have no id |
 | Fields | New arrow copies **all** source fields, replacing same-named fields; **one hop, no further propagation**. Processor passes them through: Read Model → Processor → Command |
 | Delete | Element deletion removes its arrows and linked copies |
@@ -67,6 +67,8 @@ New element + arrows: create element first, then add only nonautomatic arrows in
 `DELETE /connections` `{ from, to }`, either order; 404 if absent. **Copied fields stay on target:** report this; never remove them unasked.
 
 ## Repeated views within a Chapter
+
+For a new state-read Screen, apply `eventmodeling-core-rules` → Consecutive State-Read Reuse first. When eligible, explicitly connect the selected existing Read Model occurrence → new/reused Screen; skip Read Model copy creation below.
 
 When a later Event refreshes the same business view, **use linked copies**, not independent Read Model/Screen definitions. Different rows or values do not change a definition. Compare query, fields, `isList`, `info` and Screen content; ask if identity is unclear.
 

@@ -423,7 +423,7 @@ A slice is a vertical band across all lanes that groups the elements of one piec
   - **translation** (`TRANSLATION`): has a Processor, a Command and an Event, and at least one element in an Integration lane (R2.10). Checked first;
   - **automation** (`AUTOMATION`): has a Processor, a Command and an Event, and no element in an Integration lane. Other elements (Read Model, Screen, Integration events) are allowed;
   - **state change** (`STATE_CHANGE`): only Screen, Command and Event, with at least a Command and an Event (the Screen is optional);
-  - **state read** (`STATE_READ`): only Read Model and Screen, with at least a Read Model;
+  - **state read** (`STATE_READ`): only Read Model and Screen, with at least one of either; Screen-only slices count, even without a local Read Model;
   - **none** (`null`): anything else, also an empty slice.
 - **R5b.2** The type is not shown in the UI. On import the stored `type` is only checked to be valid (R7.4); the type is recomputed from the elements.
 - **R5b.3** **External events.** An Event in an Integration lane (R2.10) never updates a Read Model directly. A translation slice (R5b.1) turns it into an internal Event (Command → Event) that is stored, and only that Event feeds the Read Model. Reason: on replay the internal Event arrives at the same point in the event store, whereas two sources (external stream, own events) do not replay to the same outcome; external streams also keep events only for a limited time. A convention only: the board does not check it.
