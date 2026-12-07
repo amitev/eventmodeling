@@ -1,6 +1,7 @@
 import {
   ensureFieldIds,
   removeInheritedFields as removeTrackedInheritedFields,
+  relinkReplacedFields,
   syncInheritedFields as syncTrackedInheritedFields,
   persistInheritedFieldIds as persistSourceFieldIds,
   trackInheritedFields,
@@ -98,13 +99,15 @@ export function inheritOnConnect(nodes, edges, added) {
       changed.set(sourceId, fields);
       for (const dst of targets(byId, edges, t)) {
         if (dst.id === sourceId) continue;
-        changed.set(
-          dst.id,
-          mergeFields(
-            changed.get(dst.id) ?? dst.data.fields,
-            trackInheritedFields(fields, sourceId)
-          )
-        );
+        const previous = changed.get(dst.id) ?? dst.data.fields;
+        const merged = mergeFields(previous, trackInheritedFields(fields, sourceId));
+        changed.set(dst.id, merged);
+        const holders = nodes
+          .filter((n) => isHolder(n) && !n.data.copyOf)
+          .map((n) => ({ id: n.id, fields: changed.get(n.id) ?? n.data.fields ?? [] }));
+        for (const [id, relinked] of relinkReplacedFields(holders, dst.id, previous ?? [], merged)) {
+          changed.set(id, relinked);
+        }
       }
     }
   }

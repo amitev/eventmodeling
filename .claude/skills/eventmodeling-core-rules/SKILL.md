@@ -56,6 +56,8 @@ Anything else, including empty slice: no type.
 
 **Automation layout** (also translation): Processor above in Actor lane; Read Model left, Command **right beside it in same Interaction lane**; Event **directly under Command** in Event lane (`slice-modeler`, Automation). Command + Read Model otherwise require separate state-change/state-read slices, even within one feature.
 
+For Automation and Translation, the Event Model describes system behavior, not current wiring. Represent any information read from the system with a Read Model (green sticky note).
+
 **Slice name = exact Command/Read Model/Processor name**, same text/case/spacing (`Place Order`, `Order Summary`), not broader feature. Automation/translation: Processor or Command name. Never "New Slice".
 
 ## Elements

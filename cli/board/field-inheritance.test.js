@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ensureFieldIds, syncInheritedFields, trackInheritedFields } from './field-inheritance.js';
+import { ensureFieldIds, relinkReplacedFields, syncInheritedFields, trackInheritedFields } from './field-inheritance.js';
+
+test('a replaced field keeps its dependents linked to the new field id', () => {
+  const screenBefore = [{ name: 'pupilId', id: 'old' }];
+  const command = trackInheritedFields(screenBefore, 'screen');
+  const event = trackInheritedFields(command, 'command');
+  const screenAfter = trackInheritedFields([{ name: 'pupilId', id: 'new' }], 'list');
+
+  const changed = relinkReplacedFields([
+    { id: 'screen', fields: screenAfter },
+    { id: 'command', fields: command },
+    { id: 'event', fields: event },
+  ], 'screen', screenBefore, screenAfter);
+
+  assert.deepEqual(changed.get('command')[0], {
+    name: 'pupilId', id: 'new', inheritedFrom: { elementId: 'screen', id: 'new', fieldPath: ['pupilId'] },
+  });
+  assert.deepEqual(changed.get('event')[0].inheritedFrom, { elementId: 'command', id: 'new', fieldPath: ['pupilId'] });
+  assert.equal(changed.get('event')[0].id, 'new');
+});
 
 test('new field ids avoid existing ids anywhere in the field tree', () => {
   let next = 0;

@@ -105,10 +105,11 @@ test('modeling task temp directories are prepared and cleaned before reporting s
         }
         throw new Error(`Unexpected request: ${resource}`);
       });
-      t.mock.method(claude, 'args', (_model, prompt, taskId, requireResume) => {
+      t.mock.method(claude, 'args', (_model, prompt, taskId, requireResume, systemPrompt) => {
         assert.equal(taskId, 'task');
         assert.equal(requireResume, name === 'follow-up');
-        const tempDir = prompt.match(/Temp files only in `([^`]+)`/)?.[1];
+        assert.equal(prompt, 'Review');
+        const tempDir = systemPrompt.match(/Temp files only in `([^`]+)`/)?.[1];
         assert.ok(tempDir);
         assert.equal(path.dirname(tempDir), tempRoot);
         assert.ok(!directories.has(tempDir));

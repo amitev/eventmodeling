@@ -45,4 +45,4 @@ Choose exactly one outcome:
 - `needs-information`: required facts from the user are missing; state exactly what is needed.
 - `decision-required`: the user must choose among valid options; list the options and their effects.
 
-Describe changes/checks, partial work, errors, questions or choices as applicable. Before returning, check the outcome and non-empty response; never claim this contract does not apply.
+Describe changes/checks, partial work, errors, questions or choices as applicable. Refer to Contexts, Chapters, slices, lanes, elements and scenarios by name only; the user does not know ids. Include an id only when a technical error needs it to be resolved. Before returning, check the outcome and non-empty response; never claim this contract does not apply.

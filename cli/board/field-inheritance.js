@@ -164,6 +164,57 @@ export function syncInheritedFields(elements, sourceId, previous, next) {
   return changed;
 }
 
+function replacedFieldIds(previous, next, ids = new Map()) {
+  for (const field of next) {
+    const old = previous.find((item) => item.name === field.name);
+    if (!old) continue;
+    if (old.id && field.id && old.id !== field.id) ids.set(old.id, field.id);
+    if (old.type === 'object' && field.type === 'object') replacedFieldIds(old.fields ?? [], field.fields ?? [], ids);
+  }
+  return ids;
+}
+
+function relinkFields(fields, changedIds, ids) {
+  let changed = false;
+  const result = fields.map((field) => {
+    let updated = field;
+    const source = field.inheritedFrom;
+    if (source && changedIds.has(source.elementId) && ids.has(source.id)) {
+      const id = ids.get(source.id);
+      updated = { ...field, id, inheritedFrom: { ...source, id } };
+    }
+    if (field.type === 'object') {
+      const nested = relinkFields(field.fields ?? [], changedIds, ids);
+      if (nested.changed) updated = { ...updated, fields: nested.fields };
+    }
+    if (updated !== field) changed = true;
+    return updated;
+  });
+  return { fields: changed ? result : fields, changed };
+}
+
+// A field of `elementId` was replaced by one of the same name with another id: fields tracking the
+// old one (transitively) follow the new one and keep their data.
+export function relinkReplacedFields(elements, elementId, previous, next) {
+  const ids = replacedFieldIds(previous, next);
+  const changed = new Map();
+  if (!ids.size) return changed;
+  const changedIds = new Set([elementId]);
+  let again = true;
+  while (again) {
+    again = false;
+    for (const element of elements) {
+      if (changedIds.has(element.id)) continue;
+      const result = relinkFields(changed.get(element.id) ?? element.fields ?? [], changedIds, ids);
+      if (!result.changed) continue;
+      changed.set(element.id, result.fields);
+      changedIds.add(element.id);
+      again = true;
+    }
+  }
+  return changed;
+}
+
 export function removeInheritedFields(elements, sourceId) {
   const queue = [{ sourceId, direct: true }];
   const changed = new Map();

@@ -2,6 +2,7 @@ import { compactHtml } from './html-compact.js';
 import {
   ensureFieldIds,
   removeInheritedFields,
+  relinkReplacedFields,
   syncInheritedFields,
   trackInheritedFields,
 } from './field-inheritance.js';
@@ -246,7 +247,12 @@ function inheritFields(model, from, to) {
     source.fields = fields;
     for (const dst of targets(byId, edges, to.id)) {
       if (dst.id !== source.id) {
-        dst.fields = mergeFields(dst.fields, trackInheritedFields(fields, src.copyOf ?? src.id));
+        const previous = dst.fields ?? [];
+        dst.fields = mergeFields(previous, trackInheritedFields(fields, src.copyOf ?? src.id));
+        const holders = [...byId.values()].filter((e) => isHolder(e) && !e.copyOf);
+        for (const [id, relinked] of relinkReplacedFields(holders, dst.id, previous, dst.fields)) {
+          byId.get(id).fields = relinked;
+        }
       }
     }
   }
