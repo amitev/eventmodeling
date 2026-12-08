@@ -16,6 +16,9 @@ You can do this at any point, even much later. In an EVL (L=legacy) codebase, it
 - Residuality theory - https://www.linkedin.com/pulse/combining-residuality-theory-event-modeling-martin-dilger-8ogcf/
 
 
+Properties
+- Show properties panel on the right side like prooph - https://lnkd.in/p/dzsmK-49 It should be enabled/disabled using a button on the down-right panel (enabled by default) and with a hotkey
+
 Lanes
 
 Chapters
@@ -24,7 +27,7 @@ Slices
 - duplicate slice as a result of all copy elements
 
 Elements
-- Automatic name from previous element - too hard to do correctly.
+- Automatic name from previous element - too hard to do correctly.?
 
 Screens
 
@@ -58,8 +61,6 @@ API
 Agent reconnect every 5 seconds instead of 10
 
 Agent tasks
-- Persist last 20 slice builder tasks
-
 - Reply prompt should be much shorter (if any at all) as everything is already in the context
 - Copy rules from Dilger
 

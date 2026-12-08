@@ -1,8 +1,39 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { useBackdropClose, useModalFocus } from './popup.js';
+
+// Font scale shared by all Markdown editors and previews (CSS variable --md-scale), kept in localStorage.
+const SCALE_KEY = 'eventModelingMarkdownScale';
+const SCALE_MIN = 0.6;
+const SCALE_MAX = 2.4;
+const SCALE_STEP = 0.1;
+const scaleListeners = new Set();
+const loadScale = () => {
+  try {
+    const value = Number(localStorage.getItem(SCALE_KEY));
+    return value >= SCALE_MIN && value <= SCALE_MAX ? value : 1;
+  } catch {
+    return 1;
+  }
+};
+let markdownScale = loadScale();
+const applyScale = () => document.documentElement.style.setProperty('--md-scale', String(markdownScale));
+applyScale();
+const setMarkdownScale = (value) => {
+  markdownScale = Math.round(Math.min(SCALE_MAX, Math.max(SCALE_MIN, value)) * 100) / 100;
+  applyScale();
+  try {
+    if (markdownScale === 1) localStorage.removeItem(SCALE_KEY);
+    else localStorage.setItem(SCALE_KEY, String(markdownScale));
+  } catch { /* storage unavailable: the scale lasts for this page only */ }
+  scaleListeners.forEach((listener) => listener());
+};
+const useMarkdownScale = () => useSyncExternalStore(
+  (listener) => { scaleListeners.add(listener); return () => scaleListeners.delete(listener); },
+  () => markdownScale
+);
 
 // Links in the info preview open in a new tab, without access to the board.
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
@@ -109,6 +140,7 @@ const MARKDOWN_TOOLS = [
 
 export function MarkdownEditor({ text, onChange, active = true, autoFocus = true, label = 'Info Markdown', onKeyDown, disabled = false }) {
   const area = useRef(null);
+  const scale = useMarkdownScale();
   const pending = useRef(null); // selection to restore after a helper button changed the text
 
   const apply = (edit) => {
@@ -219,6 +251,25 @@ export function MarkdownEditor({ text, onChange, active = true, autoFocus = true
             <span key={i} className="info-sep" />
           )
         )}
+        <span className="info-sep" />
+        <button
+          title="Smaller text"
+          aria-label="Smaller text"
+          disabled={scale <= SCALE_MIN}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setMarkdownScale(scale - SCALE_STEP)}
+        >
+          A−
+        </button>
+        <button
+          title="Larger text"
+          aria-label="Larger text"
+          disabled={scale >= SCALE_MAX}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setMarkdownScale(scale + SCALE_STEP)}
+        >
+          A+
+        </button>
       </div>
       <textarea
         ref={area}

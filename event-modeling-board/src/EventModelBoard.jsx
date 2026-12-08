@@ -2233,8 +2233,8 @@ function Board() {
           <MiniMap
             pannable
             zoomable
-            nodeColor={(n) => (n.type === 'chapter' ? '#ccc' : 'transparent')}
-            nodeStrokeColor={(n) => (n.type === 'chapter' ? '#ccc' : 'transparent')}
+            nodeColor={(n) => (n.type === 'chapter' ? '#1a237e' : 'transparent')}
+            nodeStrokeColor={(n) => (n.type === 'chapter' ? '#1a237e' : 'transparent')}
             nodeBorderRadius={0}
           />
         </ReactFlow>
