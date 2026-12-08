@@ -8,6 +8,7 @@ import { NotesCard } from './Notes.jsx';
 import { BoardActions, CopySelection } from '../state/BoardActions.js';
 import { AgentTaskButton, chapterStretchWidths, CopyButton, CopyContextButton, FieldList, FieldsButton, InfoButton, ScreenPreview } from './parts.jsx';
 import { ProcessorIcon } from '../ProcessorIcon.jsx';
+import { screenViewHighlights, selectedScreenView } from '../../../cli/board/screen-views.js';
 
 const ZOOM_DELAY_MS = 300;
 
@@ -39,7 +40,8 @@ export function StickyNode({ id, data, selected }) {
   const compact = useStore((s) => {
     const shownData = data.copyOf ? s.nodeLookup.get(data.copyOf)?.data : data;
     const compactKind = data.kind === 'command' || data.kind === 'event' || data.kind === 'read_model';
-    const emptyScreen = data.kind === 'screen' && !shownData?.html && !shownData?.url;
+    const view = shownData && selectedScreenView(shownData, data);
+    const emptyScreen = data.kind === 'screen' && !view?.html && !view?.url;
     const compactThreshold = window.innerWidth > 2200 ? 0.7 : 0.6;
     return (compactKind || emptyScreen) && s.transform[2] < compactThreshold;
   });
@@ -74,7 +76,13 @@ export function StickyNode({ id, data, selected }) {
   // A linked copy shows its original's content, live, and cannot be edited (R3.22).
   const isCopy = !!data.copyOf;
   const original = useStore((s) => (data.copyOf ? s.nodeLookup.get(data.copyOf) : undefined));
-  const shown = isCopy ? { ...(original?.data ?? {}), kind: data.kind, copyOf: data.copyOf, highlights: data.highlights } : data;
+  const shown = isCopy ? { ...(original?.data ?? {}), kind: data.kind, copyOf: data.copyOf } : data;
+  const [localViewId, setLocalViewId] = useState(null);
+  const screenView = selectedScreenView(shown, overview && localViewId ? { selectedView: localViewId } : data);
+  const selectView = (id) => {
+    if (overview) setLocalViewId(id);
+    else update({ selectedView: id });
+  };
   const fieldSourceKind = isScreen ? 'command' : data.kind === 'command' ? 'event' : null;
   const fieldSourceLabel = fieldSourceKind ? KINDS[fieldSourceKind].label : '';
   const hasConnectedFields = useStore((s) => !!fieldSourceKind && !isCopy && selected && s.edges.some((edge) => {
@@ -145,7 +153,7 @@ export function StickyNode({ id, data, selected }) {
       className="info-btn"
       title="View (V)"
       aria-label="View"
-      disabled={!shown.html && !shown.url}
+      disabled={!shown.views?.some((view) => view.html || view.url)}
       onClick={() => viewHtml(id)}
     >
       <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -280,7 +288,7 @@ export function StickyNode({ id, data, selected }) {
     );
   }
 
-  const hasMockup = !!(shown.html || shown.url);
+  const hasMockup = !!(screenView?.html || screenView?.url);
   const zoomable = screenHoverZoom && isScreen && hasMockup;
   // The handles are siblings of the scaled `.sticky`: React Flow measures them from their screen position, so
   // inside the hover zoom (R3.10a) they were measured scaled and the arrows ended at wrong points.
@@ -344,6 +352,16 @@ export function StickyNode({ id, data, selected }) {
           </span>
         )}
       </div>
+      {isScreen && shown.views?.length > 0 && (
+        <select
+          className="screen-view-select nodrag nopan nowheel"
+          aria-label="Screen view"
+          value={screenView?.id ?? ''}
+          onChange={(e) => selectView(e.target.value)}
+        >
+          {shown.views.map((view) => <option key={view.id} value={view.id}>{view.name}</option>)}
+        </select>
+      )}
       {data.kind === 'processor' ? (
         <div className="cogwheel">
           <ProcessorIcon name={shown.icon ?? DEFAULT_PROCESSOR_ICON} />
@@ -351,7 +369,7 @@ export function StickyNode({ id, data, selected }) {
       ) : (
         <div ref={bodyRef} className={`sticky-body${isScreen && hasMockup ? ' has-mockup' : ''}${scrolls && selected ? ' nowheel' : ''}`}>
         {(!isScreen || !hasMockup) && shown.fields?.length > 0 && <FieldList fields={shown.fields} />}
-        {isScreen && hasMockup && <ScreenPreview html={shown.html} url={shown.url} highlights={shown.highlights} title={shown.name || 'Screen mockup'} />}
+        {isScreen && hasMockup && <ScreenPreview html={screenView.html} url={screenView.url} highlights={screenViewHighlights(data, screenView.id)} title={`${shown.name || 'Screen'} — ${screenView.name}`} />}
         </div>
       )}
     </div>

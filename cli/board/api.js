@@ -74,8 +74,9 @@ export function modelApi(store, rootDir) {
   router.get('/model/contexts/:id/screens/:screenId', async (req, res) => {
     res.json(await store.getScreen(req.params.id, req.params.screenId));
   });
-  router.put('/model/contexts/:id/screens/:screenId/html', async (req, res) => {
-    const { result, revision } = await store.putScreenHtml(req.params.id, req.params.screenId, req.body?.html);
+  router.put('/model/contexts/:id/screens/:screenId/views/:viewId/html', async (req, res) => {
+    if (!req.body || Object.keys(req.body).some((key) => key !== 'html')) throw new HttpError(400, 'Body must be { html: text }');
+    const { result, revision } = await store.putScreenHtml(req.params.id, req.params.screenId, req.params.viewId, req.body?.html);
     res.set('ETag', etag(revision)).json(result);
   });
 

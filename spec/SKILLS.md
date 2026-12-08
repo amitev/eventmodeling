@@ -128,4 +128,12 @@ Requirements and learnings for skills and agent workflows, not board or server b
 - **A15.3** Never skip a non-state-read slice to find a source. A different Read Model within the run prevents direct reuse. Otherwise use normal reuse rules; never duplicate definitions or wire backward. Screen reuse is independent.
 - **A15.4** A Screen-only slice is `STATE_READ` (R5b.1), not a gap merely for lacking a local Read Model. This rule does not extend Query scenario references beyond their slice.
 
+## 16. Screen Views
+
+- **A16.1** `html-screen` models popup-open and other visual states as named Views on one Screen; separate business steps may need separate Screens. Confirm scope and ambiguous target/reference Views.
+- **A16.2** Each View has standalone HTML; preserve unrequested Views, ids and order on whole-list PATCH. Fields, info and arrows stay Screen-level.
+- **A16.3** Skills use S3.13's per-View metadata and S3.15's View-specific HTML route; never send removed top-level `html`, `url` or `highlights`.
+- **A16.4** `screen-restyle` fingerprints/counts Views, requires `--base-view` for multiple base Views and excludes all base Screen Views. Restyle HTML Views only; preserve other Views and shared fields.
+- **A16.5** Copies share Views but own `selectedView` and `viewHighlights`; no interaction links or implicit model migration.
+
 Board rules: [Fields](./MODELING_BOARD.md#9-fields). API rules: [Editing API](./SERVER.md#4-editing-api).

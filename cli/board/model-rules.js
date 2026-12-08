@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { HttpError } from './http-error.js';
-import { highlightProblem, inspectHtml } from './html-highlights.js';
 import { LANE_COLORS } from './lane-colors.js';
+import { validateViews, validateViewState } from './screen-views.js';
 export { LANE_COLORS };
 
 // The board's rules (spec/MODELING_BOARD.md) that the editing API (spec/SERVER.md section 4) needs.
@@ -62,15 +62,7 @@ export const isExampleValue = (v) =>
   (Array.isArray(v) && v.every(isExampleValue)) ||
   (isObject(v) && Object.values(v).every(isExampleValue));
 
-export function isWebUrl(text) {
-  if (typeof text !== 'string' || text !== text.trim() || !text) return false;
-  try {
-    const url = new URL(text);
-    return url.protocol === 'http:' || url.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
+export { isWebUrl } from './screen-views.js';
 
 const ID_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
@@ -119,8 +111,8 @@ const KEYS = {
   chapter: ['id', 'name', 'info', 'context', 'x', 'y', 'connectsTo', 'lanes', 'slices'],
   lane: ['id', 'name', 'type', 'info', 'color'],
   slice: ['id', 'name', 'updatedAt', 'info', 'flowEnd', 'type', 'width', 'connectsTo', 'elements'],
-  element: ['id', 'type', 'lane', 'name', 'info', 'icon', 'isList', 'html', 'url', 'highlights', 'markdown', 'color', 'fields', 'x', 'connectsTo', 'scenarios'],
-  copy: ['id', 'type', 'lane', 'copyOf', 'highlights', 'x', 'connectsTo'],
+  element: ['id', 'type', 'lane', 'name', 'info', 'icon', 'isList', 'views', 'selectedView', 'viewHighlights', 'markdown', 'color', 'fields', 'x', 'connectsTo', 'scenarios'],
+  copy: ['id', 'type', 'lane', 'copyOf', 'selectedView', 'viewHighlights', 'x', 'connectsTo'],
   scenario: ['id', 'name', 'description', 'given', 'when', 'then', 'error'],
   field: ['name', 'type', 'list', 'id', ...FIELD_FLAGS, 'inheritedFrom', 'fields'],
 };
@@ -182,7 +174,12 @@ export function canonical(model) {
         slices: c.slices.map((s) => {
           const elements = [...s.elements]
             .sort((a, b) => a.x - b.x || laneIndex.get(a.lane) - laneIndex.get(b.lane) || compareIds(a.id, b.id))
-            .map((e) => ordered(e.scenarios ? { ...e, scenarios: e.scenarios.map(orderedScenario) } : e, e.copyOf ? KEYS.copy : KEYS.element));
+            .map((e) => {
+              const content = { ...e };
+              if (e.views?.length) content.views = e.views.map((view) => ordered(view, ['id', 'name', 'html', 'url']));
+              else delete content.views;
+              return ordered(content.scenarios ? { ...content, scenarios: content.scenarios.map(orderedScenario) } : content, e.copyOf ? KEYS.copy : KEYS.element);
+            });
           return ordered(
             { ...s, type: sliceType(elements.map((e) => ({ type: e.type, laneType: laneType.get(e.lane) }))), elements },
             KEYS.slice,
@@ -366,7 +363,7 @@ export function validateModel({ contexts, chapters }) {
         if (isCopy) {
           if (UNCONNECTABLE.includes(e.type)) fail(`${ep}.copyOf`, `a ${e.type} element cannot be a copy`);
           copies.push({ path: `${ep}.copyOf`, id: e.copyOf, type: e.type });
-          for (const k of ['name', 'info', 'icon', 'isList', 'html', 'url', 'markdown', 'color', 'fields']) {
+          for (const k of ['name', 'info', 'icon', 'isList', 'views', 'markdown', 'color', 'fields']) {
             if (e[k] !== undefined) fail(`${ep}.${k}`, 'a linked copy has no content of its own');
           }
         } else if (typeof e.name !== 'string') {
@@ -381,17 +378,13 @@ export function validateModel({ contexts, chapters }) {
         if (e.isList !== undefined && (e.type !== 'READ_MODEL' || e.isList !== true)) {
           fail(`${ep}.isList`, 'must be true for a read model, or left out');
         }
-        if (e.html !== undefined && (!isText(e.html) || e.type !== 'SCREEN')) fail(`${ep}.html`, 'only a screen can have html, not empty');
-        if (e.highlights !== undefined) {
-          const error = highlightProblem(e.highlights);
-          if (e.type !== 'SCREEN' || error || !e.highlights.length) {
-            fail(`${ep}.highlights`, error ?? 'only a screen can have highlights; omit when empty');
-          }
+        for (const key of ['html', 'url', 'highlights']) {
+          if (e[key] !== undefined) fail(`${ep}.${key}`, 'removed; use views and viewHighlights');
         }
-        if (e.url !== undefined) {
-          if (!isWebUrl(e.url) || e.type !== 'SCREEN') fail(`${ep}.url`, 'only a screen can have an http:// or https:// url');
-          if (e.html !== undefined) fail(`${ep}.url`, 'a screen has either html or a url, not both');
+        for (const key of ['views', 'selectedView', 'viewHighlights']) {
+          if (e[key] !== undefined && e.type !== 'SCREEN') fail(`${ep}.${key}`, 'only a Screen has views');
         }
+        if (e.views !== undefined) validateViews(e.views, fail, `${ep}.views`);
         if (e.markdown !== undefined && (!isText(e.markdown) || e.type !== 'NOTES')) {
           fail(`${ep}.markdown`, 'only a notes element can have markdown, not empty');
         }
@@ -483,12 +476,9 @@ export function validateModel({ contexts, chapters }) {
     if (field.id !== fieldId) fail(`${path}.id`, 'does not match the source field at fieldPath');
   }
   for (const { element, path } of elements.values()) {
-    if (!element.highlights) continue;
+    if (element.type !== 'SCREEN') continue;
     const source = element.copyOf ? elements.get(element.copyOf).element : element;
-    if (!source.html || source.url) fail(`${path}.highlights`, 'highlights require an HTML mockup');
-    if (inspectHtml(source.html, element.highlights).selected.length !== element.highlights.length) {
-      fail(`${path}.highlights`, 'highlight target is missing from the HTML');
-    }
+    validateViewState(element, source, fail, path);
   }
   for (const { owner, chapter, kind, path, ids } of links) {
     const seen = new Set();

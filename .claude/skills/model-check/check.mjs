@@ -129,7 +129,7 @@ for (const ch of chapters.filter(wanted)) {
         const cmds = cs.filter((c) => c.type === 'COMMAND');
         if (cmds.length > 1) add('RULE', ctx, `triggers ${cmds.length} Commands (${cmds.map(nameOf).join(', ')}): a Screen triggers exactly one`);
         const s = screens.get(el.id);
-        if (s && !s.hasHtml && !s.hasUrl) add('GAP', ctx, 'no mockup (empty placeholder)');
+        if (s && !s.views.some((view) => view.hasHtml || view.hasUrl)) add('GAP', ctx, 'no mockup (empty placeholder)');
       }
       if (el.type === 'PROCESSOR') {
         if (!ps.some((p) => p.type === 'READ_MODEL')) add('GAP', ctx, 'no todo-list Read Model feeds this Processor');

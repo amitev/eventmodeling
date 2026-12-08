@@ -4,12 +4,14 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { load } from 'js-yaml';
 import { createServer } from './app.js';
 import { ModelStore } from './model-store.js';
 import { parseBoard, serialize } from '../../event-modeling-board/src/state/io.js';
+import { selectedScreenView } from './screen-views.js';
 
 async function setup(t) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'em-highlights-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'em-views-'));
   const server = createServer({ rootDir: root, publicDir: null });
   t.after(async () => {
     if (server.listening) await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
@@ -23,166 +25,141 @@ async function setup(t) {
       headers: { 'Content-Type': 'application/json', 'If-Match': '*' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    const result = await response.json();
+    const result = response.headers.get('content-type').includes('json') ? await response.json() : load(await response.text());
     assert.equal(response.status, status, `${method} ${resource}: ${JSON.stringify(result)}`);
     return result;
   };
   const first = await request('POST', '/contexts', { name: 'Default' }, 201);
   const second = await request('POST', '/contexts', { name: 'Other' }, 201);
   const chapters = [];
-  for (const context of [first, second]) {
-    chapters.push(await request('POST', '/chapters', { context: context.id, name: context.name }, 201));
-  }
+  for (const context of [first, second]) chapters.push(await request('POST', '/chapters', { context: context.id, name: context.name }, 201));
   const position = (chapter) => ({ slice: chapter.slices[0].id, lane: chapter.lanes.find((lane) => lane.type === 'ACTOR').id });
   const original = await request('POST', '/elements', {
     ...position(chapters[0]), type: 'SCREEN', name: 'Form',
-    html: '<main><input id="entry"><button>Next</button></main>',
-    highlights: [{ path: 'body/main[1]/input[1]', color: 'red' }],
+    views: [
+      { id: 'default', name: 'Default', html: '<main><input id="entry"><button>Next</button></main>' },
+      { id: 'popup', name: 'Popup open', html: '<dialog open><button id="close">Close</button></dialog>' },
+    ],
+    viewHighlights: { default: [{ id: 'entry', color: 'red' }] },
   }, 201);
   const copy = await request('POST', '/elements', { ...position(chapters[1]), copyOf: original.id }, 201);
-  return { root, request, first, second, original, copy };
+  return { root, request, first, second, chapters, original, copy };
 }
 
-test('copies own highlights through API, board round trips and restart; invalid edits are atomic', async (t) => {
-  const { root, request, second, original, copy } = await setup(t);
-  assert.equal('highlights' in copy, false);
-  const resource = `/contexts/${second.id}/screens/${copy.id}`;
-  assert.equal('highlights' in await request('GET', resource), false);
-  const highlights = [{ path: 'body/main[1]/button[1]', color: 'blue' }];
-  await request('PATCH', `/elements/${copy.id}`, { highlights });
-  const shown = await request('GET', resource);
-  assert.deepEqual(shown.highlights, highlights);
-  assert.equal(shown.html, original.html);
-  assert.deepEqual(await request('GET', `/elements/${original.id}`), original);
-  const exported = await request('GET', '');
-  const invalid = structuredClone(exported);
-  invalid.chapters.flatMap((chapter) => chapter.slices).flatMap((slice) => slice.elements)
-    .find((element) => element.id === copy.id).highlights = [{ path: 'body/main[1]/missing[1]', color: 'blue' }];
-  assert.throws(() => parseBoard(JSON.stringify(invalid)), /highlight target is missing/);
-  const board = parseBoard(JSON.stringify(exported));
-  const serialized = serialize(board.nodes, board.edges, board.contexts);
-  assert.deepEqual(serialized, exported);
-  for (const context of serialized.contexts) {
-    await request('PUT', `/contexts/${context.id}`, {
-      ...context, chapters: serialized.chapters.filter((chapter) => chapter.context === context.id),
-    });
-  }
-  assert.deepEqual((await new ModelStore(root).getScreen(second.id, copy.id)).highlights, highlights);
-  for (const invalid of ['body/main[1]/missing[1]', 'not-a-path']) {
-    await request('PATCH', `/elements/${copy.id}`, { highlights: [{ path: invalid, color: 'blue' }] }, 400);
-    assert.deepEqual((await request('GET', resource)).highlights, highlights);
-  }
-  await request('PATCH', `/elements/${copy.id}`, { highlights: [...highlights, ...highlights] }, 400);
-  for (const color of ['none', 'invalid']) {
-    await request('PATCH', `/elements/${copy.id}`, { highlights: [{ path: highlights[0].path, color }] }, 400);
-    assert.deepEqual((await request('GET', resource)).highlights, highlights);
-  }
-  await request('PATCH', `/elements/${copy.id}`, { html: '<p>Forbidden</p>' }, 409);
-  await request('PATCH', `/elements/${copy.id}`, { info: 'Forbidden' }, 409);
-  assert.deepEqual(await request('GET', `/elements/${original.id}`), original);
-  await request('PATCH', `/elements/${copy.id}`, { highlights: [] });
-  assert.equal('highlights' in await request('GET', resource), false);
-});
-
-test('structural edits clear original and cross-Context copy highlights, preserving explicit new selections', async (t) => {
-  const { request, first, original, copy } = await setup(t);
-  const copyPath = `/elements/${copy.id}`;
-  const sourcePath = `/elements/${original.id}`;
-  await request('PATCH', copyPath, { highlights: [{ path: 'body/main[1]/button[1]', color: 'green' }] });
-  await request('PATCH', sourcePath, { html: original.html.replace('Next', 'Continue') });
-  assert.deepEqual((await request('GET', copyPath)).highlights, [{ path: 'body/main[1]/button[1]', color: 'green' }]);
-  assert.deepEqual((await request('GET', sourcePath)).highlights, original.highlights);
-  const highlights = [{ path: 'body/section[1]/input[1]', color: 'purple' }];
-  const changed = await request('PATCH', sourcePath, { html: '<section><input></section>', highlights });
-  assert.deepEqual(new Set(changed.clearedHighlights), new Set([original.id, copy.id]));
-  assert.deepEqual(changed.highlights, highlights);
-  assert.equal('highlights' in await request('GET', copyPath), false);
-  await request('PATCH', copyPath, { highlights });
-  const saved = await request('PUT', `/contexts/${first.id}/screens/${original.id}/html`, { html: '<article><input></article>' });
-  assert.deepEqual(new Set(saved.clearedHighlights), new Set([original.id, copy.id]));
-  for (const resource of [sourcePath, copyPath]) assert.equal('highlights' in await request('GET', resource), false);
-  await request('PATCH', sourcePath, { highlights: [{ path: 'body/article[1]/input[1]', color: 'pink' }] });
-  await request('PATCH', copyPath, { highlights: [{ path: 'body/article[1]/input[1]', color: 'yellow' }] });
-  const url = await request('PATCH', sourcePath, { url: 'https://example.com' });
-  assert.deepEqual(new Set(url.clearedHighlights), new Set([original.id, copy.id]));
-  await request('PATCH', copyPath, { highlights: [{ path: 'body/article[1]/input[1]', color: 'blue' }] }, 400);
-});
-
-test('Screen listings and detail resolve copy names and content flags across Contexts', async (t) => {
-  const { request, first, second, original, copy } = await setup(t);
-  const chapter = (await request('GET', '')).chapters.find((chapter) => chapter.context === first.id);
-  const localCopy = await request('POST', '/elements', {
-    slice: chapter.slices[0].id, lane: original.lane, copyOf: original.id,
-  }, 201);
-  const assertScreens = async (name, hasHtml, hasUrl) => {
-    for (const [context, expected] of [[first, [original, localCopy]], [second, [copy]]]) {
-      for (const query of ['', `?name=${encodeURIComponent(` ${name.toUpperCase()} `)}`, '?name=orm&contains=true']) {
-        const screens = await request('GET', `/contexts/${context.id}/screens${query}`);
-        assert.deepEqual(new Set(screens.map((screen) => screen.id)), new Set(expected.map((screen) => screen.id)));
-        for (const screen of screens) {
-          assert.equal(screen.name, name);
-          assert.equal(screen.hasHtml, hasHtml);
-          assert.equal(screen.hasUrl, hasUrl);
-          assert.equal('html' in screen, false);
-          assert.equal('url' in screen, false);
-          assert.equal(screen.copyOf, screen.id === original.id ? undefined : original.id);
-        }
-      }
-    }
-    assert.deepEqual(await request('GET', `/contexts/${second.id}/screens?chapter=${chapter.id}`), []);
-    assert.deepEqual(await request('GET', `/contexts/${second.id}/screens?name=missing`), []);
-    assert.equal((await request('GET', `/contexts/${second.id}/screens/${copy.id}`)).name, name);
-  };
-  await assertScreens('Form', true, false);
-  await request('PATCH', `/elements/${original.id}`, { name: 'Updated Form', url: 'https://example.com' });
-  await assertScreens('Updated Form', false, true);
-  await request('PATCH', `/elements/${original.id}`, { url: null });
-  await assertScreens('Updated Form', false, false);
-  const empty = await request('POST', '/contexts', { name: 'Empty' }, 201);
-  assert.deepEqual(await request('GET', `/contexts/${empty.id}/screens`), []);
-  await request('GET', '/contexts/missing/screens', undefined, 404);
-});
-
-test('compact Screen writes omit HTML but retain cleared-highlight effects', async (t) => {
-  const { request, second, original, copy } = await setup(t);
-  await request('PATCH', `/elements/${copy.id}`, { highlights: [{ path: 'body/main[1]/button[1]', color: 'green' }] });
-  const batch = await request('POST', '/ops', { compact: true, ops: [
-    { method: 'PATCH', path: `/elements/${original.id}`, body: { html: '<section><input></section>' } },
-  ] });
-  assert.equal(batch.results[0].status, 200);
-  assert.deepEqual(Object.keys(batch.results[0].body).sort(), ['clearedHighlights', 'id']);
-  assert.equal(batch.results[0].body.id, original.id);
-  assert.deepEqual(new Set(batch.results[0].body.clearedHighlights), new Set([original.id, copy.id]));
-  const stored = await request('GET', `/contexts/${second.id}/screens/${copy.id}`);
-  assert.match(stored.html, /<section><input><\/section>/);
-  assert.equal('highlights' in stored, false);
-});
-
-test('ID highlights persist across structure edits, copies, board round trips and restart', async (t) => {
+test('named views, independent copy state, board round trips, pushes and restart', async (t) => {
   const { root, request, first, second, original, copy } = await setup(t);
-  const byId = [{ id: 'entry', color: 'purple' }];
-  await request('PATCH', `/elements/${original.id}`, { highlights: byId });
-  await request('PATCH', `/elements/${copy.id}`, { highlights: [...byId, { path: 'body/main[1]/button[1]', color: 'blue' }] });
-  const changed = await request('PATCH', `/elements/${original.id}`, { html: '<section><button>Back</button><div><input id="entry"></div></section>' });
-  assert.deepEqual(changed.clearedHighlights, [copy.id]);
-  assert.deepEqual(changed.highlights, byId);
-  assert.deepEqual((await request('GET', `/elements/${copy.id}`)).highlights, byId);
+  const viewHighlights = { popup: [{ id: 'close', color: 'blue' }] };
+  await request('PATCH', `/elements/${copy.id}`, { selectedView: 'popup', viewHighlights });
+  const shown = await request('GET', `/contexts/${second.id}/screens/${copy.id}`);
+  assert.deepEqual(shown.views, original.views);
+  assert.deepEqual(shown.viewHighlights, viewHighlights);
+  assert.equal(shown.selectedView, 'popup');
+  assert.equal(selectedScreenView(original, shown).id, 'popup');
+  assert.equal(selectedScreenView(original).id, 'default');
+  assert.deepEqual(await request('GET', `/elements/${original.id}`), original);
   const exported = await request('GET', '');
+  const badPush = { ...first, chapters: exported.chapters.filter((chapter) => chapter.context === first.id).map((chapter) => structuredClone(chapter)) };
+  badPush.chapters[0].slices[0].elements[0].html = '<p>Removed format</p>';
+  await request('PUT', `/contexts/${first.id}`, badPush, 400);
   const board = parseBoard(JSON.stringify(exported));
   assert.deepEqual(serialize(board.nodes, board.edges, board.contexts), exported);
-  assert.deepEqual((await new ModelStore(root).getScreen(second.id, copy.id)).highlights, byId);
-  for (const invalid of [
-    [{ id: 'missing', color: 'red' }],
-    [{ id: 'entry', path: 'body/section[1]/div[1]/input[1]', color: 'red' }],
-    [...byId, { path: 'body/section[1]/div[1]/input[1]', color: 'red' }],
-  ]) {
-    await request('PATCH', `/elements/${copy.id}`, { highlights: invalid }, 400);
-    assert.deepEqual((await request('GET', `/elements/${copy.id}`)).highlights, byId);
+  for (const context of [first, second]) {
+    await request('PUT', `/contexts/${context.id}`, {
+      ...context, chapters: exported.chapters.filter((chapter) => chapter.context === context.id),
+    });
   }
-  const moved = await request('PUT', `/contexts/${first.id}/screens/${original.id}/html`, { html: '<article><input id="entry"></article>' });
-  assert.equal('clearedHighlights' in moved, false);
-  assert.deepEqual((await request('GET', `/elements/${copy.id}`)).highlights, byId);
-  const duplicate = await request('PATCH', `/elements/${original.id}`, { html: '<input id="entry"><input id="entry">' });
-  assert.deepEqual(new Set(duplicate.clearedHighlights), new Set([original.id, copy.id]));
-  await request('PATCH', `/elements/${copy.id}`, { highlights: byId }, 400);
+  assert.deepEqual(await new ModelStore(root).getScreen(second.id, copy.id), shown);
+  const listing = await request('GET', `/contexts/${second.id}/screens?name=FORM`);
+  assert.deepEqual(listing[0].views, original.views.map(({ id, name }) => ({ id, name, hasHtml: true, hasUrl: false })));
+  assert.equal(listing[0].selectedView, 'popup');
+  const chapter = await request('GET', `/chapters/${exported.chapters.find((item) => item.context === first.id).id}?screenContent=false`);
+  assert.ok(chapter.slices[0].elements[0].views.every((view) => !('html' in view)));
+  const context = await request('GET', `/contexts/${first.id}?screenContent=false`);
+  assert.ok(context.slices[0].elements[0].views.every((view) => !('html' in view)));
+});
+
+test('view validation and copy restrictions reject invalid writes atomically', async (t) => {
+  const { request, original, copy } = await setup(t);
+  const resource = `/elements/${original.id}`;
+  const invalid = [
+    { html: '<p>Old format</p>' }, { url: 'https://example.com' }, { highlights: [] },
+    { views: 'wrong' }, { views: [{ id: '', name: 'Empty' }] },
+    { views: [original.views[0], original.views[0]] },
+    { views: [{ id: 'one', name: 'Same' }, { id: 'two', name: ' same ' }] },
+    { views: [{ id: 'one', name: 'One', html: '<p>Hello</p>', url: 'https://example.com' }] },
+    { views: [{ id: 'one', name: 'One', url: 'javascript:alert(1)' }] },
+    { selectedView: 'missing' },
+    { viewHighlights: { missing: [{ id: 'close', color: 'blue' }] } },
+    { viewHighlights: { popup: [{ id: 'missing', color: 'blue' }] } },
+    { viewHighlights: { popup: [{ id: 'close', color: 'none' }] } },
+    { viewHighlights: { popup: [] } },
+  ];
+  for (const body of invalid) {
+    await request('PATCH', resource, body, 400);
+    assert.deepEqual(await request('GET', resource), original);
+  }
+  await request('PATCH', `/elements/${copy.id}`, { views: [] }, 409);
+  await request('PATCH', `/elements/${copy.id}`, { info: 'Forbidden' }, 409);
+  const exported = await request('GET', '');
+  const screen = exported.chapters.flatMap((chapter) => chapter.slices).flatMap((slice) => slice.elements).find((element) => element.id === original.id);
+  screen.selectedView = 'missing';
+  assert.throws(() => parseBoard(JSON.stringify(exported)), /existing view/);
+  for (const selectedView of ['', null]) {
+    screen.selectedView = selectedView;
+    assert.throws(() => parseBoard(JSON.stringify(exported)), /existing view/);
+  }
+  delete screen.selectedView;
+  screen.viewHighlights = null;
+  assert.throws(() => parseBoard(JSON.stringify(exported)), /non-empty object/);
+  screen.viewHighlights = original.viewHighlights;
+  screen.html = '<p>Old</p>';
+  assert.throws(() => parseBoard(JSON.stringify(exported)), /is not allowed/);
+});
+
+test('HTML edits clear only changed-view targets across Contexts and preserve stable IDs', async (t) => {
+  const { request, first, original, copy } = await setup(t);
+  const sourcePath = `/elements/${original.id}`;
+  const copyPath = `/elements/${copy.id}`;
+  const popup = [{ id: 'close', color: 'green' }];
+  await request('PATCH', copyPath, { selectedView: 'popup', viewHighlights: {
+    default: [{ id: 'entry', color: 'blue' }, { path: 'body/main[1]/button[1]', color: 'yellow' }], popup,
+  } });
+  const views = [ { ...original.views[0], html: '<section><input id="entry"></section>' }, original.views[1] ];
+  const changed = await request('PATCH', sourcePath, { views });
+  assert.deepEqual(changed.clearedHighlights, [copy.id]);
+  assert.deepEqual(changed.viewHighlights, original.viewHighlights);
+  assert.deepEqual((await request('GET', copyPath)).viewHighlights, { default: [{ id: 'entry', color: 'blue' }], popup });
+  const saved = await request('PUT', `/contexts/${first.id}/screens/${original.id}/views/default/html`, { html: '<article><input id="entry"></article>' });
+  assert.equal('clearedHighlights' in saved, false);
+  const url = await request('PATCH', sourcePath, { views: [{ id: 'default', name: 'Default', url: 'https://example.com' }, original.views[1]] });
+  assert.deepEqual(new Set(url.clearedHighlights), new Set([original.id, copy.id]));
+  assert.deepEqual((await request('GET', copyPath)).viewHighlights, { popup });
+  const removed = await request('PATCH', sourcePath, { views: [{ id: 'default', name: 'Default' }] });
+  assert.deepEqual(removed.clearedHighlights, [copy.id]);
+  const final = await request('GET', copyPath);
+  assert.equal('selectedView' in final, false);
+  assert.equal('viewHighlights' in final, false);
+  await request('PUT', `/contexts/${first.id}/screens/${original.id}/views/missing/html`, { html: '<p>No</p>' }, 404);
+  await request('PUT', `/contexts/${first.id}/screens/${original.id}/html`, { html: '<p>Old</p>' }, 404);
+});
+
+test('reordering, explicit replacement highlights, compact writes and batch summaries', async (t) => {
+  const { request, original, copy } = await setup(t);
+  await request('PATCH', `/elements/${copy.id}`, { selectedView: 'popup', viewHighlights: { default: [{ id: 'entry', color: 'blue' }] } });
+  const reordered = await request('PATCH', `/elements/${original.id}`, { views: [...original.views].reverse() });
+  assert.equal(selectedScreenView(reordered).id, 'popup');
+  assert.equal((await request('GET', `/elements/${copy.id}`)).selectedView, 'popup');
+  const changed = await request('PATCH', `/elements/${original.id}`, {
+    views: [{ ...original.views[0], html: '<section><input id="new"></section>' }, original.views[1]],
+    viewHighlights: { default: [{ id: 'new', color: 'pink' }] },
+  });
+  assert.deepEqual(new Set(changed.clearedHighlights), new Set([original.id, copy.id]));
+  assert.deepEqual(changed.viewHighlights, { default: [{ id: 'new', color: 'pink' }] });
+  const batch = await request('POST', '/ops', { compact: true, verify: [], ops: [
+    { method: 'PATCH', path: `/elements/${original.id}`, body: { views: [] } },
+  ] });
+  assert.deepEqual(batch.results[0].body, { id: original.id, clearedHighlights: [original.id] });
+  const empty = await request('GET', `/elements/${original.id}`);
+  assert.equal('views' in empty, false);
+  assert.equal(selectedScreenView(empty), undefined);
 });

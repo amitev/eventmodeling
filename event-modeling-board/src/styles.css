@@ -1094,3 +1094,30 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   display: flex; align-items: center; justify-content: center; padding: 0 8px; overflow: hidden;
   white-space: nowrap; text-overflow: ellipsis; border-top: 1px dashed #d1d5db; color: #111827;
 }
+.screen-views-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #ddd;
+}
+.screen-views-bar select,
+.screen-views-bar input {
+  max-width: 220px;
+}
+.screen-view-select {
+  position: absolute;
+  z-index: 1;
+  right: 2px;
+  top: 28px;
+  width: auto;
+  max-width: calc(100% - 4px);
+  min-width: 0;
+  border: 0;
+  border-bottom: 1px solid #ddd;
+  background: white;
+  font: inherit;
+  font-size: 10px;
+}
+.sticky.compact .screen-view-select { display: none; }

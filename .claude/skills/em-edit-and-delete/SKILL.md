@@ -15,11 +15,11 @@ Read `eventmodeling-core-rules` first; use `model-navigation` for lookups. Do no
 
 | | Rule |
 |---|---|
-| Change | `PATCH /elements/:id` `{ name?, info?, isList?, html?, url?, highlights?, markdown?, color?, fields?, slice?, lane?, x? }`; `null` removes optional property; unknown keys: 400 |
+| Change | `PATCH /elements/:id` `{ name?, info?, isList?, views?, selectedView?, viewHighlights?, markdown?, color?, fields?, slice?, lane?, x? }`; `null` removes optional property; unknown keys: 400 |
 | Type | Immutable; replace element (below), never PATCH `type` |
-| Content | Screen only: `html`/`url`, setting either removes other. Notes only: `markdown`/`color`. Fields only: Screen, Command, Event, Read Model |
+| Content | Screen Views/state follow shared API reference. PATCH replaces all Views; preserve unrequested ones. Notes only: `markdown`/`color`. Fields only: Screen, Command, Event, Read Model |
 | Read Model list | `isList`: list result shape/code-generation hint; default `false`. `true` stores it; `false`/`null` removes it; other values or element types: 400. Query Then examples must match the new shape; incompatible writes are rejected |
-| Linked copy | PATCH only `slice`, `lane`, `x`, Screen `highlights` (shared API reference); other fields: 409 naming original. Edit original for content |
+| Linked copy | PATCH only `slice`, `lane`, `x`, Screen `selectedView`/`viewHighlights`; other fields: 409 naming original. Edit original for Views |
 | Move | `slice` + `lane` together; lane must accept type. Omitted `x`: board placement; supplied: given offset. `x` alone moves within Cell. Keeps arrows, adds none. Moving a Query's Read Model out of its slice deletes scenarios using that Query |
 | Cross-Chapter move | Allowed, including copies; **deletes scenarios using element**. Scenario references include Query `when.readModel`. Existing arrows may cross Chapters: report, offer local-copy replacements (`em-connections`, Across Chapters). `SCENARIOS` cannot change Chapter (409) |
 | Spec lane | At most one element per slice; occupied destination Cell refused |
@@ -43,7 +43,7 @@ Read `eventmodeling-core-rules` first; use `model-navigation` for lookups. Do no
 | Do | Call |
 |---|---|
 | Rename | `PATCH /elements/:id` `{ name }`; use `naming` |
-| Info / mockup / notes | PATCH `info`, `html`, `url`, `markdown` or `color`; respect content restrictions above. Screen mockup: `html-screen` |
+| Info / mockup / notes | PATCH `info`, `views`, `markdown` or `color`; respect content restrictions above. Screen mockup: `html-screen` |
 | List / single Read Model | PATCH `{ isList: true }` / `{ isList: false }`; linked copy: edit original |
 | Move | PATCH `{ slice, lane, x? }`; destination slice/lane may be in another Chapter |
 | Delete | `DELETE /elements/:id` |

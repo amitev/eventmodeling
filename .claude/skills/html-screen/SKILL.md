@@ -11,13 +11,14 @@ Follow [HTTP request rules](../em-board-api.md#http-requests).
 
 > **DEFAULT SCREEN SKILL:** realistic HTML/CSS mockups (forms, tables, page layouts), not wireframes unless explicitly requested.
 
-> **MANDATORY RENDER:** Step 4 must store `html`. A Screen without it is an empty placeholder; skipped/failed write means incomplete task. Retry or report error.
+> **MANDATORY RENDER:** Step 4 must store HTML in requested Views. Skipped/failed writes mean incomplete task; retry or report error.
 
-Create Screen if missing, otherwise update in place. **One document per Screen; one Screen per multi-step form step**, never hidden sections. Server compacts HTML on every write.
+Create Screen if missing, otherwise update in place. **One standalone document per named View.** Popup-open, validation and other visual states of the same Screen are Views, not separate elements or hidden sections. Separate business steps may need separate Screens; confirm scope. Server compacts each View's HTML.
 
 ## Step 1 — Parse arguments
 
 Get user-provided Screen name and Chapter, if named.
+Confirm target View when several exist; for a new Screen, agree View names/states. First View is default. UI-only states share Screen fields, info and arrows; no interaction links.
 1. `GET /search?q=<name>&type=SCREEN` → `[{ id, type, name, chapterId, sliceId, lane }]`; case-insensitive substring search, then retain exact-name matches.
    - One: update it.
    - Several: ask which, naming Chapters; never guess.
@@ -27,16 +28,16 @@ Get user-provided Screen name and Chapter, if named.
 
 ## Step 2 — If updating an existing screen, load its current HTML first
 
-`GET /elements/:id`: stored `html` or `url`, plus `fields`.
+`GET /elements/:id`: ordered `views: [{ id, name, html? OR url? }]`, plus shared `fields`.
 - Preserve HTML look/structure except requested changes.
-- URL-only Screen: writing HTML **removes URL; ask first**.
+- URL-only View: writing HTML **removes its URL; ask first**.
 - Keep fields for Step 5.
 
 ## Step 2a — Style from another Screen (only when the user named one)
 
 Skip unless Step 1 supplied a reference.
 1. Search as Step 1; multiple exact-name matches: ask which, naming Chapters; none: report and ask.
-2. `GET /elements/:id` for HTML (copy: read original). Shell-filter `<style>` blocks and repeated header/navigation/buttons/inputs/tables/cards; never print whole document (`model-navigation`).
+2. `GET /elements/:id`; confirm reference View if several (copy: read original). Shell-filter its HTML for `<style>` blocks and repeated header/navigation/buttons/inputs/tables/cards; never print whole document (`model-navigation`).
 3. URL-only reference: no reusable styling; explain and ask. No mockup: report.
 4. **Take look:** background, colours, fonts/sizes, spacing, borders/radii/shadows; shared components' styling, classes and markup patterns (buttons, inputs, labels, tables, cards, header/navigation/footer). Copy only used CSS.
 5. **Not content, layout or width:** no reference texts/data/field names/headings. Step 3 full-width rule stays; narrow reference card becomes inner-panel styling. Layout only if explicitly requested ("same layout").
@@ -49,7 +50,7 @@ Design a real full-size page, not thumbnail: **1024x768 (4:3)**, then board scal
 
 Guidelines:
 - **Static, view-only:** no JavaScript or interactivity beyond static HTML; sandbox blocks scripts/form submission.
-- One standalone markup per Screen; **omit `<html>`, `<head>`, `<body>`**, server adds them.
+- **Omit `<html>`, `<head>`, `<body>`**; server adds them.
 - Prefer inline styles (`style="..."`); small `<style>` block allowed. No CSS frameworks, CDN links or external files.
 - **Full width by default:** no outer fixed/max width or auto-centred narrow card. Use `width:100%` or block default, ordinary padding. Specific width only when user explicitly requests (e.g. mobile layout, 420px card). Inner layout may use grid/percentages/flex. Prefer realistic full-bleed background (e.g. light gray) over bare white form. Put the page background on the outermost element, and size content by itself: no `min-height:768px`/`100vh` to fill the page. The board fits the visible content and fills the rest of the preview with that background colour.
 - **Stable HTML ids:** give relevant field controls and highlightable targets (e.g. inputs, buttons/links, key displayed values) unique, semantic `id` attributes when applicable. Keep them stable; omit them on decorative wrappers. IDs survive compaction and anchor highlights across layout changes.
@@ -66,9 +67,9 @@ Send serialized JSON; preserve HTML quotes/newlines.
 
 **Updating an existing screen**
 
-`PATCH /elements/:id` `{ html: "<markup>", fields: [...] }`; Step 5 fields, omit if unchanged. Removes `url`; returns stored element + compacted HTML, HTTP 200.
+`PATCH /elements/:id` `{ views: [...], fields: [...] }`; preserve all unrequested Views and their ids/order. Replace target View's `url` with `html`; fields follow Step 5, omit if unchanged. Returns stored element, HTTP 200.
 
-HTML-only alternative: `PUT /contexts/:contextId/screens/:id/html` `{ html: "<markup>" }`.
+HTML-only alternative: `PUT /contexts/:contextId/screens/:id/views/:viewId/html` `{ html: "<markup>" }`.
 
 Include ready HTML in the structure batch, on Screen creation or PATCH. Use its summary to confirm persisted HTML; read back sanitized markup only when needed to verify rendering details.
 
@@ -76,7 +77,7 @@ Include ready HTML in the structure batch, on Screen creation or PATCH. Use its 
 
 `POST /elements`:
 ```json
-{ "slice": "<slice id>", "lane": "<actor lane id>", "type": "SCREEN", "name": "<screen name>", "html": "<markup>", "fields": [...] }
+{ "slice": "<slice id>", "lane": "<actor lane id>", "type": "SCREEN", "name": "<screen name>", "views": [{ "id": "<stable view id>", "name": "Default", "html": "<markup>" }], "fields": [...] }
 ```
 Returns new element, HTTP 201. Omit optional `x` for board placement. Default `autoConnect: true` links same-slice Read Model below → Screen, copying its fields. Other arrows: `em-connections`.
 
@@ -107,5 +108,5 @@ Field: `{ name, type?, list?, id?, optional?, generated?, pii?, technical?, fiel
 
 - Created/updated element id, Chapter, write success/status (200 update, 201 create).
 - Reference Screen (name/Chapter), taken styling and intentionally excluded content/width.
-- Final fields, marking generated; lineage gaps and Command fields not updated.
+- Persisted View names/ids; shared fields, marking generated; lineage gaps and Command fields not updated.
 - Automatic board updates (pull behavior: API reference); any errors.

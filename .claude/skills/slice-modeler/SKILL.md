@@ -59,7 +59,7 @@ Nonhuman trigger/no Screen: use Automation.
 2. `POST /elements` `{ slice: "$s", lane: <Interaction lane>, copyOf: <original Read Model id>, autoConnect: false }`, `as: "q"`.
 3. Explicitly connect the relevant earlier Events to `"$q"` with `POST /connections`; eligible distant arrows may be omitted per `eventmodeling-core-rules`. Keep all arrows forward; never connect the later Event backward to the original.
 4. `POST /elements` `{ slice: "$s", lane: <Actor lane>, copyOf: <original Screen id>, autoConnect: false }`, `as: "screen"`, then explicitly connect `"$q"` to `"$screen"`. Copies mirror content, not the original occurrence's arrows.
-5. Do not send `type`, `name`, `fields`, `isList`, `html` or `info` on copy creation, and do not PATCH copy content. If the shared definition needs fields, update the original via `element-fields` before connecting onward. If only one of the two definitions is reused, use a copy for it and the normal recipe for the genuinely new element.
+5. Do not send `type`, `name`, `fields`, `isList`, `views` or `info` on copy creation. Screen copies may set `selectedView` and `viewHighlights`; shared definitions stay read-only. If fields need changes, update original via `element-fields` before connecting onward. If only one definition is reused, copy it and create the genuinely new element normally.
 
 Other Chapter's Event: **local linked copy, never direct arrow** (`em-connections`, Across Chapters). `POST /elements` `{ slice, lane, copyOf, autoConnect: false }` **outside state-read slice**, then connect copy → Read Model.
 

@@ -64,7 +64,8 @@ import { ModelingTaskComposer, ModelingTasksDialog } from './dialogs/ModelingTas
 import { AgentCockpit } from './dialogs/AgentCockpit.jsx';
 import { cleanName } from './model/names.js';
 import { readSketch } from './model/sketch.js';
-import { highlightHtml, retainHighlights } from '../../cli/board/html-highlights.js';
+import { highlightHtml } from '../../cli/board/html-highlights.js';
+import { reconcileScreenViews, screenViewHighlights, selectedScreenView } from '../../cli/board/screen-views.js';
 import { InfoDialog } from './dialogs/InfoDialog.jsx';
 import { FieldsDialog } from './dialogs/FieldsDialog.jsx';
 import { HtmlDialog } from './dialogs/HtmlDialog.jsx';
@@ -520,39 +521,37 @@ function Board() {
   const htmlNode = htmlCopy ? nodes.find((n) => n.id === htmlTarget.data.copyOf) : htmlTarget;
   const initialHtmlTab = useMemo(() => {
     if (screenInfo) return 'info';
-    return !htmlCopy && !overview && htmlNode && !htmlNode.data.url && readSketch(htmlNode.data.html ?? '').isSketch ? 'sketch' : 'content';
-  }, [screenInfo, htmlCopy, overview, htmlNode]);
+    const view = htmlNode && selectedScreenView(htmlNode.data, htmlTarget.data);
+    return !htmlCopy && !overview && view && !view.url && readSketch(view.html ?? '').isSketch ? 'sketch' : 'content';
+  }, [screenInfo, htmlCopy, overview, htmlNode, htmlTarget]);
   const closeScreen = () => {
     if (screenInfo) setInfoId(null);
     setHtmlId(null);
   };
-  const saveHtml = (text, url, info, highlights, fields, propagate) => {
+  const saveHtml = (views, selectedView, info, viewHighlights, fields, propagate) => {
     const id = htmlTarget.id;
-    const retained = new Map();
-    if (!htmlCopy) {
-      for (const n of nodes) {
-        if ((n.id === id || n.data.copyOf === id) && n.data.highlights?.length) {
-          retained.set(n.id, retainHighlights(htmlNode.data.html, url ? '' : text, n.data.highlights));
-        }
-      }
-    }
-    const cleared = nodes.filter((n) => retained.has(n.id) && retained.get(n.id).length !== n.data.highlights.length);
     const es = getEdges();
     setNodes((ns) => {
-      const updated = ns.map((n) => {
-        if (retained.has(n.id) && n.data.copyOf === id) {
-          const { highlights: _highlights, ...data } = n.data;
-          const kept = retained.get(n.id);
-          return { ...n, data: kept.length ? { ...data, highlights: kept } : data };
+      let updated = ns.map((n) => n.id === id || n.data.copyOf === id ? { ...n, data: { ...n.data } } : n);
+      if (!htmlCopy) {
+        const drafts = updated.filter((n) => n.id === id || n.data.copyOf === id).map((n) => ({ ...n.data, id: n.id }));
+        const cleared = reconcileScreenViews(drafts, id, htmlNode.data.views ?? [], views);
+        const byId = new Map(drafts.map((data) => [data.id, data]));
+        for (const n of updated) {
+          const data = byId.get(n.id);
+          if (!data) continue;
+          const { id: _id, ...rest } = data;
+          n.data = rest;
         }
+        if (cleared.length) setNotice(`Views changed; cleared affected highlights on ${cleared.length} Screen(s).`);
+      }
+      updated = updated.map((n) => {
         if (n.id !== id) return n;
-        const { highlights: _highlights, ...own } = n.data;
-        if (htmlCopy) return { ...n, data: highlights.length ? { ...own, highlights } : own };
-        const { html: _html, url: _url, info: _info, ...rest } = own;
-        const content = { ...rest, fields, ...(info.trim() ? { info } : {}) };
-        const data = highlights.length ? { ...content, highlights } : content;
-        if (url) return { ...n, data: { ...data, url } };
-        return { ...n, data: text.trim() ? { ...data, html: text } : data };
+        const { selectedView: _selection, viewHighlights: _highlights, ...rest } = n.data;
+        const own = { ...rest, ...(selectedView ? { selectedView } : {}), ...(Object.keys(viewHighlights).length ? { viewHighlights } : {}) };
+        if (htmlCopy) return { ...n, data: own };
+        const { views: _views, info: _info, ...content } = own;
+        return { ...n, data: { ...content, fields, ...(views.length ? { views } : {}), ...(info.trim() ? { info } : {}) } };
       });
       if (htmlCopy) return updated;
       const withSourceIds = persistInheritedFieldIds(updated, fields);
@@ -563,7 +562,6 @@ function Board() {
         fields
       );
     });
-    if (cleared.length) setNotice(`HTML changed; cleared affected highlights on ${cleared.length} Screen(s).`);
     closeScreen();
   };
   const saveFields = (fields, propagate) => {
@@ -1237,9 +1235,12 @@ function Board() {
       .filter((n) => n.type === 'sticky' && n.parentId === movieId && n.data.kind === 'screen')
       .map((n) => ({ n, slice: order.get(sliceOf(all, n)?.id) ?? 0 }))
       .sort((a, b) => a.slice - b.slice || a.n.position.x - b.n.position.x || a.n.position.y - b.n.position.y || compareIds(a.n.id, b.n.id))
-      .map(({ n }) => {
+      .flatMap(({ n }) => {
         const shown = n.data.copyOf ? byId.get(n.data.copyOf)?.data ?? {} : n.data;
-        return { id: n.id, name: (shown.name ?? '').trim(), html: shown.html ? highlightHtml(shown.html, n.data.highlights) : shown.html, url: shown.url };
+        return (shown.views?.length ? shown.views : [{}]).map((view) => ({
+          id: `${n.id}:${view.id ?? ''}`, name: [shown.name?.trim(), view.name].filter(Boolean).join(' — '),
+          html: view.html ? highlightHtml(view.html, screenViewHighlights(n.data, view.id)) : undefined, url: view.url,
+        }));
       });
   }, [nodes, movieId]);
   // The scenario popup: Chapter Events and Commands, plus Read Models in the current slice.
@@ -1630,7 +1631,7 @@ function Board() {
       }
       if (selected.length === 1 && selected[0].data.kind === 'screen') {
         const original = selected[0].data.copyOf ? getNodes().find((n) => n.id === selected[0].data.copyOf) : selected[0];
-        if (original?.data.html || original?.data.url) {
+        if (original?.data.views?.some((view) => view.html || view.url)) {
           e.preventDefault();
           setHtmlReading(true);
           setHtmlId(selected[0].id);
@@ -2329,16 +2330,16 @@ function Board() {
           initialReading={screenInfo ? infoReading : htmlReading}
           previewOnly={overview}
           readOnly={htmlCopy || overview}
-          highlightsReadOnly={overview || (htmlCopy && !!htmlNode.data.url)}
+          highlightsReadOnly={overview}
           title={`Screen${htmlNode.data.name ? ` — ${htmlNode.data.name}` : ''}`}
-          initial={htmlNode.data.html ?? ''}
-          initialUrl={htmlNode.data.url ?? ''}
+          initialViews={htmlNode.data.views ?? []}
+          initialSelectedView={htmlTarget.data.selectedView}
           initialInfo={htmlNode.data.info ?? ''}
           initialFields={htmlNode.data.fields ?? []}
           parent={parentFields(nodes, edges, htmlNode.id)}
           parentConflicts={parentFieldConflicts(nodes, edges, htmlNode.id)}
           sourceNames={fieldSourceNames}
-          initialHighlights={htmlTarget.data.highlights ?? []}
+          initialViewHighlights={htmlTarget.data.viewHighlights ?? {}}
           initialTab={initialHtmlTab}
           onSave={saveHtml}
           onCancel={closeScreen}

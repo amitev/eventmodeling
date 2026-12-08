@@ -24,11 +24,11 @@ Follow [HTTP request rules](../em-board-api.md#http-requests).
 | Contexts and Chapter locations only | `/outline?detail=chapters` | IDs, names and Chapter positions; optional `context` id |
 | Structure and arrows | `/outline?context=<id>` | Context list with Chapters, lanes, slices, elements; ids, names, types, positions, `copyOf?`, `connectsTo`, slice `width`. No `html`, `fields`, `info`, scenarios. Omit filter for all; unknown Context: 404 |
 | Element by name | `/search?q=<text>&type=<TYPE>&context=<id>` | `[{ id, type, name, chapterId, sliceId, lane }]`; `q`: case-insensitive substring; `type`: uppercase |
-| Element content | `/elements/:id` | Stored element: `fields`, `info`, `isList?`, `html` or `url`, `markdown`, `scenarios`, `connectsTo`, `copyOf` |
-| Chapter content | `/chapters/:id?screenContent=false` | Stored Chapter without Screen `html` |
+| Element content | `/elements/:id` | Stored element: `fields`, `info`, `isList?`, Screen `views`/`selectedView`/`viewHighlights`, `markdown`, `scenarios`, `connectsTo`, `copyOf` |
+| Chapter content | `/chapters/:id?screenContent=false` | Stored Chapter without View HTML |
 | Context content | `/contexts/:id?screenContent=false` | Multi-document YAML, one document per Chapter |
-| Screens | `/contexts/:id/screens` | `[{ id, name, chapterId, chapterName, sliceId, copyOf?, hasHtml, hasUrl }]`; no `html`. Copies resolve original name/content flags across Contexts; identity/location stay the copy's. Filters: `?name=`, `?contains=true`, `?chapter=` |
-| Screen mockup | `/contexts/:id/screens/:screenId` | Screen + `html` or `url`; copy returns original's |
+| Screens | `/contexts/:id/screens` | Screen metadata + `views: [{ id, name, hasHtml, hasUrl }]`, `selectedView?`; no content. Copies resolve original name/Views across Contexts; own identity/location/selection. Filters: `?name=`, `?contains=true`, `?chapter=` |
+| Screen mockup | `/contexts/:id/screens/:screenId` | Full ordered `views`; copy resolves original definitions, own selection/highlights |
 | Types, lanes, arrows, colours, field types | `/rules` | Read once per session |
 
 ## Reading the outline
@@ -55,7 +55,7 @@ Element: `{ id, type, name, lane, x, copyOf?, connectsTo }`.
 | What does an Event reach? | Traverse `connectsTo` downstream |
 | Scenario choices | Outline's same-Chapter, non-copy `COMMAND`/`EVENT` elements |
 | All Command fields in a Chapter | Chapter read; filter `COMMAND`, print `name`, `fields` |
-| Screens without mockups | Screens endpoint: both `hasHtml`, `hasUrl` false |
+| Screens without mockups | Screens endpoint: no View has `hasHtml` or `hasUrl` |
 | Missing names/fields/arrows | Outline for names/arrows; Chapter read for fields |
 
 ## Reading without flooding the conversation

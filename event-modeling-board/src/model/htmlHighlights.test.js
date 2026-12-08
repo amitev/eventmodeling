@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compactHtml } from '../../../cli/board/html-compact.js';
 import { extractHighlights, highlightHtml, highlightProblem, htmlStructure, inspectHtml, retainHighlights, toggleHighlight } from '../../../cli/board/html-highlights.js';
+import { reconcileScreenViews, screenViewHighlights } from '../../../cli/board/screen-views.js';
 
 test('independent highlights survive compaction without changing shared HTML', () => {
   const source = '<!doctype html><html><head></head><body><label>Title<input class="field" placeholder="Course"></label><button>Next</button></body></html>';
@@ -120,4 +121,17 @@ test('empty or duplicate IDs use paths and ID selections never target ambiguous 
     assert.ok(highlightProblem([{ ...target, color: 'blue' }]));
   }
   assert.match(highlightProblem([{ id: 'same', color: 'red' }, { id: 'same', color: 'blue' }]), /duplicate/);
+});
+
+test('View ids matching object properties keep independent highlights', () => {
+  const highlights = [{ id: 'entry', color: 'blue' }];
+  const source = [{ id: '__proto__', name: 'Default', html: '<input id="entry">' }];
+  const copy = { id: 'copy', copyOf: 'original', selectedView: '__proto__',
+    viewHighlights: Object.fromEntries([['__proto__', highlights]]) };
+  assert.deepEqual(screenViewHighlights({ viewHighlights: {} }, 'toString'), []);
+  assert.deepEqual(reconcileScreenViews([copy], 'original', source, source), []);
+  assert.deepEqual(screenViewHighlights(copy, '__proto__'), highlights);
+  assert.deepEqual(reconcileScreenViews([copy], 'original', source, []), ['copy']);
+  assert.equal('selectedView' in copy, false);
+  assert.equal('viewHighlights' in copy, false);
 });

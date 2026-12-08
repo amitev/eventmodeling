@@ -3,13 +3,15 @@ import { createPortal } from 'react-dom';
 import { useBackdropClose, useModalFocus } from './popup.js';
 import { URL_SANDBOX, isWebUrl } from '../model/mockup.js';
 import { beautifyHtml } from '../model/beautify.js';
-import { extractHighlights, inspectHtml, retainHighlights, toggleHighlight } from '../../../cli/board/html-highlights.js';
+import { inspectHtml, retainHighlights, toggleHighlight } from '../../../cli/board/html-highlights.js';
 import { MarkdownEditor } from './InfoDialog.jsx';
 import { HighlightPreview } from './HtmlHighlight.jsx';
 import { ColorPicker } from '../nodes/parts.jsx';
 import { FieldsEditor, useFieldsDraft } from './FieldsDialog.jsx';
 import { SketchEditor } from './SketchEditor.jsx';
 import { sketchHtml } from '../model/sketch.js';
+import { randomId } from '../model/model.js';
+import { screenViewHighlights, validateViews } from '../../../cli/board/screen-views.js';
 
 // Pasted HTML loses its <script> tags (and their code): the preview is sandboxed anyway, but a
 // mockup has no use for scripts (R3.7).
@@ -17,16 +19,30 @@ export const stripScripts = (html) =>
   html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '').replace(/<\/?script\b[^>]*>/gi, '');
 
 // Tab panels stay mounted to keep editor state across the Screen's drafts.
-export function HtmlDialog({ title, initial, initialUrl = '', initialInfo = '', initialFields = [], parent = [], parentConflicts = [], sourceNames = new Map(), initialHighlights = [], initialTab = 'content', initialReading = false, previewOnly = false, readOnly = false, highlightsReadOnly = readOnly, onSave, onCancel }) {
-  const [content] = useState(() => extractHighlights(initial));
-  const [text, setText] = useState(() => initialTab === 'content' ? beautifyHtml(content.html) : content.html);
-  const [highlights, setHighlights] = useState(initialHighlights);
+export function HtmlDialog({ title, initialViews = [], initialSelectedView, initialInfo = '', initialFields = [], parent = [], parentConflicts = [], sourceNames = new Map(), initialViewHighlights = {}, initialTab = 'content', initialReading = false, previewOnly = false, readOnly = false, highlightsReadOnly = readOnly, onSave, onCancel }) {
+  const [views, setViews] = useState(() => initialViews.map((view) => ({
+    ...view, html: initialTab === 'content' && view.id === (initialSelectedView ?? initialViews[0]?.id) ? beautifyHtml(view.html ?? '') : view.html ?? '', url: view.url ?? '',
+  })));
+  const [viewId, setViewId] = useState(initialSelectedView ?? initialViews[0]?.id);
+  const [viewHighlights, setViewHighlights] = useState(initialViewHighlights);
+  const view = views.find((item) => item.id === viewId);
+  const text = view?.html ?? '';
+  const url = view?.url ?? '';
+  const highlights = screenViewHighlights({ viewHighlights }, viewId);
+  const updateView = (patch) => setViews((items) => items.map((item) => item.id === viewId ? { ...item, ...patch } : item));
+  const setText = (html) => updateView({ html });
+  const setUrl = (url) => updateView({ url });
+  const setHighlights = (highlights) => setViewHighlights((previous) => {
+    const entries = Object.entries(previous).filter(([id]) => id !== viewId);
+    if (highlights.length) entries.push([viewId, highlights]);
+    return Object.fromEntries(entries);
+  });
+  const [viewError, setViewError] = useState('');
   const [structureNotice, setStructureNotice] = useState(false);
-  const [url, setUrl] = useState(initialUrl);
   const [info, setInfo] = useState(initialInfo);
   const fieldsDraft = useFieldsDraft(initialFields, parent);
   const [tab, setTab] = useState(initialTab);
-  const formatted = useRef(initialTab === 'content');
+  const formatted = useRef(new Set(initialTab === 'content' ? [viewId] : []));
   const tabId = useId();
   const editors = useRef(null);
   const [urlInvalid, setUrlInvalid] = useState(false); // after a refused Save
@@ -45,6 +61,42 @@ export function HtmlDialog({ title, initial, initialUrl = '', initialInfo = '', 
   const highlightModel = useMemo(() => inspectHtml(text, highlights), [text, highlights]);
   const picking = highlighting && !highlightsReadOnly && !reading && tab === 'content' && !usingUrl;
   const canSave = !readOnly || !highlightsReadOnly;
+  const selectView = (id) => {
+    setViewId(id);
+    setUrlInvalid(false);
+    setHighlightError('');
+    setStructureNotice(false);
+    if (tab === 'content' && !formatted.current.has(id)) {
+      formatted.current.add(id);
+      setViews((items) => items.map((item) => item.id === id ? { ...item, html: beautifyHtml(item.html) } : item));
+    }
+  };
+  const addView = (duplicate = false) => {
+    let id;
+    do id = randomId();
+    while (views.some((item) => item.id === id));
+    let name = duplicate ? `${view.name} copy` : 'Default';
+    let number = 2;
+    const base = name;
+    while (views.some((item) => item.name.trim().toLowerCase() === name.toLowerCase())) name = `${base} ${number++}`;
+    setViews((items) => [...items, duplicate ? { ...view, id, name } : { id, name, html: '', url: '' }]);
+    if (duplicate && highlights.length) setViewHighlights((items) => ({ ...items, [id]: [...highlights] }));
+    selectView(id);
+  };
+  const moveView = (offset) => setViews((items) => {
+    const next = [...items];
+    const index = next.findIndex((item) => item.id === viewId);
+    const [item] = next.splice(index, 1);
+    next.splice(index + offset, 0, item);
+    return next;
+  });
+  const deleteView = () => {
+    if (!window.confirm(`Delete view "${view.name}" and its highlights, including those on linked copies?`)) return;
+    const next = views.filter((item) => item.id !== viewId);
+    setViews(next);
+    setHighlights([]);
+    selectView(next[0]?.id);
+  };
   const tabs = readOnly ? ['content'] : ['content', 'sketch', 'info', 'fields'];
   const pickHighlight = (offset, source) => {
     const element = highlightModel.elements.find((item) => item.start === offset && item.path);
@@ -67,8 +119,8 @@ export function HtmlDialog({ title, initial, initialUrl = '', initialInfo = '', 
   };
 
   const selectTab = (next) => {
-    if (next === 'content' && !formatted.current) {
-      formatted.current = true;
+    if (next === 'content' && !formatted.current.has(viewId)) {
+      formatted.current.add(viewId);
       setText(beautifyHtml(text));
     }
     setTab(next);
@@ -102,8 +154,9 @@ export function HtmlDialog({ title, initial, initialUrl = '', initialInfo = '', 
 
   // Save refuses a URL that is not an http(s) address (its field turns red).
   const save = () => {
-    const wanted = url.trim();
-    if (wanted && !isWebUrl(wanted)) {
+    const invalid = views.find((item) => item.url.trim() && !isWebUrl(item.url.trim()));
+    if (invalid) {
+      selectView(invalid.id);
       focusUrl.current = true;
       setUrlInvalid(true);
       selectTab('content');
@@ -117,7 +170,22 @@ export function HtmlDialog({ title, initial, initialUrl = '', initialInfo = '', 
       setReading(false);
       return;
     }
-    onSave(text, wanted, info, usingUrl ? [] : highlights, fields?.fields, fields?.propagate);
+    const saved = views.map(({ id, name, html, url }) => ({
+      id, name: name.trim(), ...(url.trim() ? { url: url.trim() } : html.trim() ? { html } : {}),
+    }));
+    let error = '';
+    try {
+      validateViews(saved, (path, message) => { throw new Error(`${path}: ${message}`); });
+    } catch (problem) {
+      error = problem.message;
+    }
+    if (error) {
+      setViewError(error);
+      return;
+    }
+    const savedHighlights = Object.fromEntries(saved.filter((item) => item.html && screenViewHighlights({ viewHighlights }, item.id).length)
+      .map((item) => [item.id, screenViewHighlights({ viewHighlights }, item.id)]));
+    onSave(saved, viewId, info, savedHighlights, fields?.fields, fields?.propagate);
   };
   const saveRef = useRef(save); // the latest save, for the Ctrl+S listener
   saveRef.current = save;
@@ -219,6 +287,24 @@ export function HtmlDialog({ title, initial, initialUrl = '', initialInfo = '', 
             </svg>
           </button>
         </div>
+        <div className="screen-views-bar">
+          <label>
+            View{' '}
+            <select aria-label="Screen view" value={viewId ?? ''} disabled={!views.length} onChange={(e) => selectView(e.target.value)}>
+              {!views.length && <option value="">No views</option>}
+              {views.map((item) => <option key={item.id} value={item.id}>{item.name || '(Unnamed view)'}</option>)}
+            </select>
+          </label>
+          {!readOnly && <>
+            <button type="button" onClick={() => addView()}>Add view</button>
+            <button type="button" disabled={!view} onClick={() => addView(true)}>Duplicate</button>
+            <input aria-label="View name" disabled={!view} value={view?.name ?? ''} onChange={(e) => { updateView({ name: e.target.value }); setViewError(''); }} />
+            <button type="button" aria-label="Move view earlier" disabled={!view || views[0]?.id === viewId} onClick={() => moveView(-1)}>Earlier</button>
+            <button type="button" aria-label="Move view later" disabled={!view || views.at(-1)?.id === viewId} onClick={() => moveView(1)}>Later</button>
+            <button type="button" disabled={!view} onClick={deleteView}>Delete view</button>
+          </>}
+          {viewError && <span role="alert" className="html-highlight-error">{viewError}</span>}
+        </div>
         <div className={`info-panes${reading ? ' reading' : ''}`}>
           <div ref={editors} className="info-left screen-editors" hidden={reading}>
             <div
@@ -239,6 +325,7 @@ export function HtmlDialog({ title, initial, initialUrl = '', initialInfo = '', 
                   aria-label="URL"
                   aria-invalid={urlInvalid}
                   readOnly={readOnly}
+                  disabled={!view}
                   value={url}
                   onChange={(e) => {
                     setUrl(e.target.value);
@@ -262,7 +349,7 @@ export function HtmlDialog({ title, initial, initialUrl = '', initialInfo = '', 
                 spellCheck={false}
                 value={usingUrl ? '' : text}
                 placeholder={usingUrl ? 'The URL is used; the code editor is disabled' : '<h1>Hello</h1>'}
-                disabled={usingUrl}
+                disabled={usingUrl || !view}
                 readOnly={readOnly}
                 onChange={(e) => changeText(e.target.value)}
                 onPaste={readOnly ? undefined : onPaste}
@@ -277,11 +364,13 @@ export function HtmlDialog({ title, initial, initialUrl = '', initialInfo = '', 
                 hidden={tab !== 'sketch'}
               >
                 <SketchEditor
+                  key={viewId}
                   html={text}
                   usingUrl={usingUrl}
-                  active={!reading && tab === 'sketch'}
+                  active={!!view && !reading && tab === 'sketch'}
                   onChange={changeText}
                   onStart={() => {
+                    if (!view) return false;
                     if ((text.trim() || usingUrl) && !window.confirm('Replace the current Screen HTML and URL with an empty sketch?')) return false;
                     setUrl('');
                     setUrlInvalid(false);
@@ -317,7 +406,7 @@ export function HtmlDialog({ title, initial, initialUrl = '', initialInfo = '', 
               <div className="html-highlight-tools">
                 <button
                   type="button"
-                  disabled={usingUrl}
+                  disabled={usingUrl || !view}
                   aria-pressed={picking}
                   title={usingUrl ? 'Highlighting is available for HTML only' : 'Click preview elements to toggle highlights'}
                   onClick={() => {
@@ -342,7 +431,7 @@ export function HtmlDialog({ title, initial, initialUrl = '', initialInfo = '', 
                   }}
                   open={pickingColor}
                   onOpenChange={setPickingColor}
-                  disabled={usingUrl}
+                  disabled={usingUrl || !view}
                   label="Highlight colour"
                 />
                 <button

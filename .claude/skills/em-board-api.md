@@ -16,7 +16,7 @@ Base: `http://localhost:3300/api/model` (`npx em-cli board`, `--port` override).
 
 - **API only. Never read/create/edit/delete `<cwd>/.em/model/` files. Use atomic, board-validated editing endpoints, not whole-Context pushes.**
 - Storage: `contexts.yaml` = ordered `[{ id, name, info?, file }]`; first Context = Default. Each `<file>` = `{ id, name, tasks?, chapters }`, slices inline. Chapter `context` must reference a listed Context id; Tasks live in its file.
-- Every write compacts all Screen `html`.
+- Every write compacts HTML in Screen Views.
 - Board auto-pulls after in-flight sync; warns when replacing unpushed edits.
 - Revision: opaque text, changes per stored-model change. `GET /`, `GET /revision` and all writes return `ETag`. Pushes require `If-Match: "<revision>"`; editing writes check only if supplied.
 - Read `GET /rules` once/session; lookups: `model-navigation`. Server ids: globally unique, 6 characters (`a-zA-Z0-9`); address by id alone. Types uppercase; names free text except Contexts.
@@ -47,8 +47,8 @@ After reporting findings, offer Tasks; skip if none.
 | `/tasks?context=` | `[{ context, id, title, description, status, chapter }]`; omitted filter = all Contexts. Context order, then creation order |
 | `/tasks/:id` | Stored task `{ id, title, description, status, chapter }` |
 | `/contexts/:id?screenContent=` | `application/yaml`: one `---` document/Chapter, sorted by `x`, `y`, `id`; empty if none. Default `screenContent=true`; `false` omits Screen `html` |
-| `/contexts/:id/screens?name=&contains=&chapter=` | Includes linked copies, no `html`: `[{ id, name, chapterId, chapterName, sliceId, copyOf?, hasHtml, hasUrl }]`. Copies resolve original name/content flags across Contexts; own identity/location. `name`: case-insensitive whole resolved name, substring if `contains=true`; `chapter`: case-insensitive id/name. No filters: all Screens; names may repeat |
-| `/contexts/:id/screens/:screenId` | Same shape + `html`/`url`, own `highlights?`. Copies resolve original name/content across Contexts, never highlights |
+| `/contexts/:id/screens?name=&contains=&chapter=` | Includes copies: `[{ id, name, chapterId, chapterName, sliceId, copyOf?, selectedView?, views: [{ id, name, hasHtml, hasUrl }] }]`. Copies resolve original name/Views across Contexts; own identity/location/selection. `name`: case-insensitive whole resolved name, substring if `contains=true`; `chapter`: case-insensitive id/name. No filters: all Screens; names may repeat |
+| `/contexts/:id/screens/:screenId` | Screen metadata + full `views`, own `selectedView?` and `viewHighlights?`. Copies resolve original definitions, never selection/highlights |
 
 ## Editing writes
 
@@ -84,21 +84,22 @@ Unknown body keys/ids: 400; unknown path ids: 404. Board-pull validation. Return
 ### Elements
 
 `POST /elements`:
-- New: `{ slice, lane, type, name?, info?, isList?, html?, url?, highlights?, markdown?, color?, fields?, x?, autoConnect? }`.
-- Copy: `{ slice, lane, copyOf, highlights?, x?, autoConnect? }`; original cannot be copy/`SCENARIOS`/`NOTES`.
+- New: `{ slice, lane, type, name?, info?, isList?, views?, selectedView?, viewHighlights?, markdown?, color?, fields?, x?, autoConnect? }`.
+- Copy: `{ slice, lane, copyOf, selectedView?, viewHighlights?, x?, autoConnect? }`; original cannot be copy/`SCENARIOS`/`NOTES`.
 - Lane: same Chapter as slice, accepts type (`/rules`); `SPEC`: one element/slice.
-- Type-only keys: `SCREEN`: `html`/`url` (never both), `highlights`; `NOTES`: `markdown`, `color` (`red`, `green`, `yellow`); `READ_MODEL`: `isList`. No `info`/`name` on `SCENARIOS`/`NOTES`. `fields`: `SCREEN`, `COMMAND`, `EVENT`, `READ_MODEL` only.
-- `highlights`: `[{ id: "customer-name", color: "blue" }]`; prefer unique nonempty HTML ids, else `{ path: "body/form[1]/input[2]", color: "blue" }` (same-tag sibling indices). Exactly one target key/entry; no duplicate targets/extra keys. Lane colours except `none`; default no highlights; `[]`/`null` removes. Invalid colour/target: 400. Copies edit independently. Across Contexts: structure/id edits clear path selections; id selections survive while unique target exists. Response `clearedHighlights?`: affected Screen ids. Explicit selections apply after clearing; formatting/text edits preserve selections.
+- Type-only keys: `SCREEN`: `views`, `selectedView`, `viewHighlights`; `NOTES`: `markdown`, `color` (`red`, `green`, `yellow`); `READ_MODEL`: `isList`. No `info`/`name` on `SCENARIOS`/`NOTES`. `fields`: `SCREEN`, `COMMAND`, `EVENT`, `READ_MODEL` only.
+- `views`: ordered `[{ id, name, html? OR url? }]`; unique nonempty ids per Screen and trimmed case-insensitive names. Empty content allowed; URL must be HTTP(S). First is default; `selectedView` optionally names another. PATCH replaces whole list; preserve unrequested Views. `[]`/`null` removes all. Top-level `html`, `url`, `highlights` are rejected; no legacy migration.
+- `viewHighlights`: `{ "<view id>": [{ id: "customer-name", color: "blue" }] }`; prefer unique nonempty HTML ids, else `{ path: "body/form[1]/input[2]", color: "blue" }`. Exactly one target key/entry; no duplicate targets/extra keys. Lane colours except `none`; omit empty lists/object, `{}`/`null` removes all. Invalid colour/target/view: 400. Copies own selection/highlights. Across Contexts, edits clear affected targets only in changed Views; id targets survive while unique. Deleting Views clears their selection/highlights. Response `clearedHighlights?`: affected Screen ids. Explicit state applies after clearing; formatting/text edits preserve selections.
 - `isList`: list result shape/code-generation hint, default `false`; `true` stores, `false`/`null` removes, other values: 400. Fields describe one result item; field `list` marks collection-valued attributes. Query Then examples must match the flag.
 - `x`: offset from slice left, ≥40 (≥20 for `SCENARIOS`/`NOTES`); omitted: board placement. Slice grows as needed.
 - Default `autoConnect=true`: Screen→Command, Command→Event, Read Model→Screen, Event→Read Model.
 - `fields`: `[{ name, type?, list?, id?, optional?, generated?, pii?, technical?, fields? }]`; defaults: type `string`, flags `false`; `object` nests `fields`.
 
-`PATCH /elements/:id`: `{ name?, info?, isList?, html?, url?, highlights?, markdown?, color?, fields?, slice?, lane?, x? }`.
-- `null` removes optional field; `html`/`url` replaces the other.
+`PATCH /elements/:id`: `{ name?, info?, isList?, views?, selectedView?, viewHighlights?, markdown?, color?, fields?, slice?, lane?, x? }`.
+- `null` removes optional field.
 - `isList`: POST rules; read from element/Chapter content, not outline/search; copies use original's value.
 - Move: `slice` + `lane` together, even across Chapters; deletes scenarios using element. `SCENARIOS` cannot change Chapter.
-- Copies accept only `slice`, `lane`, `x`, Screen `highlights`; otherwise 409 naming original.
+- Copies accept only `slice`, `lane`, `x`, Screen `selectedView`/`viewHighlights`; otherwise 409 naming original.
 
 ### Scenario data
 
@@ -110,13 +111,13 @@ Unknown body keys/ids: 400; unknown path ids: 404. Board-pull validation. Return
 
 **Batch ready writes with `compact: true`** unless full bodies needed. Keeps present `id`, `from`, `to`, `removed`, `moved`, `clearedHighlights`; preserves status/order/`ETag`. `compact`: boolean, default `false`.
 
-**Verify in batch:** `verify: ["$ch.slice", "$s", "<slice id>"]` adds ordered, deduplicated `slices`. Invalid input/missing final slice: 400, full rollback. Summary: `chapter`, `id`, `name`, `type`, `width`, `elements` (`id`, `name`, `type`, `lane`, `connectsTo`, `copyOf?`). Field holders: top-level `fields` names; Read Models: `isList`; Screens: `hasHtml`/`hasUrl`; copies resolve originals. Scenarios: `id`, `name`, `given` Event ids, `then` Event or Read Model ids, `when` Command id, Query `{ type, name, readModel }` or `null`, `error`. Exact field definitions, HTML and scenario examples omitted; read only when needed.
+**Verify in batch:** `verify: ["$ch.slice", "$s", "<slice id>"]` adds ordered, deduplicated `slices`. Invalid input/missing final slice: 400, full rollback. Summary: `chapter`, `id`, `name`, `type`, `width`, `elements` (`id`, `name`, `type`, `lane`, `connectsTo`, `copyOf?`). Field holders: top-level `fields` names; Read Models: `isList`; Screens: `views: [{ id, name, hasHtml, hasUrl }]`; copies resolve originals. Scenarios: `id`, `name`, `given` Event ids, `then` Event or Read Model ids, `when` Command id, Query `{ type, name, readModel }` or `null`, `error`. Exact field definitions, HTML and scenario examples omitted; read only when needed.
 
 Example: `{"compact":true,"ops":[{"method":"POST","path":"/chapters/CH/slices","body":{"name":"Add item"},"as":"s"},{"method":"POST","path":"/elements","body":{"slice":"$s","lane":"LANE","type":"COMMAND","name":"Add item"}}]}`
 
 ## Screen HTML write
 
-`PUT /contexts/:id/screens/:screenId/html`: `{ html: text }`, nonempty. Compacts HTML, removes `url`; [highlight rules](#elements) apply. Returns `{ html, clearedHighlights? }` with `<html>`, `<head>`, `<body>`. Copy: 409 with original id; update original.
+`PUT /contexts/:id/screens/:screenId/views/:viewId/html`: `{ html: text }`, nonempty. Compacts target View HTML, removes its URL; [highlight rules](#elements) apply. Returns `{ html, clearedHighlights? }`. Unknown View: 404; copy: 409 naming original.
 
 ## Whole-Context pushes (not for agents)
 

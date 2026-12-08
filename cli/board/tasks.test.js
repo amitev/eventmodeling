@@ -112,7 +112,7 @@ test('one compact batch builds and verifies a new Chapter without echoing HTML o
       { method: 'PATCH', path: '/slices/$ch.slice', body: { name: 'Start Subscription' } },
       post('/chapters/$ch/lanes', { type: 'SPEC', after: '$ch.event' }, 'spec'),
       post('/elements', { slice: '$ch.slice', lane: '$ch.actor', type: 'SCREEN', name: 'Checkout',
-        html: '<h1>Review your plan</h1>', fields: [{ name: 'plan' }] }, 'screen'),
+        views: [{ id: 'default', name: 'Default', html: '<h1>Review your plan</h1>' }], fields: [{ name: 'plan' }] }, 'screen'),
       post('/elements', { slice: '$ch.slice', lane: '$ch.interaction', type: 'COMMAND',
         name: 'Start Subscription' }, 'cmd'),
       post('/elements', { slice: '$ch.slice', lane: '$ch.event', type: 'EVENT',
@@ -131,7 +131,7 @@ test('one compact batch builds and verifies a new Chapter without echoing HTML o
   assert.deepEqual([summary.chapter, summary.id, summary.type], [ch, slice, 'STATE_CHANGE']);
   const elements = new Map(summary.elements.map((e) => [e.id, e]));
   assert.deepEqual(elements.get(screen).connectsTo, [command]);
-  assert.equal(elements.get(screen).hasHtml, true);
+  assert.deepEqual(elements.get(screen).views, [{ id: 'default', name: 'Default', hasHtml: true, hasUrl: false }]);
   assert.deepEqual(elements.get(command).fields, ['plan']);
   assert.deepEqual(elements.get(command).connectsTo, [event]);
   assert.deepEqual(elements.get(spec).scenarios, [
@@ -140,7 +140,7 @@ test('one compact batch builds and verifies a new Chapter without echoing HTML o
   assert.doesNotMatch(JSON.stringify(batch), /Review your plan|Example plan/);
   const stored = await request('GET', `/chapters/${ch}`);
   assert.equal(stored.slices[0].id, slice);
-  assert.match(stored.slices[0].elements.find((e) => e.id === screen).html, /Review your plan/);
+  assert.match(stored.slices[0].elements.find((e) => e.id === screen).views[0].html, /Review your plan/);
 });
 
 test('tracked fields follow source deletion, rename and type changes', async (t) => {

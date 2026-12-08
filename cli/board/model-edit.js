@@ -6,8 +6,9 @@ import {
   syncInheritedFields,
   trackInheritedFields,
 } from './field-inheritance.js';
-import { clearScreenHighlights, extractHighlights, highlightProblem } from './html-highlights.js';
+import { extractHighlights } from './html-highlights.js';
 import { HttpError } from './http-error.js';
+import { validateViews, reconcileScreenViews, viewSummary } from './screen-views.js';
 import {
   DEFAULT_SLICE_WIDTH,
   DEFAULT_PROCESSOR_ICON,
@@ -32,7 +33,6 @@ import {
   isNumber,
   isObject,
   isText,
-  isWebUrl,
   orderedField,
   randomId,
   readModelEventSources,
@@ -496,7 +496,9 @@ function getChapter(model, { params, query }) {
     if (!chapter.slices.length) throw unknown('slice', slice);
   }
   if (screenContent === 'false') {
-    for (const s of chapter.slices) for (const e of s.elements) if (e.type === 'SCREEN') delete e.html;
+    for (const s of chapter.slices) for (const e of s.elements) if (e.type === 'SCREEN' && e.views) {
+      e.views = e.views.map(({ html, ...view }) => view);
+    }
   }
   if (slice === undefined) return chapter;
   const { slices, ...chapterDetails } = chapter;
@@ -774,20 +776,18 @@ function applyContent(el, p) {
     else if (p.isList === false || p.isList === null) delete el.isList;
     else throw bad('isList must be true, false or null');
   }
-  if (p.html && p.url) throw bad('A Screen has html or a url, not both (R3.7)');
-  if ('html' in p) {
-    only('html', ['SCREEN']);
-    setOptional(el, 'html', p.html);
-    if (el.html !== undefined) {
-      el.html = extractHighlights(compactHtml(el.html)).html;
-      delete el.url;
-    }
+  if ('views' in p) {
+    only('views', ['SCREEN']);
+    const views = p.views === null ? [] : p.views;
+    validateViews(views, (path, message) => { throw bad(`${path}: ${message}`); });
+    if (views.length) el.views = views.map((view) => ({
+      ...view, ...(view.html ? { html: extractHighlights(compactHtml(view.html)).html } : {}),
+    }));
+    else delete el.views;
   }
-  if ('url' in p) {
-    only('url', ['SCREEN']);
-    if (p.url !== null && p.url !== '' && !isWebUrl(p.url)) throw bad('url must be an http:// or https:// address');
-    setOptional(el, 'url', p.url);
-    if (el.url !== undefined) delete el.html;
+  if ('selectedView' in p) {
+    only('selectedView', ['SCREEN']);
+    setOptional(el, 'selectedView', p.selectedView);
   }
   if ('markdown' in p) {
     only('markdown', ['NOTES']);
@@ -804,17 +804,17 @@ function applyContent(el, p) {
     if (fields.length) el.fields = fields;
     else delete el.fields;
   }
-  if ('highlights' in p) {
-    only('highlights', ['SCREEN']);
-    const highlights = p.highlights === null ? [] : p.highlights;
-    const error = highlightProblem(highlights);
-    if (error) throw bad(error);
-    if (highlights.length) el.highlights = highlights;
-    else delete el.highlights;
+  if ('viewHighlights' in p) {
+    only('viewHighlights', ['SCREEN']);
+    if (p.viewHighlights === null) delete el.viewHighlights;
+    else if (!isObject(p.viewHighlights)) throw bad('viewHighlights must be an object or null');
+    else if (Object.keys(p.viewHighlights).length) el.viewHighlights = p.viewHighlights;
+    else delete el.viewHighlights;
   }
 }
 
-const CONTENT = ['name', 'info', 'icon', 'isList', 'html', 'url', 'highlights', 'markdown', 'color', 'fields'];
+const INSTANCE_CONTENT = ['selectedView', 'viewHighlights'];
+const CONTENT = ['name', 'info', 'icon', 'isList', 'views', ...INSTANCE_CONTENT, 'markdown', 'color', 'fields'];
 
 function laneOf(chapter, id, type) {
   const lane = chapter.lanes.find((l) => l.id === id);
@@ -832,12 +832,12 @@ function createElement(model, { body: b }) {
   if (p.autoConnect !== undefined && typeof p.autoConnect !== 'boolean') throw bad('autoConnect must be true or false');
   let el;
   if (p.copyOf !== undefined) {
-    if (p.type !== undefined || CONTENT.some((k) => k !== 'highlights' && k in p)) throw bad('A linked copy takes only slice, lane, copyOf, highlights, x and autoConnect (R3.22)');
+    if (p.type !== undefined || CONTENT.some((k) => !INSTANCE_CONTENT.includes(k) && k in p)) throw bad('A linked copy takes only slice, lane, copyOf, selectedView, viewHighlights, x and autoConnect (R3.22)');
     const original = referenced(ix.elements, p.copyOf, 'element').element;
     if (original.copyOf) throw bad(`"${p.copyOf}" is itself a copy: copy its original "${original.copyOf}"`);
     if (UNCONNECTABLE.includes(original.type)) throw bad(`A ${original.type} element cannot be copied (R3.22)`);
     el = { id: newId(ix), type: original.type, lane: p.lane, copyOf: original.id, x: 0, connectsTo: [] };
-    if ('highlights' in p) applyContent(el, { highlights: p.highlights });
+    applyContent(el, Object.fromEntries(INSTANCE_CONTENT.filter((key) => key in p).map((key) => [key, p[key]])));
   } else {
     if (!ELEMENT_TYPES.includes(p.type)) throw bad(`type must be one of ${ELEMENT_TYPES.join(', ')}`);
     el = {
@@ -866,18 +866,12 @@ function patchElement(model, { params, body: b }) {
   const ix = index(model);
   const { chapter, slice, element: el } = found(ix.elements, params.id, 'element');
   if (el.copyOf) {
-    const content = CONTENT.find((k) => k !== 'highlights' && k in p);
+    const content = CONTENT.find((k) => !INSTANCE_CONTENT.includes(k) && k in p);
     if (content) throw new HttpError(409, `"${el.id}" is a linked copy: change its original "${el.copyOf}"`);
   }
-  if (el.type === 'SCREEN' && el.html) {
-    const content = extractHighlights(el.html);
-    el.html = content.html;
-    if (el.highlights === undefined && content.highlights.length) el.highlights = content.highlights;
-  }
-  const contentChanged = 'html' in p || 'url' in p;
-  const before = el.html;
+  const before = el.views ?? [];
   const previousFields = 'fields' in p ? structuredClone(el.fields ?? []) : null;
-  const { highlights, ...content } = p;
+  const content = Object.fromEntries(Object.entries(p).filter(([key]) => !INSTANCE_CONTENT.includes(key)));
   applyContent(el, content);
   if (previousFields) {
     const elements = [...ix.elements.values()].map(({ element }) => element);
@@ -887,9 +881,9 @@ function patchElement(model, { params, body: b }) {
       else delete target.fields;
     }
   }
-  const cleared = contentChanged
-    ? clearScreenHighlights([...ix.elements.values()].map((item) => item.element), el.id, before, el.html) : [];
-  if ('highlights' in p) applyContent(el, { highlights });
+  const cleared = 'views' in p
+    ? reconcileScreenViews([...ix.elements.values()].map((item) => item.element), el.id, before, el.views ?? []) : [];
+  applyContent(el, Object.fromEntries(INSTANCE_CONTENT.filter((key) => key in p).map((key) => [key, p[key]])));
   if ('slice' in p || 'lane' in p) {
     if (!('slice' in p && 'lane' in p)) throw bad('slice and lane come together');
     const target = referenced(ix.slices, p.slice, 'slice');
@@ -1166,7 +1160,7 @@ function sliceSummary(ix, id) {
         ...(e.copyOf ? { copyOf: e.copyOf } : {}),
         ...(FIELD_HOLDERS.includes(e.type) ? { fields: (definition.fields ?? []).map((f) => f.name) } : {}),
         ...(e.type === 'READ_MODEL' ? { isList: definition.isList === true } : {}),
-        ...(e.type === 'SCREEN' ? { hasHtml: !!definition.html, hasUrl: !!definition.url } : {}),
+        ...(e.type === 'SCREEN' ? viewSummary(definition) : {}),
         ...(e.type === 'SCENARIOS' ? { scenarios: e.scenarios.map((s) => ({
           id: s.id,
           name: s.name,

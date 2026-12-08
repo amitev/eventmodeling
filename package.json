@@ -24,6 +24,7 @@
     "cli/board/model-store.js",
     "cli/board/html-compact.js",
     "cli/board/html-highlights.js",
+    "cli/board/screen-views.js",
     "cli/board/lane-colors.js",
     "cli/board/public",
     ".claude/skills"

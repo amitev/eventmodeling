@@ -65,8 +65,7 @@ function Card({ screen, width, state, live, onClick }) {
   );
 }
 
-// The movie strip of a Chapter (R11): its Screens one after the other, the current one big in the
-// middle. `screens` is a list of { id, name, html, url } in reading order.
+// Screen views in reading order; each card has { id, name, html, url }.
 export function MovieStrip({ screens, onClose }) {
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState(START_ZOOM);
@@ -121,7 +120,7 @@ export function MovieStrip({ screens, onClose }) {
         <div className="movie-head">
           <div className="movie-title">Screens</div>
           <div className="movie-count">
-            Screen {index + 1} of {screens.length}
+            View {index + 1} of {screens.length}
           </div>
           <div className="movie-buttons">
             <button title="Smaller" aria-label="Smaller" disabled={zoom === 0} onClick={() => setZoom((z) => Math.max(0, z - 1))}>

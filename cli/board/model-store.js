@@ -5,7 +5,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { dump, load } from 'js-yaml';
 import { compactHtml } from './html-compact.js';
 import { removeInheritedFields, syncInheritedFields } from './field-inheritance.js';
-import { clearScreenHighlights, extractHighlights } from './html-highlights.js';
+import { extractHighlights } from './html-highlights.js';
+import { reconcileScreenViews, validateViews, validateViewState, viewSummary } from './screen-views.js';
 import { HttpError } from './http-error.js';
 import { byPosition, canonical, ordered, orderedTask, readModelEventSources, validateModel, validateTasks } from './model-rules.js';
 
@@ -91,9 +92,20 @@ const validFile = (v) =>
 // The Chapter with the HTML of its Screens compacted (S3.10). Slices and elements are not checked further.
 function compactScreens(chapter) {
   const element = (el) => {
-    if (!isObject(el) || el.type !== 'SCREEN' || typeof el.html !== 'string') return el;
-    const { html, highlights } = extractHighlights(compactHtml(el.html));
-    return { ...el, html, ...(el.highlights === undefined && highlights.length ? { highlights } : {}) };
+    if (!isObject(el) || el.type !== 'SCREEN') return el;
+    for (const key of ['html', 'url', 'highlights']) {
+      if (el[key] !== undefined) throw new HttpError(400, `Screen "${el.id}".${key}: removed; use Views`);
+    }
+    if (el.copyOf && el.views !== undefined) throw new HttpError(400, `Screen "${el.id}": a copy has no View definitions`);
+    if (el.views === undefined) return el;
+    validateViews(el.views, (path, message) => { throw new HttpError(400, `Screen "${el.id}".${path}: ${message}`); });
+    if (!el.views.length) {
+      const { views, ...rest } = el;
+      return rest;
+    }
+    return { ...el, views: el.views.map((view) => (
+      typeof view?.html === 'string' ? { ...view, html: extractHighlights(compactHtml(view.html)).html } : view
+    )) };
   };
   return {
     ...chapter,
@@ -492,6 +504,10 @@ export class ModelStore {
       };
       const others = documents.filter(({ doc }) => doc.id !== id);
       const nextChapters = [...others.flatMap(({ doc }) => doc.chapters), ...next.chapters];
+      for (const { element } of ModelStore.#screens({ chapters: next.chapters })) {
+        if (!element.copyOf) validateViewState(element, element,
+          (path, message) => { throw new HttpError(400, `${path}: ${message}`); }, `Screen "${element.id}"`);
+      }
       const previousElementIds = new Set(documents.flatMap(({ doc }) => doc.chapters.flatMap((chapter) =>
         chapter.slices.flatMap((slice) => slice.elements.map((element) => element.id))
       )));
@@ -554,8 +570,7 @@ export class ModelStore {
               ...s,
               elements: s.elements.map((el) => {
                 if (!isObject(el) || el.type !== 'SCREEN') return el;
-                const { html, ...rest } = el;
-                return rest;
+                return el.views ? { ...el, views: el.views.map(({ html, ...view }) => view) } : el;
               }),
             }
           : s,
@@ -630,8 +645,8 @@ export class ModelStore {
         })
         .map((s) => ({
           ...ModelStore.#summary(s, s.source),
-          hasHtml: typeof s.source.html === 'string',
-          hasUrl: typeof s.source.url === 'string',
+          ...viewSummary(s.source),
+          ...(s.element.selectedView ? { selectedView: s.element.selectedView } : {}),
         }));
     });
   }
@@ -646,21 +661,17 @@ export class ModelStore {
       const source = screen.element.copyOf
         ? screens.find((s) => s.element.id === screen.element.copyOf)?.element
         : screen.element;
-      const { html, url } = source ?? {};
-      const content = typeof html === 'string' ? extractHighlights(html) : null;
-      const highlights = screen.element.highlights ?? (!screen.element.copyOf ? content?.highlights : []) ?? [];
       return {
         ...ModelStore.#summary(screen, source),
-        ...(content ? { html: content.html } : {}),
-        ...(typeof url === 'string' ? { url } : {}),
-        ...(highlights.length ? { highlights } : {}),
+        views: source.views ?? [],
+        ...(screen.element.selectedView ? { selectedView: screen.element.selectedView } : {}),
+        ...(screen.element.viewHighlights ? { viewHighlights: screen.element.viewHighlights } : {}),
       };
     });
   }
 
-  // Replaces the HTML of a Screen (S3.15): compacted (S3.10), and the `url` is dropped (a Screen has
-  // `html` or `url`, R3.7). A linked copy is refused: its original holds the HTML.
-  async putScreenHtml(contextId, screenId, html) {
+  // Replaces one View's HTML; other Views stay unchanged. Copies share read-only definitions.
+  async putScreenHtml(contextId, screenId, viewId, html) {
     if (typeof html !== 'string' || !html.trim()) throw new HttpError(400, 'Body must be { html: text }, not empty');
     const compact = extractHighlights(compactHtml(html)).html;
     return this.edit((model) => {
@@ -672,12 +683,14 @@ export class ModelStore {
       if (element.copyOf) {
         throw new HttpError(409, `Screen "${screenId}" is a linked copy: change its original "${element.copyOf}"`);
       }
-      const before = element.html;
-      const legacy = extractHighlights(element.html);
-      if (element.highlights === undefined && legacy.highlights.length) element.highlights = legacy.highlights;
-      element.html = compact;
-      delete element.url;
-      const cleared = clearScreenHighlights(screens.map((s) => s.element), screenId, before, compact);
+      const before = element.views ?? [];
+      if (!before.some((view) => view.id === viewId)) throw new HttpError(404, `Unknown view "${viewId}"`);
+      element.views = before.map((view) => {
+        if (view.id !== viewId) return view;
+        const { url, ...rest } = view;
+        return { ...rest, html: compact };
+      });
+      const cleared = reconcileScreenViews(screens.map((s) => s.element), screenId, before, element.views);
       canonical(model);
       return { html: compact, ...(cleared.length ? { clearedHighlights: cleared } : {}) };
     });
