@@ -46,6 +46,29 @@ async function setup(t) {
   return { root, request, first, second, chapters, original, copy };
 }
 
+test('new Screens start with an empty Default View; copies and edits keep their existing semantics', async (t) => {
+  const { request, first, chapters, original } = await setup(t);
+  const position = { slice: chapters[0].slices[0].id, lane: chapters[0].lanes.find((lane) => lane.type === 'ACTOR').id };
+  const ids = new Set();
+  for (const content of [{}, { views: [] }, { views: null }]) {
+    const screen = await request('POST', '/elements', { ...position, type: 'SCREEN', ...content }, 201);
+    assert.equal(screen.views.length, 1);
+    const view = screen.views[0];
+    assert.deepEqual(view, { id: view.id, name: 'Default' });
+    assert.match(view.id, /^[a-zA-Z0-9]{6}$/);
+    assert.ok(!ids.has(view.id));
+    ids.add(view.id);
+    const stored = await request('GET', `/contexts/${first.id}/screens/${screen.id}`);
+    assert.deepEqual(stored.views, screen.views);
+    const copy = await request('POST', '/elements', { ...position, copyOf: screen.id }, 201);
+    assert.equal('views' in copy, false);
+    assert.deepEqual((await request('GET', `/contexts/${first.id}/screens/${copy.id}`)).views, screen.views);
+    const edited = await request('PATCH', `/elements/${screen.id}`, { views: [] });
+    assert.equal('views' in edited, false);
+  }
+  assert.deepEqual((await request('GET', `/elements/${original.id}`)).views, original.views);
+});
+
 test('named views, independent copy state, board round trips, pushes and restart', async (t) => {
   const { root, request, first, second, original, copy } = await setup(t);
   const viewHighlights = { popup: [{ id: 'close', color: 'blue' }] };
@@ -78,6 +101,33 @@ test('named views, independent copy state, board round trips, pushes and restart
   assert.ok(context.slices[0].elements[0].views.every((view) => !('html' in view)));
 });
 
+test('View Info stays separate, shared with copies and persistent through board round trips', async (t) => {
+  const { root, request, first, second, original, copy } = await setup(t);
+  const views = original.views.map((view) => ({ ...view, info: `# ${view.name}\n\nView notes` }));
+  await request('PATCH', `/elements/${original.id}`, { info: 'Screen notes', views });
+  const shown = await request('GET', `/contexts/${second.id}/screens/${copy.id}`);
+  assert.deepEqual(shown.views, views);
+  assert.equal((await request('GET', `/elements/${original.id}`)).info, 'Screen notes');
+  await request('PATCH', `/elements/${copy.id}`, { views }, 409);
+  const exported = await request('GET', '');
+  const board = parseBoard(JSON.stringify(exported));
+  assert.deepEqual(serialize(board.nodes, board.edges, board.contexts), exported);
+  await request('PUT', `/contexts/${first.id}`, {
+    ...first, chapters: exported.chapters.filter((chapter) => chapter.context === first.id),
+  });
+  assert.deepEqual(await new ModelStore(root).getScreen(second.id, copy.id), shown);
+  await request('PUT', `/contexts/${first.id}/screens/${original.id}/views/default/html`, { html: '<main><input id="entry">Updated</main>' });
+  assert.deepEqual((await request('GET', `/elements/${original.id}`)).views.map((view) => view.info), views.map((view) => view.info));
+  const latest = await request('GET', `/elements/${original.id}`);
+  await request('PATCH', `/elements/${original.id}`, {
+    views: latest.views.map(({ info, ...view }) => view.id === 'default' ? view : { ...view, info }),
+  });
+  const cleared = await request('GET', `/contexts/${second.id}/screens/${copy.id}`);
+  assert.equal('info' in cleared.views[0], false);
+  assert.equal(cleared.views[1].info, views[1].info);
+  assert.equal((await request('GET', `/elements/${original.id}`)).info, 'Screen notes');
+});
+
 test('view validation and copy restrictions reject invalid writes atomically', async (t) => {
   const { request, original, copy } = await setup(t);
   const resource = `/elements/${original.id}`;
@@ -88,6 +138,7 @@ test('view validation and copy restrictions reject invalid writes atomically', a
     { views: [{ id: 'one', name: 'Same' }, { id: 'two', name: ' same ' }] },
     { views: [{ id: 'one', name: 'One', html: '<p>Hello</p>', url: 'https://example.com' }] },
     { views: [{ id: 'one', name: 'One', url: 'javascript:alert(1)' }] },
+    ...[42, null, '', '   '].map((info) => ({ views: [{ id: 'one', name: 'One', info }] })),
     { selectedView: 'missing' },
     { viewHighlights: { missing: [{ id: 'close', color: 'blue' }] } },
     { viewHighlights: { popup: [{ id: 'missing', color: 'blue' }] } },

@@ -1421,7 +1421,7 @@ function Board() {
   // neither, nothing is added. The arrows of R4.8 are added in the same step. With `copyOf`
   // (the id of an original) the element is a linked copy of it (R3.22).
   const addSticky = (kind, drop, copyOf) => {
-    const [id] = newIds();
+    const [id, viewId] = newIds(kind === 'screen' && !copyOf ? 2 : 1);
     const ns = getNodes();
     const find = (i) => ns.find((n) => n.id === i);
     if (copyOf && !find(copyOf)) return;
@@ -1453,7 +1453,7 @@ function Board() {
             type: 'sticky',
             parentId: slice.parentId,
             position: pos,
-            data: { kind, name: '', ...(kind === 'processor' && !copyOf ? { icon: DEFAULT_PROCESSOR_ICON } : {}), ...(copyOf ? { copyOf } : {}), ...(kind === 'scenarios' ? { scenarios: [] } : {}) },
+            data: { kind, name: '', ...(kind === 'screen' && !copyOf ? { views: [{ id: viewId, name: 'Default' }] } : {}), ...(kind === 'processor' && !copyOf ? { icon: DEFAULT_PROCESSOR_ICON } : {}), ...(copyOf ? { copyOf } : {}), ...(kind === 'scenarios' ? { scenarios: [] } : {}) },
           },
         ],
         only

@@ -19,12 +19,13 @@ export function validateViews(views, fail, path = 'views') {
     const at = `${path}[${i}]`;
     if (!object(view)) return fail(at, 'must be an object');
     for (const key of Object.keys(view)) {
-      if (!['id', 'name', 'html', 'url'].includes(key)) fail(`${at}.${key}`, 'is not allowed');
+      if (!['id', 'name', 'info', 'html', 'url'].includes(key)) fail(`${at}.${key}`, 'is not allowed');
     }
     if (!text(view.id) || ids.has(view.id)) fail(`${at}.id`, 'must be a unique non-empty text');
     ids.add(view.id);
     if (!text(view.name) || names.has(view.name.trim().toLowerCase())) fail(`${at}.name`, 'must be a unique non-empty name');
     names.add(view.name.trim().toLowerCase());
+    if (view.info !== undefined && !text(view.info)) fail(`${at}.info`, 'must be a non-empty text');
     if (view.html !== undefined && !text(view.html)) fail(`${at}.html`, 'must be a non-empty text');
     if (view.url !== undefined && !isWebUrl(view.url)) fail(`${at}.url`, 'must be an http:// or https:// address');
     if (view.html !== undefined && view.url !== undefined) fail(at, 'a view has HTML or a URL, not both');

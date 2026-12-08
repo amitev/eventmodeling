@@ -1102,22 +1102,31 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   padding: 8px 16px;
   border-bottom: 1px solid #ddd;
 }
-.screen-views-bar select,
-.screen-views-bar input {
-  max-width: 220px;
+.screen-view-combo { position: relative; display: flex; flex-shrink: 0; width: 220px; height: 28px; }
+.screen-view-combo input {
+  box-sizing: border-box; width: 100%; min-width: 0; height: 28px; padding: 0 32px 0 6px;
+  border: 1px solid #aab; border-radius: 4px; font: inherit;
 }
-.screen-view-select {
-  position: absolute;
-  z-index: 1;
-  right: 2px;
-  top: 28px;
-  width: auto;
-  max-width: calc(100% - 4px);
-  min-width: 0;
-  border: 0;
-  border-bottom: 1px solid #ddd;
-  background: white;
-  font: inherit;
-  font-size: 10px;
+.screen-view-combo input:focus { border-color: #aab; outline: none; box-shadow: none; }
+.screen-views-bar button {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 28px; height: 28px; padding: 0;
+  border: 1px solid #aab; border-radius: 4px; background: #fff; color: #556; cursor: pointer;
 }
-.sticky.compact .screen-view-select { display: none; }
+.screen-views-bar button:hover:not(:disabled) { background: #ececf2; }
+.screen-views-bar button:disabled { opacity: 0.5; cursor: default; }
+.screen-view-combo .screen-view-toggle {
+  position: absolute; right: 0; top: 0; border: 0; border-left: 1px solid #aab; border-radius: 0 4px 4px 0;
+}
+.screen-view-options {
+  position: absolute; z-index: 10; top: 100%; left: 0; right: 0; margin-top: 4px;
+  max-height: 240px; overflow-y: auto; border: 1px solid #aab; border-radius: 4px; background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.screen-view-options [role="option"] { padding: 6px 8px; cursor: pointer; overflow-wrap: anywhere; }
+.screen-view-options [role="option"].active { background: #e8f0fe; }
+.screen-view-options [aria-selected="true"] { font-weight: 600; }
+.screen-view-create-actions {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+}
+.screen-view-create-actions > span { color: #aab; }

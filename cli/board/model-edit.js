@@ -851,6 +851,7 @@ function createElement(model, { body: b }) {
       ...(p.type === 'SCENARIOS' ? { scenarios: [] } : {}),
     };
     applyContent(el, p);
+    if (el.type === 'SCREEN' && !el.views?.length) el.views = [{ id: newId(ix), name: 'Default' }];
   }
   const lane = laneOf(chapter, p.lane, el.type);
   el.x = place(slice, lane, el.type, p.x);

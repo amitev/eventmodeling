@@ -176,7 +176,7 @@ export function canonical(model) {
             .sort((a, b) => a.x - b.x || laneIndex.get(a.lane) - laneIndex.get(b.lane) || compareIds(a.id, b.id))
             .map((e) => {
               const content = { ...e };
-              if (e.views?.length) content.views = e.views.map((view) => ordered(view, ['id', 'name', 'html', 'url']));
+              if (e.views?.length) content.views = e.views.map((view) => ordered(view, ['id', 'name', 'info', 'html', 'url']));
               else delete content.views;
               return ordered(content.scenarios ? { ...content, scenarios: content.scenarios.map(orderedScenario) } : content, e.copyOf ? KEYS.copy : KEYS.element);
             });

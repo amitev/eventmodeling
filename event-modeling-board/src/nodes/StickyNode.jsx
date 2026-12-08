@@ -8,7 +8,8 @@ import { NotesCard } from './Notes.jsx';
 import { BoardActions, CopySelection } from '../state/BoardActions.js';
 import { AgentTaskButton, chapterStretchWidths, CopyButton, CopyContextButton, FieldList, FieldsButton, InfoButton, ScreenPreview } from './parts.jsx';
 import { ProcessorIcon } from '../ProcessorIcon.jsx';
-import { screenViewHighlights, selectedScreenView } from '../../../cli/board/screen-views.js';
+import { defaultScreenView } from '../model/mockup.js';
+import { screenViewHighlights } from '../../../cli/board/screen-views.js';
 
 const ZOOM_DELAY_MS = 300;
 
@@ -40,7 +41,7 @@ export function StickyNode({ id, data, selected }) {
   const compact = useStore((s) => {
     const shownData = data.copyOf ? s.nodeLookup.get(data.copyOf)?.data : data;
     const compactKind = data.kind === 'command' || data.kind === 'event' || data.kind === 'read_model';
-    const view = shownData && selectedScreenView(shownData, data);
+    const view = shownData && defaultScreenView(shownData);
     const emptyScreen = data.kind === 'screen' && !view?.html && !view?.url;
     const compactThreshold = window.innerWidth > 2200 ? 0.7 : 0.6;
     return (compactKind || emptyScreen) && s.transform[2] < compactThreshold;
@@ -77,12 +78,7 @@ export function StickyNode({ id, data, selected }) {
   const isCopy = !!data.copyOf;
   const original = useStore((s) => (data.copyOf ? s.nodeLookup.get(data.copyOf) : undefined));
   const shown = isCopy ? { ...(original?.data ?? {}), kind: data.kind, copyOf: data.copyOf } : data;
-  const [localViewId, setLocalViewId] = useState(null);
-  const screenView = selectedScreenView(shown, overview && localViewId ? { selectedView: localViewId } : data);
-  const selectView = (id) => {
-    if (overview) setLocalViewId(id);
-    else update({ selectedView: id });
-  };
+  const screenView = defaultScreenView(shown);
   const fieldSourceKind = isScreen ? 'command' : data.kind === 'command' ? 'event' : null;
   const fieldSourceLabel = fieldSourceKind ? KINDS[fieldSourceKind].label : '';
   const hasConnectedFields = useStore((s) => !!fieldSourceKind && !isCopy && selected && s.edges.some((edge) => {
@@ -352,16 +348,6 @@ export function StickyNode({ id, data, selected }) {
           </span>
         )}
       </div>
-      {isScreen && shown.views?.length > 0 && (
-        <select
-          className="screen-view-select nodrag nopan nowheel"
-          aria-label="Screen view"
-          value={screenView?.id ?? ''}
-          onChange={(e) => selectView(e.target.value)}
-        >
-          {shown.views.map((view) => <option key={view.id} value={view.id}>{view.name}</option>)}
-        </select>
-      )}
       {data.kind === 'processor' ? (
         <div className="cogwheel">
           <ProcessorIcon name={shown.icon ?? DEFAULT_PROCESSOR_ICON} />

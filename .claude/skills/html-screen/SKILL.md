@@ -18,7 +18,7 @@ Create Screen if missing, otherwise update in place. **One standalone document p
 ## Step 1 — Parse arguments
 
 Get user-provided Screen name and Chapter, if named.
-Confirm target View when several exist; for a new Screen, agree View names/states. First View is default. UI-only states share Screen fields, info and arrows; no interaction links.
+Confirm target View when several exist; for a new Screen, agree View names/states. First View is default. UI-only states share Screen fields, Screen-level info and arrows; no interaction links.
 1. `GET /search?q=<name>&type=SCREEN` → `[{ id, type, name, chapterId, sliceId, lane }]`; case-insensitive substring search, then retain exact-name matches.
    - One: update it.
    - Several: ask which, naming Chapters; never guess.
@@ -28,7 +28,7 @@ Confirm target View when several exist; for a new Screen, agree View names/state
 
 ## Step 2 — If updating an existing screen, load its current HTML first
 
-`GET /elements/:id`: ordered `views: [{ id, name, html? OR url? }]`, plus shared `fields`.
+`GET /elements/:id`: ordered `views: [{ id, name, info?, html? OR url? }]`, plus shared `fields`. Preserve View info on content edits.
 - Preserve HTML look/structure except requested changes.
 - URL-only View: writing HTML **removes its URL; ask first**.
 - Keep fields for Step 5.

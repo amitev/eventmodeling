@@ -2,6 +2,8 @@
 
 export { isWebUrl } from '../../../cli/board/screen-views.js';
 
+export const defaultScreenView = (source) => source.views?.find((view) => view.name === 'Default');
+
 // Ordinary editor HTML previews get no permissions; URL pages keep scripts and origin (R3.9).
 export const HTML_SANDBOX = '';
 // Board content measurement and editor picking only; scripts and forms stay blocked.

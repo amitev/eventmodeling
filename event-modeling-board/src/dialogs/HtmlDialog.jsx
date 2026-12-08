@@ -1,10 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useBackdropClose, useModalFocus } from './popup.js';
+import { useBackdropClose, useModalFocus, useOutsideClose } from './popup.js';
 import { URL_SANDBOX, isWebUrl } from '../model/mockup.js';
 import { beautifyHtml } from '../model/beautify.js';
 import { inspectHtml, retainHighlights, toggleHighlight } from '../../../cli/board/html-highlights.js';
-import { MarkdownEditor } from './InfoDialog.jsx';
+import { InfoDialog, MarkdownEditor } from './InfoDialog.jsx';
 import { HighlightPreview } from './HtmlHighlight.jsx';
 import { ColorPicker } from '../nodes/parts.jsx';
 import { FieldsEditor, useFieldsDraft } from './FieldsDialog.jsx';
@@ -24,6 +24,20 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
     ...view, html: initialTab === 'content' && view.id === (initialSelectedView ?? initialViews[0]?.id) ? beautifyHtml(view.html ?? '') : view.html ?? '', url: view.url ?? '',
   })));
   const [viewId, setViewId] = useState(initialSelectedView ?? initialViews[0]?.id);
+  const [viewListOpen, setViewListOpen] = useState(false);
+  const [activeViewId, setActiveViewId] = useState(viewId);
+  const viewCombo = useRef(null);
+  const viewInput = useRef(null);
+  const viewInfoButton = useRef(null);
+  const [viewInfoOpen, setViewInfoOpen] = useState(false);
+  const closeViewInfo = () => {
+    setViewInfoOpen(false);
+    viewInfoButton.current?.focus({ preventScroll: true });
+  };
+  useOutsideClose(viewCombo, () => setViewListOpen(false));
+  useEffect(() => {
+    if (viewListOpen) viewCombo.current?.querySelector('[role="option"].active')?.scrollIntoView({ block: 'nearest' });
+  }, [viewListOpen, activeViewId]);
   const [viewHighlights, setViewHighlights] = useState(initialViewHighlights);
   const view = views.find((item) => item.id === viewId);
   const text = view?.html ?? '';
@@ -63,6 +77,8 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
   const canSave = !readOnly || !highlightsReadOnly;
   const selectView = (id) => {
     setViewId(id);
+    setViewListOpen(false);
+    setActiveViewId(id);
     setUrlInvalid(false);
     setHighlightError('');
     setStructureNotice(false);
@@ -70,6 +86,31 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
       formatted.current.add(id);
       setViews((items) => items.map((item) => item.id === id ? { ...item, html: beautifyHtml(item.html) } : item));
     }
+  };
+  const chooseView = (id) => {
+    selectView(id);
+    viewInput.current?.focus({ preventScroll: true });
+  };
+  const onViewKey = (e) => {
+    if (!views.length || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.nativeEvent.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const index = Math.max(0, views.findIndex((item) => item.id === activeViewId));
+      const next = viewListOpen ? Math.max(0, Math.min(views.length - 1, index + (e.key === 'ArrowDown' ? 1 : -1)))
+        : Math.max(0, views.findIndex((item) => item.id === viewId));
+      setActiveViewId(views[next].id);
+      setViewListOpen(true);
+    } else if (viewListOpen && (e.key === 'Home' || e.key === 'End')) {
+      e.preventDefault();
+      setActiveViewId(views[e.key === 'Home' ? 0 : views.length - 1].id);
+    } else if (viewListOpen && e.key === 'Enter') {
+      e.preventDefault();
+      chooseView(activeViewId);
+    } else if (viewListOpen && e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      setViewListOpen(false);
+    } else if (e.key === 'Tab') setViewListOpen(false);
   };
   const addView = (duplicate = false) => {
     let id;
@@ -170,8 +211,8 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
       setReading(false);
       return;
     }
-    const saved = views.map(({ id, name, html, url }) => ({
-      id, name: name.trim(), ...(url.trim() ? { url: url.trim() } : html.trim() ? { html } : {}),
+    const saved = views.map(({ id, name, html, url, info: viewInfo }) => ({
+      id, name: name.trim(), ...(viewInfo?.trim() ? { info: viewInfo } : {}), ...(url.trim() ? { url: url.trim() } : html.trim() ? { html } : {}),
     }));
     let error = '';
     try {
@@ -204,6 +245,7 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
   };
 
   const onKey = (e) => {
+    if (viewInfoOpen) return;
     if (e.key === 'Escape') onCancel();
     else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === 'Enter') {
       e.preventDefault();
@@ -222,7 +264,8 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
   }, []);
 
   return createPortal(
-    <div className="info-backdrop" {...backdrop}>
+    <>
+    <div className="info-backdrop" inert={viewInfoOpen ? true : undefined} {...backdrop}>
       <div
         ref={modal}
         tabIndex={-1}
@@ -288,21 +331,111 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
           </button>
         </div>
         <div className="screen-views-bar">
-          <label>
-            View{' '}
-            <select aria-label="Screen view" value={viewId ?? ''} disabled={!views.length} onChange={(e) => selectView(e.target.value)}>
-              {!views.length && <option value="">No views</option>}
-              {views.map((item) => <option key={item.id} value={item.id}>{item.name || '(Unnamed view)'}</option>)}
-            </select>
-          </label>
+          <label htmlFor={`${tabId}-view-name`}>View</label>
+          <div
+            ref={viewCombo}
+            className="screen-view-combo"
+            onKeyDown={onViewKey}
+            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setViewListOpen(false); }}
+          >
+            <input
+              ref={viewInput}
+              id={`${tabId}-view-name`}
+              role="combobox"
+              aria-label="Screen view"
+              title={readOnly ? 'Shared view name (read-only)' : 'Rename current view'}
+              aria-expanded={viewListOpen}
+              aria-controls={`${tabId}-views`}
+              aria-autocomplete="none"
+              aria-activedescendant={viewListOpen ? `${tabId}-view-option-${views.findIndex((item) => item.id === activeViewId)}` : undefined}
+              disabled={!view}
+              readOnly={readOnly}
+              placeholder={views.length ? 'View name' : 'No views'}
+              value={view?.name ?? ''}
+              onChange={(e) => { updateView({ name: e.target.value }); setViewError(''); }}
+            />
+            <button
+              type="button"
+              className="screen-view-toggle"
+              title="Choose view"
+              aria-label="Choose view"
+              aria-expanded={viewListOpen}
+              aria-controls={`${tabId}-views`}
+              disabled={!views.length}
+              onClick={() => { setActiveViewId(viewId); setViewListOpen((open) => !open); viewInput.current?.focus({ preventScroll: true }); }}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="M4 6l4 4 4-4" />
+              </svg>
+            </button>
+            {viewListOpen && (
+              <div id={`${tabId}-views`} className="screen-view-options" role="listbox" aria-label="Screen views">
+                {views.map((item, index) => (
+                  <div
+                    key={item.id}
+                    id={`${tabId}-view-option-${index}`}
+                    role="option"
+                    aria-selected={item.id === viewId}
+                    className={item.id === activeViewId ? 'active' : ''}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onPointerMove={() => setActiveViewId(item.id)}
+                    onClick={() => chooseView(item.id)}
+                  >
+                    {item.name || '(Unnamed view)'}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
           {!readOnly && <>
-            <button type="button" onClick={() => addView()}>Add view</button>
-            <button type="button" disabled={!view} onClick={() => addView(true)}>Duplicate</button>
-            <input aria-label="View name" disabled={!view} value={view?.name ?? ''} onChange={(e) => { updateView({ name: e.target.value }); setViewError(''); }} />
-            <button type="button" aria-label="Move view earlier" disabled={!view || views[0]?.id === viewId} onClick={() => moveView(-1)}>Earlier</button>
-            <button type="button" aria-label="Move view later" disabled={!view || views.at(-1)?.id === viewId} onClick={() => moveView(1)}>Later</button>
-            <button type="button" disabled={!view} onClick={deleteView}>Delete view</button>
+            <button type="button" title="Move view earlier" aria-label="Move view earlier" disabled={!view || views[0]?.id === viewId} onClick={() => moveView(-1)}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="M13 8H3M7 4l-4 4 4 4" />
+              </svg>
+            </button>
+            <button type="button" title="Move view later" aria-label="Move view later" disabled={!view || views.at(-1)?.id === viewId} onClick={() => moveView(1)}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" />
+              </svg>
+            </button>
           </>}
+          <button
+            ref={viewInfoButton}
+            type="button"
+            className={`info-btn${view?.info?.trim() ? ' has-info' : ''}`}
+            title={readOnly ? 'View info (read-only)' : 'Edit view info'}
+            aria-label="View info"
+            disabled={!view}
+            onClick={() => setViewInfoOpen(true)}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <circle cx="8" cy="8" r="6" />
+              <path d="M8 7v5M8 4v1" />
+            </svg>
+          </button>
+          {!readOnly && (
+            <button type="button" title="Delete view" aria-label="Delete view" disabled={!view} onClick={deleteView}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="M2 4h12M6 4V2h4v2M4 4l1 10h6l1-10M6.5 6v6M9.5 6v6" />
+              </svg>
+            </button>
+          )}
+          {!readOnly && (
+            <div className="screen-view-create-actions">
+              <span aria-hidden="true">|</span>
+              <button type="button" title="Add view" aria-label="Add view" onClick={() => addView()}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <path d="M8 2v12M2 8h12" />
+                </svg>
+              </button>
+              <button type="button" title="Duplicate view" aria-label="Duplicate" disabled={!view} onClick={() => addView(true)}>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <rect x="5.5" y="5.5" width="8" height="8" rx="1" />
+                  <path d="M3.5 10.5h-1v-8h8v1" />
+                </svg>
+              </button>
+            </div>
+          )}
           {viewError && <span role="alert" className="html-highlight-error">{viewError}</span>}
         </div>
         <div className={`info-panes${reading ? ' reading' : ''}`}>
@@ -367,7 +500,7 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
                   key={viewId}
                   html={text}
                   usingUrl={usingUrl}
-                  active={!!view && !reading && tab === 'sketch'}
+                  active={!!view && !viewInfoOpen && !reading && tab === 'sketch'}
                   onChange={changeText}
                   onStart={() => {
                     if (!view) return false;
@@ -387,7 +520,7 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
               className="screen-editor-panel"
               hidden={tab !== 'info'}
             >
-              <MarkdownEditor text={info} onChange={setInfo} active={!readOnly && !reading && tab === 'info'} autoFocus={false} />
+              <MarkdownEditor text={info} onChange={setInfo} active={!viewInfoOpen && !readOnly && !reading && tab === 'info'} autoFocus={false} />
             </div>
             {!readOnly && (
               <div
@@ -497,7 +630,18 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
           </button>
         </div>
       </div>
-    </div>,
+    </div>
+    {viewInfoOpen && view && (
+      <InfoDialog
+        title={`View info — ${view.name || 'Unnamed view'}`}
+        initial={view.info ?? ''}
+        initialReading={reading}
+        readOnly={readOnly}
+        onSave={(info) => { updateView({ info }); closeViewInfo(); }}
+        onCancel={closeViewInfo}
+      />
+    )}
+    </>,
     document.body
   );
 }

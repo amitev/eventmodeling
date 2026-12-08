@@ -3,6 +3,24 @@ import assert from 'node:assert/strict';
 import { compactHtml } from '../../../cli/board/html-compact.js';
 import { extractHighlights, highlightHtml, highlightProblem, htmlStructure, inspectHtml, retainHighlights, toggleHighlight } from '../../../cli/board/html-highlights.js';
 import { reconcileScreenViews, screenViewHighlights } from '../../../cli/board/screen-views.js';
+import { defaultScreenView } from './mockup.js';
+
+test('board Screen preview uses named Default regardless of order or editor selection', () => {
+  const popup = { id: 'popup', name: 'Popup open', html: '<dialog open>Popup</dialog>' };
+  for (const content of [{ html: '<main>Default</main>' }, { url: 'https://example.com' }]) {
+    const view = { id: 'base', name: 'Default', ...content };
+    assert.equal(defaultScreenView({ views: [popup, view], selectedView: 'popup' }), view);
+    assert.equal(defaultScreenView({ views: [view, popup], selectedView: 'popup' }), view);
+  }
+});
+
+test('board Screen preview never falls back to another View when Default is missing or empty', () => {
+  const popup = { id: 'popup', name: 'Popup open', html: '<dialog open>Popup</dialog>' };
+  const empty = { id: 'base', name: 'Default' };
+  assert.equal(defaultScreenView({ views: [popup, empty], selectedView: 'popup' }), empty);
+  assert.equal(defaultScreenView({ views: [popup], selectedView: 'popup' }), undefined);
+  assert.equal(defaultScreenView({}), undefined);
+});
 
 test('independent highlights survive compaction without changing shared HTML', () => {
   const source = '<!doctype html><html><head></head><body><label>Title<input class="field" placeholder="Course"></label><button>Next</button></body></html>';
