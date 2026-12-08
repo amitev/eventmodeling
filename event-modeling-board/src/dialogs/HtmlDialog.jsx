@@ -91,6 +91,10 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
     selectView(id);
     viewInput.current?.focus({ preventScroll: true });
   };
+  const stepView = (offset) => {
+    const next = views[views.findIndex((item) => item.id === viewId) + offset];
+    if (next) selectView(next.id);
+  };
   const onViewKey = (e) => {
     if (!views.length || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.nativeEvent.isComposing) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -124,9 +128,9 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
     if (duplicate && highlights.length) setViewHighlights((items) => ({ ...items, [id]: [...highlights] }));
     selectView(id);
   };
-  const moveView = (offset) => setViews((items) => {
+  const moveView = (id, offset) => setViews((items) => {
     const next = [...items];
-    const index = next.findIndex((item) => item.id === viewId);
+    const index = next.findIndex((item) => item.id === id);
     const [item] = next.splice(index, 1);
     next.splice(index + offset, 0, item);
     return next;
@@ -331,7 +335,16 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
           </button>
         </div>
         <div className="screen-views-bar">
-          <label htmlFor={`${tabId}-view-name`}>View</label>
+          <button type="button" title="Previous view" aria-label="Previous view" disabled={!view || views[0]?.id === viewId} onClick={() => stepView(-1)}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d="M13 8H3M7 4l-4 4 4 4" />
+            </svg>
+          </button>
+          <button type="button" title="Next view" aria-label="Next view" disabled={!view || views.at(-1)?.id === viewId} onClick={() => stepView(1)}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </button>
           <div
             ref={viewCombo}
             className="screen-view-combo"
@@ -381,24 +394,24 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
                     onPointerMove={() => setActiveViewId(item.id)}
                     onClick={() => chooseView(item.id)}
                   >
-                    {item.name || '(Unnamed view)'}
+                    <span>{item.name || '(Unnamed view)'}</span>
+                    {!readOnly && <>
+                      <button type="button" tabIndex={-1} title="Move view earlier" aria-label="Move view earlier" disabled={index === 0} onClick={(e) => { e.stopPropagation(); moveView(item.id, -1); }}>
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                          <path d="M8 13V3M4 7l4-4 4 4" />
+                        </svg>
+                      </button>
+                      <button type="button" tabIndex={-1} title="Move view later" aria-label="Move view later" disabled={index === views.length - 1} onClick={(e) => { e.stopPropagation(); moveView(item.id, 1); }}>
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                          <path d="M8 3v10M4 9l4 4 4-4" />
+                        </svg>
+                      </button>
+                    </>}
                   </div>
                 ))}
               </div>
             )}
           </div>
-          {!readOnly && <>
-            <button type="button" title="Move view earlier" aria-label="Move view earlier" disabled={!view || views[0]?.id === viewId} onClick={() => moveView(-1)}>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <path d="M13 8H3M7 4l-4 4 4 4" />
-              </svg>
-            </button>
-            <button type="button" title="Move view later" aria-label="Move view later" disabled={!view || views.at(-1)?.id === viewId} onClick={() => moveView(1)}>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <path d="M3 8h10M9 4l4 4-4 4" />
-              </svg>
-            </button>
-          </>}
           <button
             ref={viewInfoButton}
             type="button"

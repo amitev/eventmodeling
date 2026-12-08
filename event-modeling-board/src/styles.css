@@ -283,6 +283,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .html-open { align-self: center; font-size: 12px; white-space: nowrap; }
 .info-editor:disabled, .html-code[readonly] { background: #f1f2f6; }
 .info-editor:disabled { color: #99a; }
+.info-editor.html-code { font-size: 14px; }
 .info-panes:has(.html-preview-box):not(.reading) .info-left { border-right: 1px solid #ddd; }
 /* HTML mockups fit measured content; URL mockups keep the full-page viewport. */
 .sticky-body.has-mockup { padding: 0; overflow: hidden; }
@@ -1120,11 +1121,13 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   position: absolute; right: 0; top: 0; border: 0; border-left: 1px solid #aab; border-radius: 0 4px 4px 0;
 }
 .screen-view-options {
-  position: absolute; z-index: 10; top: 100%; left: 0; right: 0; margin-top: 4px;
+  position: absolute; z-index: 10; top: 100%; left: 0; min-width: 100%; width: max-content; max-width: 90vw; margin-top: 4px;
   max-height: 240px; overflow-y: auto; border: 1px solid #aab; border-radius: 4px; background: #fff;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
-.screen-view-options [role="option"] { padding: 6px 8px; cursor: pointer; overflow-wrap: anywhere; }
+.screen-view-options [role="option"] { display: flex; align-items: center; gap: 2px; padding: 6px 8px; cursor: pointer; overflow-wrap: anywhere; }
+.screen-view-options [role="option"] > span { flex: 1; min-width: 0; margin-right: 8px; }
+.screen-view-options [role="option"] button { flex-shrink: 0; padding: 2px; }
 .screen-view-options [role="option"].active { background: #e8f0fe; }
 .screen-view-options [aria-selected="true"] { font-weight: 600; }
 .screen-view-create-actions {
