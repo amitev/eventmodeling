@@ -63,6 +63,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .toolbar .agent-stop { background: #c62828; border-color: #9c1d1d; color: #fff; }
 .spacer { flex: 1; min-width: 0; }
 .canvas { flex: 1; min-height: 0; }
+.board-opening-fit .react-flow__viewport { opacity: 0; visibility: hidden; pointer-events: none; }
 .react-flow__controls-button.screen-hover-zoom-toggle[aria-pressed="true"] { background: #dceaff; color: #1a73e8; }
 .react-flow__controls-button.screen-hover-zoom-toggle svg { fill: none; }
 .cell-menu {

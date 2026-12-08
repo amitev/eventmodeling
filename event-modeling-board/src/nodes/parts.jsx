@@ -1,12 +1,13 @@
 // Pieces shared by the node components.
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { highlightHtml } from '../../../cli/board/html-highlights.js';
-import { useReactFlow, useStore } from '@xyflow/react';
+import { useReactFlow } from '@xyflow/react';
 import { chapterMetadata, HOVER_ACTIVATE_DELAY_MS, LANE_COLORS, snap, stickyH, stickyW, stretchWidths } from '../model/model.js';
 import { HistoryContext } from '../state/history.js';
 import { ScreenFrame } from './ScreenFrame.jsx';
 import { BoardActions } from '../state/BoardActions.js';
 import { AgentTaskIcon } from '../AgentIcons.jsx';
+import { useBoardStore } from '../state/flowStore.js';
 
 export function useDelayedHover() {
   const [hovered, setHovered] = useState(false);
@@ -103,7 +104,7 @@ export function ColorPicker({ color, onChange, open, onOpenChange, disabled = fa
 }
 
 // The nodes inside one parent (a Chapter), straight from the store's parent index. Use it in
-// `useStore` selectors instead of scanning `nodeLookup`: selectors run on every store change, pan and zoom included.
+// board-store selectors instead of scanning `nodeLookup`.
 export const childrenOf = (s, parentId) => s.parentLookup.get(parentId)?.values() ?? [];
 
 const metadataByState = new WeakMap();
@@ -151,7 +152,7 @@ export function chapterStretchWidths(state, chapterId) {
 
 // Starts a horizontal pointer drag; onMove receives the total delta in flow units.
 export function useHorizontalDrag() {
-  const zoom = useStore((s) => s.transform[2]);
+  const zoom = useBoardStore((s) => s.transform[2]);
   const history = useContext(HistoryContext);
   return (e, onMove, onEnd) => {
     history.begin();
@@ -179,7 +180,7 @@ export function useHorizontalDrag() {
 // still works. `skip` lets the caller veto a press (e.g. while editing).
 export function useChapterDrag(nodeId, skip) {
   const { setNodes, getNodes } = useReactFlow();
-  const zoom = useStore((s) => s.transform[2]);
+  const zoom = useBoardStore((s) => s.transform[2]);
   const history = useContext(HistoryContext);
   const { activate, clearCell, overview } = useContext(BoardActions);
   return (e) => {

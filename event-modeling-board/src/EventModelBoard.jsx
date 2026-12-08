@@ -5,12 +5,12 @@ import {
   Controls,
   ControlButton,
   MiniMap,
+  NodeChangeset,
   ReactFlow,
   ReactFlowProvider,
   useEdgesState,
   useNodesState,
   useReactFlow,
-  useStore,
   useNodesInitialized,
 } from '@xyflow/react';
 import { pruneScenarios, ScenarioDialog, ScenariosView } from './scenarios/Scenarios.jsx';
@@ -100,12 +100,13 @@ import {
   createEdgeDisplay,
 } from './model/cells.js';
 import { nodeTypes } from './nodes/index.js';
+import { useBoardStore } from './state/flowStore.js';
 
 // Draws the border of the selected Cell above everything else. It is positioned from the
 // canvas transform, so it follows panning, zooming and moving the Chapter.
 function CellHighlight({ cell }) {
-  const host = useStore((s) => s.domNode?.querySelector('.react-flow__renderer'));
-  const box = useStore((s) => {
+  const host = useBoardStore((s) => s.domNode?.querySelector('.react-flow__renderer'));
+  const box = useBoardStore((s) => {
     if (!cell) return null;
     const lane = s.nodeLookup.get(cell.laneId);
     const slice = s.nodeLookup.get(cell.sliceId);
@@ -197,18 +198,30 @@ function Board() {
       const shown = getNodes().filter((n) => n.type === 'chapter' && !n.hidden);
       if (!shown.length) return;
       const b = getNodesBounds(shown);
-      fitBounds({ x: b.x, y: b.y - CHAPTER_TITLE_RISE, width: b.width, height: b.height + CHAPTER_TITLE_RISE }, { padding: 0.04, duration });
+      return fitBounds({ x: b.x, y: b.y - CHAPTER_TITLE_RISE, width: b.width, height: b.height + CHAPTER_TITLE_RISE }, { padding: 0.04, duration });
     },
     [getNodes, getNodesBounds, fitBounds]
   );
   // The board opens fitted, once its Chapters are measured (R1.2).
   const nodesInitialized = useNodesInitialized();
+  const viewportReady = useBoardStore((s) => s.width > 0 && s.height > 0);
   const openedFitted = useRef(false);
+  const [openingFit, setOpeningFit] = useState(true);
   useEffect(() => {
-    if (!nodesInitialized || openedFitted.current) return;
-    openedFitted.current = true;
-    fitBoard();
-  }, [nodesInitialized, fitBoard]);
+    if (!nodesInitialized || !viewportReady || openedFitted.current) return;
+    let active = true;
+    const frame = requestAnimationFrame(() => {
+      if (openedFitted.current) return;
+      openedFitted.current = true;
+      Promise.resolve(fitBoard(200)).then(() => {
+        if (active) setOpeningFit(false);
+      });
+    });
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+    };
+  }, [nodesInitialized, nodes, viewportReady, fitBoard]);
   const canvasRef = useRef(null);
   const quickConnection = useRef(null);
 
@@ -757,12 +770,12 @@ function Board() {
       const find = (id) => (byId ??= new Map(current.map((n) => [n.id, n]))).get(id);
       const isSliceId = (id) => find(id)?.type === 'slice';
       const isHiddenId = (id) => !!find(id)?.hidden;
-      const kept = changes.filter(
+      const kept = changes.toArray().filter(
         (c) => !(c.type === 'position' && isSliceId(c.id)) && !(c.type === 'select' && c.selected && isHiddenId(c.id))
       );
       const removedIds = kept.filter((change) => change.type === 'remove').map((change) => change.id);
       if (removedIds.length) setNodes(removeInheritedFieldsFromElements(current, removedIds));
-      onNodesChange(kept);
+      onNodesChange(new NodeChangeset(kept));
       // Measured sizes arrive after render (e.g. a Screen widening for its mockup).
       if (kept.some((c) => c.type === 'dimensions')) {
         const stickyIds = new Set(getNodes().filter((n) => n.type === 'sticky').map((n) => n.id));
@@ -1323,7 +1336,11 @@ function Board() {
       const dropsChanges = !opening && boardText(board.nodes, board.edges, board.contexts) !== serverText.current;
       const pulled = await pullBoard();
       // Opening is not an undo step: undo must not bring back the saved board (R10.2).
-      if (opening) markSilent();
+      if (opening) {
+        markSilent();
+        openedFitted.current = false;
+        setOpeningFit(true);
+      }
       setSelectedCell(null);
       setActiveId(null);
       setNodes(pulled.board.nodes);
@@ -2101,6 +2118,7 @@ function Board() {
         <BoardActions.Provider value={boardActions}>
         <CopySelection.Provider value={selectedCopyOriginalIds}>
         <ReactFlow
+          className={openingFit ? 'board-opening-fit' : undefined}
           nodes={displayNodes}
           edges={hoverDisplayEdges}
           nodeTypes={nodeTypes}

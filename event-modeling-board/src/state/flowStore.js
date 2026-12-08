@@ -1,0 +1,14 @@
+import { useMemo } from 'react';
+import { useEdgesStore, useNodesStore, useOptionsStore, useViewportStore } from '@xyflow/react';
+
+export function useBoardStore(selector) {
+  const domNode = useOptionsStore((s) => s.domNode);
+  const viewport = useViewportStore();
+  const nodes = useNodesStore();
+  const edges = useEdgesStore();
+  const state = useMemo(
+    () => ({ domNode, ...viewport, ...nodes, ...edges }),
+    [domNode, viewport, nodes, edges],
+  );
+  return selector(state);
+}

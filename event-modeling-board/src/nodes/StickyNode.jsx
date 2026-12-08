@@ -1,11 +1,12 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Handle, NodeToolbar, Position, useReactFlow, useStore } from '@xyflow/react';
+import { Handle, NodeToolbar, Position, useReactFlow } from '@xyflow/react';
 import { DEFAULT_PROCESSOR_ICON, KINDS, PROCESSOR_ICONS, kindW } from '../model/model.js';
 import { fieldsOf, hasFields, mergeFields } from '../model/fields.js';
 import { ensureFieldIds, trackInheritedFields } from '../../../cli/board/field-inheritance.js';
 import { ScenariosCard } from '../scenarios/Scenarios.jsx';
 import { NotesCard } from './Notes.jsx';
 import { BoardActions, CopySelection } from '../state/BoardActions.js';
+import { useBoardStore } from '../state/flowStore.js';
 import { AgentTaskButton, chapterStretchWidths, CopyButton, CopyContextButton, FieldList, FieldsButton, InfoButton, ScreenPreview } from './parts.jsx';
 import { ProcessorIcon } from '../ProcessorIcon.jsx';
 import { defaultScreenView } from '../model/mockup.js';
@@ -38,7 +39,7 @@ export function StickyNode({ id, data, selected }) {
   }, [editingTitle]);
 
   const isScreen = data.kind === 'screen';
-  const compact = useStore((s) => {
+  const compact = useBoardStore((s) => {
     const shownData = data.copyOf ? s.nodeLookup.get(data.copyOf)?.data : data;
     const compactKind = data.kind === 'command' || data.kind === 'event' || data.kind === 'read_model';
     const view = shownData && defaultScreenView(shownData);
@@ -47,7 +48,7 @@ export function StickyNode({ id, data, selected }) {
     return (compactKind || emptyScreen) && s.transform[2] < compactThreshold;
   });
   // The shown width: Scenarios and Notes stretch to fill the slice when alone in their Cell.
-  const width = useStore((s) => {
+  const width = useBoardStore((s) => {
     const me = s.nodeLookup.get(id);
     return me && KINDS[data.kind]?.stretch ? chapterStretchWidths(s, me.parentId).get(id) ?? kindW(data.kind) : kindW(data.kind);
   });
@@ -76,12 +77,12 @@ export function StickyNode({ id, data, selected }) {
 
   // A linked copy shows its original's content, live, and cannot be edited (R3.22).
   const isCopy = !!data.copyOf;
-  const original = useStore((s) => (data.copyOf ? s.nodeLookup.get(data.copyOf) : undefined));
+  const original = useBoardStore((s) => (data.copyOf ? s.nodeLookup.get(data.copyOf) : undefined));
   const shown = isCopy ? { ...(original?.data ?? {}), kind: data.kind, copyOf: data.copyOf } : data;
   const screenView = defaultScreenView(shown);
   const fieldSourceKind = isScreen ? 'command' : data.kind === 'command' ? 'event' : null;
   const fieldSourceLabel = fieldSourceKind ? KINDS[fieldSourceKind].label : '';
-  const hasConnectedFields = useStore((s) => !!fieldSourceKind && !isCopy && selected && s.edges.some((edge) => {
+  const hasConnectedFields = useBoardStore((s) => !!fieldSourceKind && !isCopy && selected && s.edges.some((edge) => {
     const source = edge.source === id ? s.nodeLookup.get(edge.target) : null;
     return source?.data.kind === fieldSourceKind && fieldsOf(s.nodeLookup, source).length > 0;
   }));
@@ -133,7 +134,7 @@ export function StickyNode({ id, data, selected }) {
   // The toolbar starts with Agent Task, Copy Context and Info, then other actions where they
   // apply. It grows with zoom-in, from 24px buttons up to 28px (R1c.1a). A linked copy
   // (R3.22) has Screen content/view buttons; Notes and Scenarios have Agent Task and Copy Context.
-  const toolbarScale = useStore((s) => Math.min(28 / 24, Math.max(1, s.transform[2])));
+  const toolbarScale = useBoardStore((s) => Math.min(28 / 24, Math.max(1, s.transform[2])));
   const contentButton = (
     <button
       className="info-btn html-tool"

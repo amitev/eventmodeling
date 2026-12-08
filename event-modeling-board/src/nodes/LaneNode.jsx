@@ -1,8 +1,9 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useReactFlow, useStore } from '@xyflow/react';
+import { useReactFlow } from '@xyflow/react';
 import { LANE_WIDTH, LABEL_ZONE, LANE_TYPES, REQUIRED_LANE_TYPES, nextLaneTypes } from '../model/model.js';
 import { BoardActions } from '../state/BoardActions.js';
+import { useBoardStore } from '../state/flowStore.js';
 import { chapterMetadataOf, ColorPicker, InfoButton, useChapterDrag, useDelayedHover } from './parts.jsx';
 
 export function LaneNode({ id, data }) {
@@ -10,13 +11,13 @@ export function LaneNode({ id, data }) {
   const { removeLane, addLaneAfter, overview } = useContext(BoardActions);
   const { hovered, ...hoverHandlers } = useDelayedHover();
   // The last lane of a required type (Actor, Interaction, Event) of a Chapter cannot be removed.
-  const canRemove = useStore((s) => {
+  const canRemove = useBoardStore((s) => {
     const count = chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).laneCounts.get(data.type) ?? 0;
     return !REQUIRED_LANE_TYPES.includes(data.type) || count > 1;
   });
-  const sliceColumns = useStore((s) => chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).sliceColumns);
+  const sliceColumns = useBoardStore((s) => chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).sliceColumns);
   // Outline classes: only the top lane draws the Chapter's top edge, the bottom lane its bottom edge.
-  const edges = useStore((s) => {
+  const edges = useBoardStore((s) => {
     const me = s.nodeLookup.get(id);
     if (!me) return '';
     const meta = chapterMetadataOf(s, me.parentId);

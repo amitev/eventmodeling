@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react';
-import { Handle, Position, useReactFlow, useStore } from '@xyflow/react';
+import { Handle, Position, useReactFlow } from '@xyflow/react';
 import {
   SLICE_HEADER,
   SLICE_MIN_X,
@@ -18,6 +18,7 @@ import {
 import { cleanName, filterNameInput } from '../model/names.js';
 import { HistoryContext } from '../state/history.js';
 import { BoardActions } from '../state/BoardActions.js';
+import { useBoardStore } from '../state/flowStore.js';
 import { AgentTaskButton, chapterMetadataOf, CopyContextButton, InfoButton, useChapterDrag, useDelayedHover, useHorizontalDrag } from './parts.jsx';
 
 // A slice is a vertical band across all lanes: one end-to-end piece of behavior. It is not
@@ -29,13 +30,13 @@ export function SliceNode({ id, data }) {
   const [editing, setEditing] = useState(false);
   const ref = useRef(null);
   // The last slice of a Chapter cannot be deleted.
-  const canRemove = useStore((s) => chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).sliceCount > 1);
+  const canRemove = useBoardStore((s) => chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).sliceCount > 1);
   // The last slice of a Chapter has no right border: the Chapter outline is there.
-  const isLast = useStore((s) => {
+  const isLast = useBoardStore((s) => {
     const me = s.nodeLookup.get(id);
     return !me || me.position.x >= chapterMetadataOf(s, me.parentId).lastSliceX;
   });
-  const lanesHeight = useStore((s) => chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).lanesHeight);
+  const lanesHeight = useBoardStore((s) => chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).lanesHeight);
 
   useEffect(() => {
     if (editing) ref.current?.select();
@@ -95,7 +96,7 @@ export function SliceNode({ id, data }) {
   // elements; the slice and its elements settle in the new place on release.
   const startChapterDrag = useChapterDrag(id, () => editing);
   const history = useContext(HistoryContext);
-  const zoom = useStore((s) => s.transform[2]);
+  const zoom = useBoardStore((s) => s.transform[2]);
   const [lift, setLift] = useState(null); // while dragging: how far the header is from its place, in px
   const { addSliceAfter, removeSlice, activate, compactChapter } = useContext(BoardActions);
 
