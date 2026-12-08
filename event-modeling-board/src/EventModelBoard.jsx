@@ -2187,6 +2187,7 @@ function Board() {
           edgesReconnectable={!overview}
           defaultViewport={{ x: 20, y: 40, zoom: 0.6 }}
           minZoom={0.2}
+          maxZoom={2.88}
           ariaLabelConfig={{ 'controls.fitView.ariaLabel': 'Fit view (Shift+F)' }}
           snapToGrid
           autoPanOnNodeDrag={false}

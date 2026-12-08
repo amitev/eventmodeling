@@ -7,7 +7,7 @@ Business requirements agreed so far. They describe behaviour, not implementation
 
 - **R1.1** The board is a single page with an event-modeling canvas; time flows left to right. It holds Chapters (section 1a).
 - **R1.1a** A **Chapter** is one modelled area: its lanes, slices and their elements.
-- **R1.2** The canvas has pan, zoom, a minimap, zoom controls and a dotted background grid. The minimap shows each Chapter as a solid light-gray block; it hides all content inside Chapters. The board opens fitted, as with Fit view (R1.20), once its Chapters are measured (minimum zoom 20%).
+- **R1.2** The canvas has pan, zoom from 20% to 288%, a minimap, zoom controls and a dotted background grid. The minimap shows each Chapter as a solid light-gray block; it hides all content inside Chapters. The board opens fitted, as with Fit view (R1.20), once its Chapters are measured (minimum zoom 20%).
 - **R1.3** Items snap to a 20px grid.
 - **R1.3a** The small buttons on lane labels (**×**, **+**, colour, **i**), slice headers (**i**, auto-name, **Copy Context**, **Flow end**, **+**, **×**, **Grip**) and the Chapter handle (**i**, **Copy Context**, **↔**, **×**, movie strip, context delete) look alike: 18px squares, 3px radius, drawn icons (10px, 1.6px stroke, not text characters) exactly centred.
 - **R1.3b** Main header buttons and Context dropdown share 28px height, 1px border, 4px radius and 13px text. Icon-only buttons are 28px squares; text controls keep content-based widths. SVG icons are 16px, centred on both axes; no emoji or text-glyph icons. Canvas controls keep R1.3a sizes.
