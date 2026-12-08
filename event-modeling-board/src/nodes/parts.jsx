@@ -33,7 +33,11 @@ export function useScrollbarWheel() {
     if (!el) return undefined;
     const onWheel = (e) => {
       const barWidth = el.offsetWidth - el.clientWidth;
-      if (barWidth > 0 && e.clientX >= el.getBoundingClientRect().right - barWidth) e.stopPropagation();
+      if (barWidth <= 0) return;
+      const rect = el.getBoundingClientRect();
+      // Match the scrollbar's layout width to the pointer's zoomed screen coordinates.
+      const scaledBarWidth = barWidth * rect.width / el.offsetWidth;
+      if (e.clientX >= rect.right - scaledBarWidth) e.stopPropagation();
     };
     el.addEventListener('wheel', onWheel);
     return () => el.removeEventListener('wheel', onWheel);
