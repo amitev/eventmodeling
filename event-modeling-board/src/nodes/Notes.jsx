@@ -2,12 +2,13 @@ import { useMemo } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import { renderMarkdown } from '../dialogs/InfoDialog.jsx';
 import { NOTE_COLORS } from '../model/model.js';
-import { useScrollbarWheel } from './parts.jsx';
+import { useDelayedHover, useScrollbarWheel } from './parts.jsx';
 
 // The card of a Notes element: its Markdown text, rendered. Editing opens the Markdown editor;
-// the View button (eye, hotkey V) opens it in read mode. Hovering the header shows the colour dots (R3.24).
+// the View button (eye, hotkey V) opens it in read mode. Card hover reveals controls after a delay.
 export function NotesCard({ id, data, selected, width, onEdit, onRead }) {
   const { setNodes } = useReactFlow();
+  const { hovered, ...hoverHandlers } = useDelayedHover();
   const bodyRef = useScrollbarWheel();
   const html = useMemo(() => renderMarkdown(data.markdown ?? ''), [data.markdown]);
   const setColor = (color) =>
@@ -20,8 +21,9 @@ export function NotesCard({ id, data, selected, width, onEdit, onRead }) {
     );
   return (
     <div
-      className={`sticky notes ${data.color ? `note-${data.color}` : ''} ${selected ? 'selected' : ''}`}
+      className={`sticky notes ${data.color ? `note-${data.color}` : ''} ${selected ? 'selected' : ''}${hovered ? ' hovered' : ''}`}
       style={{ width }}
+      {...hoverHandlers}
       onDoubleClick={() => onEdit(id)}
     >
       <div className="notes-head">

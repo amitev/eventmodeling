@@ -5,7 +5,7 @@ import { useBackdropClose, useModalFocus } from '../dialogs/popup.js';
 import { ExampleList, ExampleTree, FreeEntries } from './ExampleTree.jsx';
 import { exampleLines, fitExample, previewOfRows, rowsOf, valueOfRows } from '../model/examples.js';
 import { KINDS, membersOf, sliceOf, slices } from '../model/model.js';
-import { useScrollbarWheel } from '../nodes/parts.jsx';
+import { useDelayedHover, useScrollbarWheel } from '../nodes/parts.jsx';
 
 const Icon = ({ children }) => (
   <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6">
@@ -51,6 +51,7 @@ export function pruneScenarios(nodes) {
 // The Scenarios card of a Scenarios element: its list of scenarios.
 export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId }) {
   const { setNodes } = useReactFlow();
+  const { hovered, ...hoverHandlers } = useDelayedHover();
   const scenarios = data.scenarios;
   const [drag, setDrag] = useState(null); // { from, over }: indexes while a scenario is dragged
 
@@ -77,9 +78,18 @@ export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId
   const listRef = useScrollbarWheel();
 
   return (
-    <div className={`sticky scenarios ${selected ? 'selected' : ''}`} style={{ width }}>
+    <div className={`sticky scenarios ${selected ? 'selected' : ''}${hovered ? ' hovered' : ''}`} style={{ width }} {...hoverHandlers}>
       <div className="scenarios-head">
         <span>Scenarios</span>
+        <button
+          className="scenario-btn nodrag"
+          title="Add a scenario (A)"
+          aria-label="Add a scenario"
+          onDoubleClick={stop}
+          onClick={() => onEdit(id, null)}
+        >
+          +
+        </button>
         <button
           className="notes-eye nodrag"
           title="View (V)"
@@ -92,6 +102,7 @@ export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId
             <circle cx="8" cy="8" r="2" fill="currentColor" />
           </svg>
         </button>
+        <span className="scenario-count">{scenarios.length}</span>
       </div>
       <div ref={listRef} className="scenarios-list">
         {!scenarios.length && <div className="scenarios-empty">No scenarios yet</div>}
@@ -141,17 +152,6 @@ export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId
             </button>
           </div>
         ))}
-      </div>
-      <div className="scenarios-foot">
-        <button
-          className="scenario-btn nodrag"
-          title="Add a scenario (A)"
-          onDoubleClick={stop}
-          onClick={() => onEdit(id, null)}
-        >
-          + Add
-        </button>
-        <span className="scenario-count">{scenarios.length}</span>
       </div>
     </div>
   );

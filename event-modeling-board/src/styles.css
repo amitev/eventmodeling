@@ -398,16 +398,16 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   color: #667; line-height: 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
 }
 .notes-eye { display: grid; place-items: center; padding: 0; border: 0; background: none; color: #667; cursor: pointer; visibility: hidden; }
-.sticky.notes:hover .notes-eye,
+.sticky.notes.hovered .notes-eye,
 .sticky.notes.selected .notes-eye,
 .sticky.notes:focus-within .notes-eye { visibility: visible; }
 .notes-eye:hover { color: #1a73e8; }
-/* Colours (R3.24): a pastel card; the dots show while the header is hovered. */
+/* Colours (R3.24): a pastel card with delayed hover controls. */
 .sticky.notes.note-red { background: #fbd9d8; }
 .sticky.notes.note-green { background: #d9f0db; }
 .sticky.notes.note-yellow { background: #fff4b8; }
 .notes-colors { display: flex; gap: 4px; margin-left: auto; visibility: hidden; }
-.sticky.notes:hover .notes-colors,
+.sticky.notes.hovered .notes-colors,
 .sticky.notes:focus-within .notes-colors { visibility: visible; }
 .notes-dot { box-sizing: border-box; width: 12px; height: 12px; padding: 0; border: 1px solid rgba(0, 0, 0, 0.3); border-radius: 50%; cursor: pointer; }
 .notes-dot.dot-white { background: #fff; }
@@ -439,11 +439,11 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   background: #f8f9fb; border-radius: 4px; /* border and shadow come from .sticky */
 }
 .scenarios-head {
-  display: flex; align-items: center; gap: 8px; padding-left: 4px; color: #667; line-height: 14px;
+  display: flex; flex: 0 0 14px; align-items: center; gap: 8px; padding-left: 4px; color: #667; line-height: 14px;
   font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
 }
 .scenarios-head .notes-eye { opacity: 0; visibility: visible; }
-.sticky.scenarios:hover .scenarios-head .notes-eye,
+.sticky.scenarios.hovered .scenarios-head .notes-eye,
 .sticky.scenarios:focus-within .scenarios-head .notes-eye { opacity: 1; }
 .scenarios-list {
   flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
@@ -462,19 +462,16 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .scenario-icon { display: none; padding: 0; border: 0; background: none; color: #556; cursor: pointer; }
 .scenario-item:hover .scenario-icon,
 .scenario-item:focus-within .scenario-icon { display: flex; }
-.scenarios-foot {
-  display: flex; align-items: center; gap: 8px; margin: 0 -4px; padding: 6px 10px;
-  border-top: 1px solid #e3e6ec;
-}
 .scenario-btn {
-  display: flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid #aab; border-radius: 4px;
-  background: #fff; color: #222; font-size: 12px; cursor: pointer; opacity: 0;
+  display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 14px; height: 14px; box-sizing: border-box;
+  padding: 0; border: 1px solid #aab; border-radius: 4px;
+  background: #fff; color: #222; font-size: 12px; line-height: 12px; cursor: pointer; opacity: 0;
 }
-.sticky.scenarios:hover .scenario-btn,
+.sticky.scenarios.hovered .scenario-btn,
 .sticky.scenarios:focus-within .scenario-btn { opacity: 1; }
 .scenario-count {
-  margin-left: auto; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 4px;
-  display: flex; align-items: center; justify-content: center; color: #556; font-size: 12px; font-weight: 700;
+  flex-shrink: 0; margin-left: auto; min-width: 14px; height: 14px; box-sizing: border-box; padding: 0 2px;
+  display: flex; align-items: center; justify-content: center; color: #556; font-size: 10px; font-weight: 700; letter-spacing: normal;
 }
 
 /* Scenario popup: form on the left, example data editor on the right. */
@@ -1003,7 +1000,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .app.overview .slice::after, .app.overview .slice-header, .app.overview .slice-handle { display: none; }
 .app.overview .lane-cell-label, .app.overview .chapter-handle, .app.overview .element-toolbar { display: none; }
 .app.overview .lane-header :is(.lane-remove, .lane-color, .lane-add, .lane-letter, .info-btn) { display: none; }
-.app.overview .notes-colors, .app.overview .scenarios-foot, .app.overview .scenario-icon { display: none; }
+.app.overview .notes-colors, .app.overview .scenario-btn, .app.overview .scenario-count, .app.overview .scenario-icon { display: none; }
 .app.overview .scenario-item { pointer-events: none; }
 .app.overview .lane-header, .app.overview .lane-header:active { cursor: default; }
 /* The fields popup (R9.3). */
