@@ -251,6 +251,7 @@ export function ModelingTaskComposer({ target, agents, onSend, onClose }) {
           <MarkdownEditor
             text={prompt} onChange={setPrompt} active={!sending}
             label="Agent task Markdown" disabled={sending}
+            speechInput
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey &&
                   !e.nativeEvent.isComposing) {

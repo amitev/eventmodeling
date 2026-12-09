@@ -756,6 +756,8 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .info-toolbar button:hover { background: #ececf2; }
 .info-toolbar button:disabled { opacity: 0.35; cursor: default; }
 .info-toolbar button:disabled:hover { background: none; }
+.info-toolbar .info-microphone { margin-left: auto; }
+.info-toolbar .info-microphone[aria-pressed="true"] { color: #b42318; background: #fee4e2; }
 .info-italic { font-family: Georgia, serif; }
 .info-code { font: 600 12px ui-monospace, Consolas, monospace; }
 .info-sep { width: 1px; height: 18px; margin: 0 6px; background: #ccc; }

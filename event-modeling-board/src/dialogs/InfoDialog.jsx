@@ -138,10 +138,14 @@ const MARKDOWN_TOOLS = [
   },
 ];
 
-export function MarkdownEditor({ text, onChange, active = true, autoFocus = true, label = 'Info Markdown', onKeyDown, disabled = false }) {
+export function MarkdownEditor({ text, onChange, active = true, autoFocus = true, label = 'Info Markdown', onKeyDown, disabled = false, speechInput = false }) {
   const area = useRef(null);
   const scale = useMarkdownScale();
   const pending = useRef(null); // selection to restore after a helper button changed the text
+  const recognition = useRef(null);
+  const [listening, setListening] = useState(false);
+  const [speechError, setSpeechError] = useState('');
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   const apply = (edit) => {
     const el = area.current;
@@ -151,6 +155,70 @@ export function MarkdownEditor({ text, onChange, active = true, autoFocus = true
   };
   const applyRef = useRef(apply); // the latest apply, for the hotkey listener
   applyRef.current = apply;
+
+  useEffect(() => {
+    if (!speechInput || !active || disabled) return;
+    return () => {
+      const session = recognition.current;
+      if (!session) return;
+      recognition.current = null;
+      session.onresult = null;
+      session.onerror = null;
+      session.onend = null;
+      session.abort();
+      setListening(false);
+    };
+  }, [speechInput, active, disabled]);
+
+  const toggleSpeech = () => {
+    try {
+      if (recognition.current) {
+        recognition.current.stop();
+        return;
+      }
+      setSpeechError('');
+      const session = new SpeechRecognition();
+      session.lang = navigator.language;
+      session.continuous = true;
+      session.interimResults = false;
+      session.onresult = (event) => {
+        const words = [];
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) words.push(event.results[i][0].transcript);
+        }
+        const transcript = words.join(' ').trim();
+        if (!transcript) return;
+        applyRef.current(({ value, start, end }) => {
+          const before = value.slice(0, start);
+          const after = value.slice(end);
+          const insertion = `${before && !/\s$/.test(before) ? ' ' : ''}${transcript}${after && !/^[\s.,!?;:]/.test(after) ? ' ' : ''}`;
+          const cursor = start + insertion.length;
+          return { value: before + insertion + after, start: cursor, end: cursor };
+        });
+      };
+      session.onerror = (event) => {
+        setSpeechError(`Speech recognition failed: ${event.error}${event.message ? ` (${event.message})` : ''}`);
+      };
+      session.onend = () => {
+        recognition.current = null;
+        setListening(false);
+      };
+      recognition.current = session;
+      session.start();
+      setListening(true);
+    } catch (error) {
+      const session = recognition.current;
+      recognition.current = null;
+      if (session) {
+        session.onresult = null;
+        session.onerror = null;
+        session.onend = null;
+        session.abort();
+      }
+      setListening(false);
+      setSpeechError(`Could not use speech recognition: ${error.message}`);
+    }
+  };
 
   // The editor's own undo/redo (the browser's cannot follow the toolbar's edits). Snapshots hold
   // the text and the selection; typing in one burst (pauses under a second) is one step.
@@ -270,7 +338,25 @@ export function MarkdownEditor({ text, onChange, active = true, autoFocus = true
         >
           A+
         </button>
+        {speechInput && (
+          <button
+            type="button"
+            className="info-microphone"
+            title={!SpeechRecognition ? 'Speech recognition is not supported in this browser' : listening ? 'Stop dictation' : 'Start dictation'}
+            aria-label={listening ? 'Stop dictation' : 'Start dictation'}
+            aria-pressed={listening}
+            disabled={disabled || !active || !SpeechRecognition}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={toggleSpeech}
+          >
+            <svg {...svgProps} aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="5" y="1" width="4" height="7" rx="2" />
+              <path d="M3 6v1a4 4 0 0 0 8 0V6M7 11v2M5 13h4" />
+            </svg>
+          </button>
+        )}
       </div>
+      {speechInput && speechError && <div className="tasks-error" role="alert">{speechError}</div>}
       <textarea
         ref={area}
         className="info-editor"
