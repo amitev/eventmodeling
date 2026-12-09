@@ -38,6 +38,8 @@ Lanes belong to target Chapter. `<...>` ids come from outline; `$name` resolves 
 
 ### State change — Screen → Command → Event
 
+Apply `html-screen`'s state-change action highlight guidance to the Screen occurrence.
+
 1. `POST /chapters/<chapter>/slices` `{ name, after }`, `as: "s"`
 2. `POST /elements` Screen: `{ slice: "$s", lane: <Actor lane>, type: "SCREEN", name, fields }` (entered/shown data), `as: "screen"`
 3. `POST /elements` Command: `{ slice: "$s", lane: <Interaction lane>, type: "COMMAND", name, fields }` (extras only, e.g. `generated` acting user/time), `as: "cmd"` → Screen → Command, fields copied

@@ -23,7 +23,7 @@ Confirm target View when several exist; for a new Screen, agree View names/state
    - One: update it.
    - Several: ask which, naming Chapters; never guess.
    - None: `GET /outline`; ask target Chapter/slice and Actor lane if several. Lane must be same-Chapter `ACTOR` (`GET /rules`).
-2. Linked copy (`copyOf` in `GET /elements/:id`): use original id; never edit copy.
+2. Linked copy (`copyOf` in `GET /elements/:id`): edit shared Views/fields on original; keep occurrence id for its selection/highlights.
 3. **Style reference:** only when user or calling skill (e.g. `add-next-slice`) **names** one ("in the style of X", "same look as X", "based on X"). Record for Step 2a; **never choose one yourself**.
 
 ## Step 2 — If updating an existing screen, load its current HTML first
@@ -72,6 +72,8 @@ Send serialized JSON; preserve HTML quotes/newlines.
 HTML-only alternative: `PUT /contexts/:contextId/screens/:id/views/:viewId/html` `{ html: "<markup>" }`.
 
 Include ready HTML in the structure batch, on Screen creation or PATCH. Use its summary to confirm persisted HTML; read back sanitized markup only when needed to verify rendering details.
+
+**State-change action highlight:** highlight the button that executes the slice's Command in red using the Screen occurrence's `viewHighlights`, not button CSS. For repeated row buttons in a table representing a list, highlight only the first data row's Command button, not later rows. Give it a stable HTML id; merge `{ id: "<button id>", color: "red" }` into its View's highlights, preserving unrelated targets/Views. Apply to the copy when modeling a linked occurrence; never change other occurrences' highlights. Ask if the Command button or View is unclear; report missing/URL-only targets rather than guessing. API details: [Elements](../em-board-api.md#elements).
 
 **Creating a new screen**
 

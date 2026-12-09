@@ -116,6 +116,8 @@ Requirements and learnings for skills and agent workflows, not board or server b
 - **A13.1** `html-screen` adds unique, semantic `id` attributes to relevant field controls and highlightable targets when applicable; omit decorative wrappers.
 - **A13.2** Screen highlights prefer unique, non-empty HTML ids; structural paths are fallback.
 - **A13.3** `html-screen` puts the page background on the outermost element and never forces page height (`min-height:768px`, `100vh`). The board fills the preview with that colour (R3.8a).
+- **A13.4** In state-change slices, `html-screen` highlights the Command-executing button red via occurrence-local `viewHighlights`, not CSS; `slice-modeler` references this guidance. Use stable button id and preserve unrelated highlights/Views. Copies keep their own highlights; edit shared HTML on original. Ask when button/View is unclear; report missing or URL-only targets.
+- **A13.5** For repeated Command buttons in a table representing a list, A13.4 highlights only the first data row's button, never later rows.
 
 ## 14. Slice-scoped lane changes
 
