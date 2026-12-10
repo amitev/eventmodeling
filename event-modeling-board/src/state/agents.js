@@ -19,7 +19,7 @@ export function useConnectedAgents() {
             const next = list[index];
             return agent.id === next.id && agent.name === next.name && agent.model === next.model &&
               agent.agentType === next.agentType && agent.harness === next.harness && agent.lastPing === next.lastPing &&
-              agent.building === next.building;
+              agent.building === next.building && agent.modeling === next.modeling;
           }) ? current : list);
         }
       } catch (error) {

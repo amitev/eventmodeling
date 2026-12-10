@@ -116,7 +116,11 @@ export function agentApi(store, rootDir) {
 
   router.get('/agents', (req, res) => {
     const agents = [...sessions].map(([id, { name, model, agentType, harness, lastPing }]) =>
-      ({ id, name, model, agentType, harness, lastPing, building: queue.running(name)?.sliceName ?? null }));
+      ({
+        id, name, model, agentType, harness, lastPing,
+        building: queue.running(name)?.sliceName ?? null,
+        modeling: modelingTasks.activeLabel(name),
+      }));
     res.set('Cache-Control', 'no-store').json(agents);
   });
 

@@ -155,6 +155,10 @@ export function createModelingTasks(rootDir) {
   return {
     list: () => tasks.map(copy),
     get: (id) => copy(find(id)),
+    activeLabel: (name) => {
+      const task = running(name);
+      return task ? task.label : null;
+    },
     add({ scope, contextId, label, prompt, modeler, harness = 'claude', model = null }) {
       const id = randomUUID();
       const turn = newTurn(id, prompt);

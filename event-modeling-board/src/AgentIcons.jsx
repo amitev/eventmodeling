@@ -32,7 +32,7 @@ export function AgentTaskIcon({ size = 16 }) {
 }
 
 function AgentCard({ agent, onStop, cardRef, position }) {
-  const { id, name, model, agentType, lastPing, building } = agent;
+  const { id, name, model, agentType, lastPing, building, modeling } = agent;
   const [now, setNow] = useState(Date.now);
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState('');
@@ -43,6 +43,7 @@ function AgentCard({ agent, onStop, cardRef, position }) {
 
   const age = lastPing === null ? null : Math.max(0, Math.floor((now - lastPing) / 1000));
   const alive = age !== null && age < 65;
+  const activity = agentType === 'modeler' ? modeling : building;
   const ping = age === null ? 'Not yet' : (
     `${age < 5 ? 'just now' : `${age}s ago`} (${new Date(lastPing).toLocaleTimeString()})`
   );
@@ -69,7 +70,9 @@ function AgentCard({ agent, onStop, cardRef, position }) {
           <dt>Connectivity</dt>
           <dd><span className={`agent-dot${alive ? ' alive' : ''}`} />{alive ? 'alive' : age === null ? 'pending' : 'unresponsive'}</dd>
           <dt>Status</dt>
-          <dd>{building ? <><span className="agent-dot busy" />Busy: {building}</> : <><span className="agent-dot idle" />Idle</>}</dd>
+          <dd>{activity
+            ? <><span className="agent-dot busy" />Busy: {activity}</>
+            : <><span className="agent-dot idle" />Idle</>}</dd>
           <dt>Last ping</dt><dd>{ping}</dd>
         </dl>
         {error && <div role="alert">{error}</div>}

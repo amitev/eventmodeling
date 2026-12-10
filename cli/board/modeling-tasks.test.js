@@ -279,6 +279,7 @@ test('modeling API routes only to selected modelers and expose queued history an
   await request('POST', '/modeling-tasks', { ...body, prompt: ' ' }, 400);
   const first = await request('POST', '/modeling-tasks', body, 201);
   assert.equal((await modeler.event('modeling-task')).id, first.id);
+  assert.equal((await request('GET', '/agents', undefined, 200)).find(({ id }) => id === modeler.id).modeling, 'Sales / Orders');
   const second = await request('POST', '/modeling-tasks', body, 201);
   const separate = await request('POST', '/modeling-tasks', { ...body, agentId: other.id }, 201);
   assert.equal((await other.event('modeling-task')).id, separate.id);
@@ -293,6 +294,7 @@ test('modeling API routes only to selected modelers and expose queued history an
   await request('POST', `${endpoint}/decision-required`, { response: ' ' }, 400);
   await request('POST', `${endpoint}/failed`, {}, 400);
   await request('POST', `${endpoint}/done`, { response: 'Checked all slices.' }, 204);
+  assert.equal((await request('GET', '/agents', undefined, 200)).find(({ id }) => id === modeler.id).modeling, 'Sales / Orders');
   assert.equal((await modeler.event('modeling-task')).id, second.id);
   const history = await request('GET', '/modeling-tasks', undefined, 200);
   assert.deepEqual(history.map(({ id }) => id), [separate.id, second.id, first.id]);
@@ -330,6 +332,7 @@ test('modeling API routes only to selected modelers and expose queued history an
   assert.equal(decisionFollowUp.turns.length, 3);
   assert.equal((await modeler.event('modeling-task')).turnId, decisionFollowUp.turnId);
   await request('POST', `${followUpEndpoint}/done`, { turnId: decisionFollowUp.turnId, response: 'The extended report is ready.' }, 204);
+  assert.equal((await request('GET', '/agents', undefined, 200)).find(({ id }) => id === modeler.id).modeling, null);
   await request('DELETE', `/agents/${modeler.id}`, undefined, 204);
   await request('POST', messages, { prompt: 'Continue.' }, 409);
   const reconnected = await connect('Mozart', 'modeler');
