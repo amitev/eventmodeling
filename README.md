@@ -46,15 +46,32 @@ npm install -g ./em-cli-1.0.0.tgz
 
 `npm pack` runs the build automatically. The tarball name includes the package version.
 
-## Run
+## Using the CLI
 
-```sh
-npx em-cli board
-```
+Run these commands from your project directory, in order:
 
-Or, from the repository: `npm start`.
+1. Install the project skills and agent permissions:
 
-Serves at `http://localhost:3300` and tries to open the default browser. Uses the selected host and actual port (`localhost` for wildcard hosts). If no browser is available, the server continues without a warning. No browser opens with `--dev`.
+   ```sh
+   em-cli init
+   ```
+
+2. Start the board and leave it running:
+
+   ```sh
+   em-cli board
+   ```
+
+3. Only after the board is running, open a new terminal in the same project for each agent:
+
+   ```sh
+   em-cli agent --type modeler --name modeler --model <LLM model name. e.g. claude-haiku-5-5>
+   em-cli agent --type builder --name builder --model <LLM model name. e.g. claude-haiku-5-5>
+   ```
+
+The board serves at `http://localhost:3300` by default and tries to open the browser. Or start it from the repository with `npm start`.
+
+The server uses the selected host and actual port (`localhost` for wildcard hosts). If no browser is available, the server continues without a warning. No browser opens with `--dev`.
 
 Commands: `board` starts the server; `init` installs skills; `agent` connects to the running server. With no command, the CLI prints help.
 Options belong to their command; the old `--init` and commandless server options are not accepted.
