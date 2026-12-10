@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createRevisionSync, pullRevision } from './sync.js';
+import { createRevisionSync, pullBoard, pullRevision } from './sync.js';
+
+test('a server without a model starts with a Default Context and no Chapter', async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    requests.push(url);
+    if (url === '/api/model') return Response.json({ error: 'No model' }, { status: 404 });
+    assert.equal(url, '/api/model/revision');
+    return Response.json({ revision: 'empty' });
+  });
+
+  const { board, revision } = await pullBoard();
+  assert.deepEqual(board.nodes, []);
+  assert.deepEqual(board.edges, []);
+  assert.equal(board.contexts.length, 1);
+  assert.equal(board.contexts[0].name, 'Default');
+  assert.ok(board.contexts[0].id);
+  assert.equal(revision, 'empty');
+  assert.deepEqual(requests, ['/api/model', '/api/model/revision']);
+});
 
 test('a completion revision check recovers a missed event without pulling unchanged data', async (t) => {
   let serverRevision = 'initial';

@@ -552,16 +552,8 @@ export const makeEdge = (source, target, chapterLevel) => ({
   ...(chapterLevel ? chapterEdgeDefaults : edgeDefaults),
 });
 
-// The starting board (R1.4): one empty Chapter in the Default Context, with fresh ids.
+// The starting board (R1.4): only the Default Context, no Chapters.
 export function makeEmptyBoard() {
-  const used = new Set();
-  const id = () => uniqueId(used);
-  const chapterId = id();
-  const contexts = [{ id: id(), name: 'Default' }];
-  const nodes = normalize([
-    makeChapter(chapterId, 0, 0, 'Chapter 1', contexts[0].id),
-    ...LANES.map((l) => makeLane(id(), chapterId, l.type, l.label, l.y, 'none', LANE_WIDTH)),
-    makeSlice(id(), LABEL_ZONE, DEFAULT_SLICE_WIDTH, 'New Slice', chapterId),
-  ]);
-  return { nodes, edges: [], contexts };
+  const contexts = [{ id: uniqueId(new Set()), name: 'Default' }];
+  return { nodes: [], edges: [], contexts };
 }

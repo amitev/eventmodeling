@@ -11,7 +11,7 @@ Business requirements agreed so far. They describe behaviour, not implementation
 - **R1.3** Items snap to a 20px grid.
 - **R1.3a** The small buttons on lane labels (**×**, **+**, colour, **i**), slice headers (**i**, auto-name, **Copy Context**, **Flow end**, **+**, **×**, **Grip**) and the Chapter handle (**i**, **Copy Context**, **↔**, **×**, movie strip, context delete) look alike: 18px squares, 3px radius, drawn icons (10px, 1.6px stroke, not text characters) exactly centred.
 - **R1.3b** Main header buttons and Context dropdown share 28px height, 1px border, 4px radius and 13px text. Icon-only buttons are 28px squares; text controls keep content-based widths. SVG icons are 16px, centred on both axes; no emoji or text-glyph icons. Canvas controls keep R1.3a sizes.
-- **R1.4** The board starts with one empty Chapter, "Chapter 1", in the Default Context: lanes Actor, Interaction, Event (R2.10), one "New Slice" (220px wide), no elements.
+- **R1.4** New models start with only the Default Context and an empty canvas: no Chapters, lanes, slices or elements. Add Chapters explicitly with **+ Chapter** (R1a.2). Existing models stay unchanged.
 - **R1.6** The board is saved automatically in the browser and restored on reload. The saved data is exactly the export file's information (R6.10), same ids. A missing or unreadable saved board gives the starting board (R1.4). The server model replaces it as soon as the server answers (R10.2).
 
 ### Chapter width
