@@ -19,9 +19,8 @@ You can do this at any point, even much later. In an EVL (L=legacy) codebase, it
 Properties
 - Show properties panel on the right side like prooph - https://lnkd.in/p/dzsmK-49 It should be enabled/disabled using a button on the down-right panel (enabled by default) and with a hotkey
 
-Lanes
-
-Chapters
+Contexts
+- Hierarchical contexts
 
 Slices
 - duplicate slice as a result of all copy elements
