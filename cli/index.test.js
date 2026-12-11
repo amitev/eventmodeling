@@ -12,22 +12,28 @@ import { createServer } from './board/app.js';
 
 const entry = fileURLToPath(new URL('./index.js', import.meta.url));
 
+function writeSkillSource(sourceDir, skillText = 'sample skill') {
+  const skillDir = path.join(sourceDir, 'sample-skill');
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.writeFileSync(path.join(skillDir, 'SKILL.md'), skillText);
+  fs.writeFileSync(path.join(sourceDir, 'em-board-api.md'), 'API reference');
+}
+
 test('init ignores temporary folders without overwriting or duplicating existing entries', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'em-init-ignore-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const sourceDir = path.join(root, 'source');
-  fs.mkdirSync(sourceDir);
-  fs.writeFileSync(path.join(sourceDir, 'skill.txt'), 'test');
+  writeSkillSource(sourceDir);
   const cases = [
-    [null, '.em/.slices\n.em/.tmp\n.em/.tasks\n.claude/skills/em-cli\n'],
-    ['# keep\n.em/.slices', '# keep\n.em/.slices\n.em/.tmp\n.em/.tasks\n.claude/skills/em-cli\n'],
-    ['/.em/.tmp/\n', '/.em/.tmp/\n.em/.slices\n.em/.tasks\n.claude/skills/em-cli\n'],
-    ['/.em/.tasks/\n', '/.em/.tasks/\n.em/.slices\n.em/.tmp\n.claude/skills/em-cli\n'],
-    ['/.em/\n', '/.em/\n.claude/skills/em-cli\n'],
-    ['.em/*\n', '.em/*\n.claude/skills/em-cli\n'],
-    ['.em/*\n!.em/.tmp/\n', '.em/*\n!.em/.tmp/\n.em/.tmp\n.claude/skills/em-cli\n'],
-    ['.em/*\n!.em/.tasks/\n', '.em/*\n!.em/.tasks/\n.em/.tasks\n.claude/skills/em-cli\n'],
-    ['.claude/skills/em-cli/\n', '.claude/skills/em-cli/\n.em/.slices\n.em/.tmp\n.em/.tasks\n'],
+    [null, '.em/.slices\n.em/.tmp\n.em/.tasks\n.em/.skills\n'],
+    ['# keep\n.em/.slices', '# keep\n.em/.slices\n.em/.tmp\n.em/.tasks\n.em/.skills\n'],
+    ['/.em/.tmp/\n', '/.em/.tmp/\n.em/.slices\n.em/.tasks\n.em/.skills\n'],
+    ['/.em/.tasks/\n', '/.em/.tasks/\n.em/.slices\n.em/.tmp\n.em/.skills\n'],
+    ['/.em/\n', '/.em/\n'],
+    ['.em/*\n', '.em/*\n'],
+    ['.em/*\n!.em/.tmp/\n', '.em/*\n!.em/.tmp/\n.em/.tmp\n'],
+    ['.em/*\n!.em/.tasks/\n', '.em/*\n!.em/.tasks/\n.em/.tasks\n'],
+    ['.em/.skills/\n', '.em/.skills/\n.em/.slices\n.em/.tmp\n.em/.tasks\n'],
   ];
   for (const [index, [initial, expected]] of cases.entries()) {
     const cwd = path.join(root, String(index));
@@ -35,7 +41,15 @@ test('init ignores temporary folders without overwriting or duplicating existing
     const file = path.join(cwd, '.gitignore');
     if (initial !== null) fs.writeFileSync(file, initial);
     const installed = installSkills({ cwd, sourceDir });
-    assert.equal(installed.dir, path.join(cwd, '.claude', 'skills', 'em-cli'));
+    assert.equal(installed.dir, path.join(cwd, '.em', '.skills'));
+    assert.equal(installed.linkDir, path.join(cwd, '.claude', 'skills'));
+    const skillLink = path.join(installed.linkDir, 'sample-skill');
+    assert.ok(fs.lstatSync(skillLink).isSymbolicLink());
+    assert.equal(fs.readFileSync(path.join(skillLink, 'SKILL.md'), 'utf8'), 'sample skill');
+    assert.equal(
+      fs.readFileSync(path.join(installed.linkDir, 'em-board-api.md'), 'utf8'),
+      'API reference',
+    );
     assert.equal(fs.readFileSync(file, 'utf8'), expected);
     const rerun = installSkills({ cwd, sourceDir });
     assert.equal(fs.readFileSync(file, 'utf8'), expected);
@@ -43,12 +57,46 @@ test('init ignores temporary folders without overwriting or duplicating existing
   }
 });
 
+test('init updates only its managed links and removes skills no longer packaged', (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'em-init-links-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const sourceDir = path.join(cwd, 'source');
+  writeSkillSource(sourceDir);
+
+  installSkills({ cwd, sourceDir });
+  fs.writeFileSync(path.join(sourceDir, 'sample-skill', 'SKILL.md'), 'updated skill');
+  installSkills({ cwd, sourceDir });
+  const skillLink = path.join(cwd, '.claude', 'skills', 'sample-skill');
+  assert.equal(fs.readFileSync(path.join(skillLink, 'SKILL.md'), 'utf8'), 'updated skill');
+
+  fs.rmSync(path.join(sourceDir, 'sample-skill'), { recursive: true });
+  const result = installSkills({ cwd, sourceDir });
+  assert.ok(result.removed.includes('sample-skill'));
+  assert.throws(() => fs.lstatSync(skillLink), { code: 'ENOENT' });
+});
+
+test('init preserves user-owned skill names and rejects --target', (t) => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'em-init-conflict-'));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  const sourceDir = path.join(cwd, 'source');
+  writeSkillSource(sourceDir);
+  const ownedSkill = path.join(cwd, '.claude', 'skills', 'sample-skill');
+  fs.mkdirSync(ownedSkill, { recursive: true });
+  fs.writeFileSync(path.join(ownedSkill, 'SKILL.md'), 'user skill');
+
+  assert.throws(() => installSkills({ cwd, sourceDir }), /Skill link destination already exists/);
+  assert.equal(fs.readFileSync(path.join(ownedSkill, 'SKILL.md'), 'utf8'), 'user skill');
+
+  const result = spawnSync(process.execPath, [entry, 'init', '--target', 'custom'], { encoding: 'utf8' });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /Unknown option '--target'/);
+});
+
 test('init installs scoped cleanup approval and preserves existing settings', (t) => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'em-init-permissions-'));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   const sourceDir = path.join(cwd, 'source');
-  fs.mkdirSync(sourceDir);
-  fs.writeFileSync(path.join(sourceDir, 'skill.txt'), 'test');
+  writeSkillSource(sourceDir);
   fs.mkdirSync(path.join(cwd, '.claude'));
   const file = path.join(cwd, '.claude', 'settings.json');
   const original = {

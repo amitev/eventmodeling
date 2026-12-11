@@ -14,7 +14,7 @@ Read `eventmodeling-core-rules` and `naming` first; lookups: `model-navigation`.
 ## Run
 
 ```
-node .claude/skills/em-cli/language-check/language.mjs [--base http://localhost:3300] [--context <context id>] [--chapter <chapter id or name>] [--terms]
+node .claude/skills/language-check/language.mjs [--base http://localhost:3300] [--context <context id>] [--chapter <chapter id or name>] [--terms]
 ```
 
 - Run from repository root with server running; default base `http://localhost:3300`.

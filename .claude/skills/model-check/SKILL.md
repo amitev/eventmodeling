@@ -14,7 +14,7 @@ Read `eventmodeling-core-rules` first. **Read-only technical pass:** script read
 ## Run
 
 ```
-node .claude/skills/em-cli/model-check/check.mjs [--base http://localhost:3300] [--context <context id>] [--chapter <chapter id or name>] [--dependencies]
+node .claude/skills/model-check/check.mjs [--base http://localhost:3300] [--context <context id>] [--chapter <chapter id or name>] [--dependencies]
 ```
 
 - Run from repository root with server running; `--base` overrides default `http://localhost:3300`.

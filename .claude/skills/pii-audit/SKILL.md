@@ -16,7 +16,7 @@ Read `eventmodeling-core-rules` first; lookups: `model-navigation`. Audit is rea
 ## Run
 
 ```
-node .claude/skills/em-cli/pii-audit/audit.mjs [--base http://localhost:3300] [--context <context id>] [--chapter <chapter id or name>] [--patterns <file.json>]
+node .claude/skills/pii-audit/audit.mjs [--base http://localhost:3300] [--context <context id>] [--chapter <chapter id or name>] [--patterns <file.json>]
 ```
 
 - Run from repository root with server running; default base `http://localhost:3300`.

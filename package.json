@@ -27,7 +27,7 @@
     "cli/board/screen-views.js",
     "cli/board/lane-colors.js",
     "cli/board/public",
-    ".claude/skills/em-cli"
+    ".claude/skills"
   ],
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",

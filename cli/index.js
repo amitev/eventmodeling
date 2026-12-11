@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { createServer, PUBLIC_DIR } from './board/app.js';
 import { DATA_DIR } from './board/model-store.js';
-import { DEFAULT_TARGET, installSkills } from './init.js';
+import { installSkills } from './init.js';
 import { runAgent } from './agent/agent.js';
 
 const HELP = `Usage: em-cli <command> [options]
@@ -33,7 +33,6 @@ Options:
 const INIT_HELP = `Usage: em-cli init [options]
 
 Options:
-      --target <dir> Skills folder (default ${DEFAULT_TARGET})
   -h, --help         Show this help
 `;
 
@@ -84,7 +83,6 @@ try {
         host: { type: 'string', default: 'localhost' },
         dev: { type: 'boolean', default: false },
       } : {}),
-      ...(command === 'init' ? { target: { type: 'string' } } : {}),
       ...(command === 'agent' ? {
         name: { type: 'string' },
         model: { type: 'string' },
@@ -105,11 +103,11 @@ if (command === undefined || values.help) {
 }
 
 if (command === 'init') {
-  if (values.target === '') fail('--target needs a folder');
   try {
-    const { dir, version, installed, removed, actions } = installSkills({ target: values.target });
+    const { dir, linkDir, version, installed, linked, removed, actions } = installSkills();
     for (const action of actions) console.log(action);
-    console.log(`Installed ${installed.length} skill entries (version ${version}) in ${dir}`);
+    console.log(`Installed ${installed.length} packaged entries (version ${version}) in ${dir}`);
+    console.log(`Linked ${linked.length} skills to ${linkDir}`);
     if (removed.length) console.log(`Removed: ${removed.join(', ')}`);
   } catch (e) {
     console.error(e.message);

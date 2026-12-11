@@ -82,7 +82,7 @@ Use `em-cli --help` for commands or `em-cli <command> --help` for command option
 | `board` | `-p`, `--port <port>` | `PORT` env, else `3300` | Port to listen on |
 | `board` | `--host <host>` | `localhost` | Host to bind to |
 | `board` | `--dev` | | API only, no build needed (used by `npm run dev`) |
-| `init` | `--target <dir>` | `.claude/skills/em-cli` | Skills folder |
+| `init` | — | — | Store skills in `.em/.skills`; link them into `.claude/skills` |
 | `agent` | `--name <name>` | Stable composer by type + hostname | Display name on the board |
 | `agent` | `--model <model>` | Required | Model identifier sent to the server |
 | `agent` | `--type <type>` | Required | `modeler` or `builder` |
@@ -124,7 +124,7 @@ Press Ctrl+C to disconnect. On connection failure or unexpected disconnect, `age
 npx em-cli@latest init
 ```
 
-Creates `.em/`, adds `.em/.slices`, `.em/.tmp`, `.em/.tasks` and `.claude/skills/em-cli` to `.gitignore`, adds the Claude permissions to `.claude/settings.json` (existing settings are kept) and copies the packaged skills and `em-board-api.md` to `.claude/skills/em-cli/`. Skills put temporary files/folders in `.em/.tmp/`. Run it again after a new CLI version: it replaces the skills it installed before (removing those no longer shipped) and leaves your own skills alone. Local edits to the shipped skills are overwritten.
+Creates `.em/`, adds `.em/.slices`, `.em/.tmp`, `.em/.tasks` and `.em/.skills` to `.gitignore`, adds the Claude permissions to `.claude/settings.json` (existing settings are kept), stores the packaged skills in `.em/.skills/`, and links each skill into `.claude/skills/`. It copies `em-board-api.md` beside the links. Skills put temporary files/folders in `.em/.tmp/`. Run it again after a new CLI version: it updates the packaged skills and its links, removes links for skills no longer shipped, and leaves your own skills alone. Local edits to the shipped skills are overwritten.
 
 ## Develop
 
