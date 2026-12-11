@@ -1238,7 +1238,7 @@ function getElement(model, { params, query }) {
   return {
     id: element.id, type: element.type,
     ...Object.fromEntries(keys.filter((key) => key !== 'views.meta' && key in element).map((key) => [key, element[key]])),
-    ...(keys.includes('views.meta') && !keys.includes('views') ? viewSummary(element) : {}),
+    ...(keys.includes('views.meta') && !keys.includes('views') ? viewSummary(element, { withUrl: true }) : {}),
   };
 }
 

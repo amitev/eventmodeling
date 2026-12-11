@@ -71,9 +71,9 @@ export const selectedScreenView = (source, instance = source) =>
 export const screenViewHighlights = (instance, viewId) =>
   instance.viewHighlights && Object.hasOwn(instance.viewHighlights, viewId) ? instance.viewHighlights[viewId] : [];
 
-export const viewSummary = (source) => ({
+export const viewSummary = (source, { withUrl = false } = {}) => ({
   views: (source.views ?? []).map(({ id, name, html, url, isFigmaDesign }) => ({
-    id, name, hasHtml: !!html, hasUrl: !!url, isFigmaDesign: isFigmaDesign === true,
+    id, name, hasHtml: !!html, hasUrl: !!url, ...(withUrl && url ? { url } : {}), isFigmaDesign: isFigmaDesign === true,
   })),
 });
 
