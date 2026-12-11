@@ -49,7 +49,7 @@ When designing a View with `isFigmaDesign: true`, check whether Figma MCP tools 
 
 Call interaction/prototype tools (e.g. `get_interaction_context`) only when the user asks for prototype behaviour; mockups are static. Start the design read in parallel with the Screen lookup (Step 1/2) once the Figma node is known.
 
-**HTML-only rebuild** (existing View, only its HTML changes, e.g. "rebuild from Figma"): read the Screen with `GET /elements/:id?only=views.meta` (add `fields` only when needed), design, write with the HTML-only `PUT` (Step 4). Skip fields work (Step 5) and don't load further modeling skills.
+**HTML-only rebuild** (existing View, only its HTML changes, e.g. "rebuild from Figma"): read the Screen with `GET /elements/:id?only=views.meta` (add `fields` only when needed); for a Figma View read `?only=views` once instead (`views.meta` has no URL), and print small responses directly. Design, write with the HTML-only `PUT` (Step 4). Skip fields work (Step 5) and don't load further modeling skills.
 
 ## Step 3 — Design the page
 
@@ -58,7 +58,7 @@ Design for the board's **1024x768 (4:3)** preview, not a thumbnail; desktop fill
 Guidelines:
 - **Static, view-only:** no JavaScript or interactivity beyond static HTML; sandbox blocks scripts/form submission.
 - **Omit `<html>`, `<head>`, `<body>`**; server adds them.
-- Prefer inline styles (`style="..."`); small `<style>` block allowed. No CSS frameworks, CDN links or external files.
+- Put repeated component styles (cards, chips, rows, icons) in one small `<style>` block with classes; inline `style` for one-offs. Keep decorative icons to simple one-line shapes. No CSS frameworks, CDN links or external files.
 - **Desktop width by default:** no outer fixed/max width or auto-centred narrow card. Use `width:100%` or block default, ordinary padding. Inner layout may use grid/percentages/flex. For mobile, use the rule below. Prefer realistic full-bleed background (e.g. light gray) over bare white form. Put the page background on the outermost element, and size content by itself: no `min-height:768px`/`100vh` to fill the page. The board fits the visible content and fills the rest of the preview with that background colour.
 - **Mobile layout:** detect mobile intent from the request, Screen name/content, existing HTML, or available Figma/source-frame dimensions. Ask if cues conflict or are unclear. Preserve known source dimensions/aspect; otherwise use a centered portrait layout with `width:100%; max-width:390px`. Never stretch mobile content across the 1024px canvas.
 - **Stable HTML ids:** give relevant field controls and highlightable targets (e.g. inputs, buttons/links, key displayed values) unique, semantic `id` attributes when applicable. Keep them stable; omit them on decorative wrappers. IDs survive compaction and anchor highlights across layout changes.
@@ -79,7 +79,7 @@ Send serialized JSON; preserve HTML quotes/newlines.
 
 Use `PATCH /elements/:id?compact=true` `{ views: [...], fields: [...] }` only to change View metadata (names, URLs, order, `isFigmaDesign`, info), add/remove Views or change fields; send the full `views` list, preserving unrequested Views with their ids, order, URLs, `isFigmaDesign` and info. Fields follow Step 5, omit if unchanged. Without `compact` it returns the stored element, HTTP 200.
 
-Include ready HTML in the structure batch, on Screen creation or PATCH. A successful write (HTTP status) confirms persistence; read back sanitized markup (`GET /elements/:id?only=views`) only when rendering details need verification.
+Include ready HTML in the structure batch, on Screen creation or PATCH. A successful write (HTTP 200/201) confirms persistence; never read back unless rendering details need verification (`GET /elements/:id?only=views`).
 
 **State-change action highlight:** highlight the button that executes the slice's Command in red using the Screen occurrence's `viewHighlights`, not button CSS. For repeated row buttons in a table representing a list, highlight only the first data row's Command button, not later rows. Give it a stable HTML id; merge `{ id: "<button id>", color: "red" }` into its View's highlights, preserving unrelated targets/Views. Apply to the copy when modeling a linked occurrence; never change other occurrences' highlights. Ask if the Command button or View is unclear; report missing/URL-only targets rather than guessing. API details: [Elements](../em-board-api.md#elements).
 

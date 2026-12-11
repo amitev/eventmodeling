@@ -19,21 +19,23 @@ test('init ignores temporary folders without overwriting or duplicating existing
   fs.mkdirSync(sourceDir);
   fs.writeFileSync(path.join(sourceDir, 'skill.txt'), 'test');
   const cases = [
-    [null, '.em/.slices\n.em/.tmp\n.em/.tasks\n'],
-    ['# keep\n.em/.slices', '# keep\n.em/.slices\n.em/.tmp\n.em/.tasks\n'],
-    ['/.em/.tmp/\n', '/.em/.tmp/\n.em/.slices\n.em/.tasks\n'],
-    ['/.em/.tasks/\n', '/.em/.tasks/\n.em/.slices\n.em/.tmp\n'],
-    ['/.em/\n', '/.em/\n'],
-    ['.em/*\n', '.em/*\n'],
-    ['.em/*\n!.em/.tmp/\n', '.em/*\n!.em/.tmp/\n.em/.tmp\n'],
-    ['.em/*\n!.em/.tasks/\n', '.em/*\n!.em/.tasks/\n.em/.tasks\n'],
+    [null, '.em/.slices\n.em/.tmp\n.em/.tasks\n.claude/skills/em-cli\n'],
+    ['# keep\n.em/.slices', '# keep\n.em/.slices\n.em/.tmp\n.em/.tasks\n.claude/skills/em-cli\n'],
+    ['/.em/.tmp/\n', '/.em/.tmp/\n.em/.slices\n.em/.tasks\n.claude/skills/em-cli\n'],
+    ['/.em/.tasks/\n', '/.em/.tasks/\n.em/.slices\n.em/.tmp\n.claude/skills/em-cli\n'],
+    ['/.em/\n', '/.em/\n.claude/skills/em-cli\n'],
+    ['.em/*\n', '.em/*\n.claude/skills/em-cli\n'],
+    ['.em/*\n!.em/.tmp/\n', '.em/*\n!.em/.tmp/\n.em/.tmp\n.claude/skills/em-cli\n'],
+    ['.em/*\n!.em/.tasks/\n', '.em/*\n!.em/.tasks/\n.em/.tasks\n.claude/skills/em-cli\n'],
+    ['.claude/skills/em-cli/\n', '.claude/skills/em-cli/\n.em/.slices\n.em/.tmp\n.em/.tasks\n'],
   ];
   for (const [index, [initial, expected]] of cases.entries()) {
     const cwd = path.join(root, String(index));
     fs.mkdirSync(cwd);
     const file = path.join(cwd, '.gitignore');
     if (initial !== null) fs.writeFileSync(file, initial);
-    installSkills({ cwd, sourceDir });
+    const installed = installSkills({ cwd, sourceDir });
+    assert.equal(installed.dir, path.join(cwd, '.claude', 'skills', 'em-cli'));
     assert.equal(fs.readFileSync(file, 'utf8'), expected);
     const rerun = installSkills({ cwd, sourceDir });
     assert.equal(fs.readFileSync(file, 'utf8'), expected);

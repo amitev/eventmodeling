@@ -38,7 +38,7 @@ There is no combined "Order Management" or "Payment Processing" slice.
 
 ## Dependencies
 
-`node .claude/skills/model-check/check.mjs --chapter Orders --dependencies` prints one line per slice:
+`node .claude/skills/em-cli/model-check/check.mjs --chapter Orders --dependencies` prints one line per slice:
 
 ```
 Dependencies between slices (through Events only):

@@ -17,7 +17,7 @@ Follow [HTTP request rules](../em-board-api.md#http-requests).
 From the repository root with the server running:
 
 ```sh
-node .claude/skills/model-check/check.mjs [--base http://localhost:3300] [--context <context id>] [--chapter <chapter id or name>] --dependencies
+node .claude/skills/em-cli/model-check/check.mjs [--base http://localhost:3300] [--context <context id>] [--chapter <chapter id or name>] --dependencies
 ```
 
 By default, this checks every Chapter. Read the relevant Chapter content and element details through the API when you need fields, scenarios, `info` or Notes. Do not assume arrows prove business sequence or correctness.

@@ -22,7 +22,7 @@ Read `eventmodeling-core-rules` first; lookups: `model-navigation`. Follow `html
 ## Step 2 — Fingerprint
 
 ```
-node .claude/skills/screen-restyle/fingerprint.mjs --context <context id or name> [--chapter <id or name>] --base-screen <id or name> [--base-view <id or name>]
+node .claude/skills/em-cli/screen-restyle/fingerprint.mjs --context <context id or name> [--chapter <id or name>] --base-screen <id or name> [--base-view <id or name>]
 ```
 
 Prints base fonts/colours/radii, then each View's match level (`base colours present 3/8, same fonts: no`). Skip matching Views and URL/placeholders; count changes by View. Multiple base Views require `--base-view`.

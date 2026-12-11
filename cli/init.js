@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { DATA_DIR } from './board/model-store.js';
 import { allowClaudePermissions } from './agent/harnesses/claude.js';
 
-export const SKILLS_DIR = fileURLToPath(new URL('../.claude/skills', import.meta.url));
-export const DEFAULT_TARGET = path.join('.claude', 'skills');
+export const SKILLS_DIR = fileURLToPath(new URL('../.claude/skills/em-cli', import.meta.url));
+export const DEFAULT_TARGET = path.join('.claude', 'skills', 'em-cli');
 export const MANIFEST = '.em-cli.json';
 
 const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -21,7 +21,7 @@ function readManifest(file) {
   }
 }
 
-const IGNORED_FOLDERS = ['.em/.slices', '.em/.tmp', '.em/.tasks'];
+const IGNORED_FOLDERS = ['.em/.slices', '.em/.tmp', '.em/.tasks', '.claude/skills/em-cli'];
 
 function ignoreFolders(cwd) {
   const file = path.join(cwd, '.gitignore');
@@ -31,7 +31,12 @@ function ignoreFolders(cwd) {
     let ignored = false;
     for (const pattern of patterns) {
       const name = pattern.replace(/^!/, '').replace(/^\//, '');
-      if (name === folder || name === '.em' || name === '.em/*') ignored = !pattern.startsWith('!');
+      if (
+        name === folder
+        || (folder.startsWith('.em/') && (name === '.em' || name === '.em/*'))
+      ) {
+        ignored = !pattern.startsWith('!');
+      }
     }
     return !ignored;
   });

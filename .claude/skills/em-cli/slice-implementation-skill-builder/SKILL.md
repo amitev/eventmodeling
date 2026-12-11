@@ -30,7 +30,7 @@ Generate **three backend-only skills**: state change, state read, automation (in
 
 ## Step 1 — Read the base
 
-Read all four `reference/` files; `GET /api/model/rules` for `fieldTypes`/`fieldFlags`. Look for existing `.claude/skills/implement-*`, `stack-*.md`; show contents and ask replace/extend/keep. **Change nothing yet.**
+Read all four `reference/` files; `GET /api/model/rules` for `fieldTypes`/`fieldFlags`. Look for existing `.claude/skills/em-cli/implement-*`, `stack-*.md`; show contents and ask replace/extend/keep. **Change nothing yet.**
 
 ## Step 2 — Interview
 
@@ -51,7 +51,7 @@ Cover **every topic**, following up to concrete names/versions/commands/paths; i
 | 11 | **Commands to run** | Exact build/test/lint/run verification commands, or none |
 | 12 | **Cross-cutting** | Logging, configuration, authn/authz, time source, other shared rules |
 | 13 | **Existing code** (existing project only) | Path, read permission, conventions to follow (**user confirms findings**) |
-| 14 | **Output** | **User chooses** skill names (suggest `implement-state-change`, `implement-state-read`, `implement-automation`; implementation skill names must not include a technology name), location (suggest `.claude/skills/`), replacements, shared decisions file or not (suggest `.claude/skills/stack-<tech>.md`, link `../stack-<tech>.md`) |
+| 14 | **Output** | **User chooses** skill names (suggest `implement-state-change`, `implement-state-read`, `implement-automation`; implementation skill names must not include a technology name), location (suggest `.claude/skills/em-cli/`), replacements, shared decisions file or not (suggest `.claude/skills/em-cli/stack-<tech>.md`, link `../stack-<tech>.md`) |
 
 Answer opens dependency (e.g. library needs database): add topic, ask. **Order flexible, coverage mandatory.**
 
