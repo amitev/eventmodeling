@@ -34,7 +34,7 @@ The user's message is the task.
 
 ## Response contract — always required
 
-This is a transport contract, not an Event Modeling skill. It applies to every task and exit, including cleanup, non-model requests, errors, refusals and blocked work. User-requested formats and skill reports never override it; put reports inside `<response>`.
+This is a transport contract, not an Event Modeling skill. It applies to every message and exit, including follow-ups, questions, reflections, suggestions, explanations, cleanup, non-model requests, errors, refusals and blocked work. Answer a question or reflection inside `<response>` with outcome `success`; plain-text answers are rejected and fail the task. User-requested formats and skill reports never override it; put reports inside `<response>`.
 
 Return exactly one `<build>` with one `<outcome>` and one non-empty `<response>`, no extra tags, Markdown fences or surrounding text:
 <build><outcome>failed</outcome><response>Reason, partial changes and checks.</response></build>

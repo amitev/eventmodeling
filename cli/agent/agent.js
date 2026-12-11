@@ -136,7 +136,8 @@ function logOutput(dialect, stdout) {
 async function runHarness(dialect, model, prompt, children, taskId, signal, requireResume = false, systemPrompt) {
   if (verbosity >= 1) {
     if (systemPrompt) console.log(`${dialect.label} system prompt: ${systemPrompt}`);
-    console.log(`${dialect.label} prompt: ${prompt}`);
+    // Modeling tasks log the user prompt at every verbosity when they start.
+    else console.log(`${dialect.label} prompt: ${prompt}`);
   }
   const args = await dialect.args(model, prompt, taskId, requireResume, systemPrompt);
   signal?.throwIfAborted();
@@ -351,6 +352,7 @@ async function modelTask(url, agentId, task, dialect, model, children, signal) {
   const endpoint = `/api/agents/${encodeURIComponent(agentId)}/modeling-tasks/${encodeURIComponent(task.id)}`;
   try {
     console.log(`Modeling "${task.label}". Task: ${task.id}`);
+    console.log(`${dialect.label} prompt: ${task.prompt}`);
     const scoped = await fetch(new URL(`${endpoint}/scope?turnId=${encodeURIComponent(task.turnId)}`, url), {
       redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
     });
