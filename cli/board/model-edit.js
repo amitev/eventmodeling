@@ -1178,6 +1178,9 @@ function sliceSummary(ix, id) {
   };
 }
 
+const compactBody = (value) => Object.fromEntries(Object.entries(value).filter(([key]) =>
+  ['id', 'from', 'to', 'removed', 'moved', 'clearedHighlights'].includes(key)));
+
 function ops(model, { body: b }) {
   const { ops: list, compact = false, verify } = body(b, ['ops', 'compact', 'verify']);
   if (!Array.isArray(list) || !list.length) throw bad('ops must be a list of requests, not empty');
@@ -1210,11 +1213,7 @@ function ops(model, { body: b }) {
         if (bindings.some(([name]) => names.has(name))) throw bad('as or its Chapter aliases are already in use');
         for (const [name, id] of bindings) names.set(name, id);
       }
-      results.push(compact ? {
-        status: out.status,
-        body: Object.fromEntries(Object.entries(out.body).filter(([key]) =>
-          ['id', 'from', 'to', 'removed', 'moved', 'clearedHighlights'].includes(key))),
-      } : out);
+      results.push(compact ? { status: out.status, body: compactBody(out.body) } : out);
     } catch (e) {
       if (e instanceof HttpError) throw new HttpError(e.status, `ops[${i}]: ${e.message}`);
       throw e;
@@ -1224,6 +1223,23 @@ function ops(model, { body: b }) {
   const ix = index(model);
   const ids = [...new Set(substitute(verify, names))];
   return { results, slices: ids.map((id) => sliceSummary(ix, id)) };
+}
+
+const ELEMENT_KEYS = ['name', 'info', 'icon', 'isList', 'views', 'views.meta', 'selectedView', 'viewHighlights',
+  'markdown', 'color', 'fields', 'lane', 'x', 'connectsTo', 'copyOf', 'scenarios'];
+
+// `only` lists element keys to return, with `id` and `type` always; `views.meta` is `views` without HTML.
+function getElement(model, { params, query }) {
+  const element = structuredClone(found(index(model).elements, params.id, 'element').element);
+  if (query.only === undefined) return element;
+  const keys = typeof query.only === 'string' ? query.only.split(',').map((key) => key.trim()) : [];
+  const unknown = keys.find((key) => !ELEMENT_KEYS.includes(key));
+  if (!keys.length || unknown !== undefined) throw bad(`only must list keys of ${ELEMENT_KEYS.join(', ')}`);
+  return {
+    id: element.id, type: element.type,
+    ...Object.fromEntries(keys.filter((key) => key !== 'views.meta' && key in element).map((key) => [key, element[key]])),
+    ...(keys.includes('views.meta') && !keys.includes('views') ? viewSummary(element) : {}),
+  };
 }
 
 // ---------- Routes ----------
@@ -1242,7 +1258,7 @@ export const ROUTES = [
   R('PATCH', '/tasks/:id', patchTask),
   R('DELETE', '/tasks/:id', deleteTask),
   R('GET', '/chapters/:id', getChapter, read),
-  R('GET', '/elements/:id', (model, { params }) => structuredClone(found(index(model).elements, params.id, 'element').element), read),
+  R('GET', '/elements/:id', getElement, read),
   R('POST', '/contexts', createContext, created),
   R('PATCH', '/contexts/:id', patchContext),
   R('DELETE', '/contexts/:id', deleteContext),
@@ -1292,8 +1308,11 @@ export function findRoute(method, path) {
 // Runs a route on `model` and returns { status, body }. The model is put in canonical order first,
 // so the result shows items as they are stored.
 export function execute(model, { route, params }, query, requestBody, stamp) {
+  const compact = route.write ? query?.compact : undefined;
+  if (compact !== undefined && compact !== 'true' && compact !== 'false') throw bad('compact must be true or false');
   const out = route.run(model, { params, query, body: requestBody });
   canonical(model);
   if (stamp) stamp();
-  return { status: route.status, body: structuredClone(typeof out === 'function' ? out(model) : out) };
+  const result = structuredClone(typeof out === 'function' ? out(model) : out);
+  return { status: route.status, body: compact === 'true' ? compactBody(result) : result };
 }

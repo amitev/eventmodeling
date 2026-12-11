@@ -137,7 +137,8 @@ Requirements and learnings for skills and agent workflows, not board or server b
 - **A16.3** Skills use S3.13's per-View metadata and S3.15's View-specific HTML route; never send removed top-level `html`, `url` or `highlights`.
 - **A16.4** `screen-restyle` fingerprints/counts Views, requires `--base-view` for multiple base Views and excludes all base Screen Views. Restyle HTML Views only; preserve other Views and shared fields.
 - **A16.5** Copies share Views but own `selectedView` and `viewHighlights`; no interaction links or implicit model migration.
-- **A16.6** `html-screen` uses available Figma MCP design output only for `isFigmaDesign: true` Views with a URL; otherwise, keep the current workflow.
+- **A16.6** `html-screen` uses available Figma MCP design output only for `isFigmaDesign: true` Views with a URL; otherwise, keep the current workflow. It calls interaction/prototype tools only when prototype behaviour is requested.
+- **A16.7** `html-screen` writes HTML changes with the HTML-only `PUT` by default; `PATCH` (with `?compact=true`) only for View metadata, adding/removing Views or fields. HTML-only rebuilds read `?only=views.meta`, skip fields work and load no extra modeling skills.
 
 ## 17. Mobile Screen Layout
 

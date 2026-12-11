@@ -28,7 +28,7 @@ Confirm target View when several exist; for a new Screen, agree View names/state
 
 ## Step 2 — If updating an existing screen, load its current HTML first
 
-`GET /elements/:id`: ordered `views: [{ id, name, info?, html?, url?, isFigmaDesign? }]`, plus shared `fields`. HTML takes precedence; URL is fallback when HTML is blank.
+`GET /elements/:id` (`?only=views.meta,fields` when HTML isn't needed): ordered `views: [{ id, name, info?, html?, url?, isFigmaDesign? }]`, plus shared `fields`. HTML takes precedence; URL is fallback when HTML is blank.
 - Preserve HTML look/structure except requested changes.
 - Keep fields for Step 5.
 
@@ -46,6 +46,10 @@ Skip unless Step 1 supplied a reference.
 ## Figma design input
 
 When designing a View with `isFigmaDesign: true`, check whether Figma MCP tools are available. If available and the View has a URL, ask Figma MCP for its HTML design and use the response in Steps 3–4. If the tools or URL are unavailable, follow the existing workflow. When the flag is false, do not call Figma MCP.
+
+Call interaction/prototype tools (e.g. `get_interaction_context`) only when the user asks for prototype behaviour; mockups are static. Start the design read in parallel with the Screen lookup (Step 1/2) once the Figma node is known.
+
+**HTML-only rebuild** (existing View, only its HTML changes, e.g. "rebuild from Figma"): read the Screen with `GET /elements/:id?only=views.meta` (add `fields` only when needed), design, write with the HTML-only `PUT` (Step 4). Skip fields work (Step 5) and don't load further modeling skills.
 
 ## Step 3 — Design the page
 
@@ -71,11 +75,11 @@ Send serialized JSON; preserve HTML quotes/newlines.
 
 **Updating an existing screen**
 
-`PATCH /elements/:id` `{ views: [...], fields: [...] }`; preserve unrequested Views and their ids/order. Set target View's `html`; preserve its URL, `isFigmaDesign` and info. Fields follow Step 5, omit if unchanged. Returns stored element, HTTP 200.
+**Default for HTML changes:** `PUT /contexts/:contextId/screens/:id/views/:viewId/html` `{ html: "<markup>" }` (View ids: `GET /elements/:id?only=views.meta`). It leaves other Views, URLs and fields untouched. Returns `{ html, clearedHighlights? }`.
 
-HTML-only alternative: `PUT /contexts/:contextId/screens/:id/views/:viewId/html` `{ html: "<markup>" }`.
+Use `PATCH /elements/:id?compact=true` `{ views: [...], fields: [...] }` only to change View metadata (names, URLs, order, `isFigmaDesign`, info), add/remove Views or change fields; send the full `views` list, preserving unrequested Views with their ids, order, URLs, `isFigmaDesign` and info. Fields follow Step 5, omit if unchanged. Without `compact` it returns the stored element, HTTP 200.
 
-Include ready HTML in the structure batch, on Screen creation or PATCH. Use its summary to confirm persisted HTML; read back sanitized markup only when needed to verify rendering details.
+Include ready HTML in the structure batch, on Screen creation or PATCH. A successful write (HTTP status) confirms persistence; read back sanitized markup (`GET /elements/:id?only=views`) only when rendering details need verification.
 
 **State-change action highlight:** highlight the button that executes the slice's Command in red using the Screen occurrence's `viewHighlights`, not button CSS. For repeated row buttons in a table representing a list, highlight only the first data row's Command button, not later rows. Give it a stable HTML id; merge `{ id: "<button id>", color: "red" }` into its View's highlights, preserving unrelated targets/Views. Apply to the copy when modeling a linked occurrence; never change other occurrences' highlights. Ask if the Command button or View is unclear; report missing/URL-only targets rather than guessing. API details: [Elements](../em-board-api.md#elements).
 
@@ -91,7 +95,7 @@ Errors 400/404/409/412/422: read `error`, fix cause, retry; never silently leave
 
 ## Step 5 — Define field data lineage (mandatory)
 
-**Every new/updated Screen needs fields for all shown/entered data, named exactly as in mockup.** Title-only Screen with no fields remains a lineage placeholder despite complete-looking HTML.
+**Every new Screen, and every update that changes shown/entered data, needs fields for all of it, named exactly as in mockup** (not for pure restyling or HTML-only rebuilds with unchanged data). Title-only Screen with no fields remains a lineage placeholder despite complete-looking HTML.
 
 Field: `{ name, type?, list?, id?, optional?, generated?, pii?, technical?, fields? }`; types `string`, `integer`, `decimal`, `boolean`, `date`, `datetime`, `uuid`, `object` (nested `fields`). `list: true` for lists; flags default `false`.
 - Read Model → Screen: use its fields, never invent.

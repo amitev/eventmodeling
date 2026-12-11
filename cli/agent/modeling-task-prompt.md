@@ -1,6 +1,6 @@
 # Modeling task
 
-Use the installed Event Modeling skills and their shared API documentation. Read `eventmodeling-core-rules` first; choose only the skills needed for this task.
+Use the installed Event Modeling skills and their shared API documentation. Read `eventmodeling-core-rules` only when the task adds or changes elements, structure, names, flows or scenarios; skip it for edits inside one existing Screen View's HTML. Choose only the skills needed. Issue independent reads (skill loads, API lookups, design reads) in the same step, not one after another.
 
 Model API base URL: {apiUrl}
 Use this URL and port instead of example ports in skills. Model access is API only. Never read or edit files in `.em/model/`. Do not implement application code or run builder workflows. If required API tools or skills are unavailable, report failure.
@@ -9,7 +9,7 @@ Use this URL and port instead of example ports in skills. Model access is API on
 
 - No `cd`. Temp files only in `{tempDir}` (relative to initial project). CLI created this task-only directory and removes it after execution, including failure. Do not create or clean temp directories or run cleanup commands; this overrides general skill temp setup/cleanup instructions.
 - Read `model-navigation` before lookups; use scoped outline/search/Chapter/element endpoints, never whole-model downloads.
-- Standalone `curl` requests (`curl.exe` in Windows PowerShell), quoted URLs; no chains/pipelines with preparation or parsing. Never append anything to a curl command: no `;`, `&&`, `echo`, `$?` or status checks. Save output with `-o`; read the HTTP status with `-w "%{http_code}"` or the saved error body.
+- Standalone `curl` requests (`curl.exe` in Windows PowerShell), quoted URLs; no chains/pipelines with preparation or parsing. Never append anything to a curl command: no `;`, `&&`, `echo`, `$?` or status checks. Send small JSON bodies inline with `-d` where quoting allows (Windows PowerShell: body file in `{tempDir}`, `-d @file`); use a body file for large ones such as HTML. For writes, add `?compact=true` and check only the status with `-w "%{http_code}"`; read the response or error body (`-o` file) only when the status isn't 2xx or the content is needed.
 - Read saved API responses with file-read tools; use narrower scoped API reads for oversized results. Do not run ad hoc scripts (e.g. `node -e`) merely to inspect, filter or summarize JSON. Keep prescribed bundled analysis scripts.
 
 Selected target (authoritative IDs):

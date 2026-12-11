@@ -43,7 +43,7 @@ After reporting findings, offer Tasks; skip if none.
 | `/outline?detail=chapters&context=` | Context `{ id, name, chapters }`; Chapter `{ id, name, x, y }`. Same filter; default `detail=full` |
 | `/search?q=&type=&context=` | `[{ id, type, name, chapterId, sliceId, lane }]`; `q`: case-insensitive name substring; `type`: element type; `context`: Context id |
 | `/chapters/:id?screenContent=&slice=` | No `slice` query: stored Chapter. With `slice=<sliceId>`: `{ chapter, context, slices }`; `chapter` includes lanes, `context` excludes tasks, `slices` contains only requested slice (404 if absent). `screenContent=false` omits Screen `html` |
-| `/elements/:id` | Stored element, copy's own entry |
+| `/elements/:id?only=` | Stored element, copy's own entry. `only`: comma list of element keys (`name`, `info`, `icon`, `isList`, `views`, `views.meta`, `selectedView`, `viewHighlights`, `markdown`, `color`, `fields`, `lane`, `x`, `connectsTo`, `copyOf`, `scenarios`) returns `id`, `type` and those keys; `views.meta` = `views: [{ id, name, hasHtml, hasUrl, isFigmaDesign }]`, no HTML |
 | `/tasks?context=` | `[{ context, id, title, description, status, chapter }]`; omitted filter = all Contexts. Context order, then creation order |
 | `/tasks/:id` | Stored task `{ id, title, description, status, chapter }` |
 | `/contexts/:id?screenContent=` | `application/yaml`: one `---` document/Chapter, sorted by `x`, `y`, `id`; empty if none. Default `screenContent=true`; `false` omits Screen `html` |
@@ -52,7 +52,7 @@ After reporting findings, offer Tasks; skip if none.
 
 ## Editing writes
 
-Unknown body keys/ids: 400; unknown path ids: 404. Board-pull validation. Returns stored item + `ETag` unless noted; creation: 201.
+Unknown body keys/ids: 400; unknown path ids: 404. Board-pull validation. Returns stored item + `ETag` unless noted; creation: 201. Add `?compact=true` to any request below to get only present `id`, `from`, `to`, `removed`, `moved`, `clearedHighlights`; use it when the stored item is not needed.
 
 | Request | Body | Effect / limits / result |
 |---|---|---|
