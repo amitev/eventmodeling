@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { useBackdropClose, useModalFocus } from './popup.js';
+import { CloseButton } from './CloseButton.jsx';
 
 // Font scale shared by all Markdown editors and previews (CSS variable --md-scale), kept in localStorage.
 const SCALE_KEY = 'eventModelingMarkdownScale';
@@ -34,6 +35,16 @@ const useMarkdownScale = () => useSyncExternalStore(
   (listener) => { scaleListeners.add(listener); return () => scaleListeners.delete(listener); },
   () => markdownScale
 );
+
+export function ScaleButtons() {
+  const scale = useMarkdownScale();
+  return (
+    <span className="md-scale">
+      <button type="button" title="Smaller text" aria-label="Smaller text" disabled={scale <= SCALE_MIN} onClick={() => setMarkdownScale(scale - SCALE_STEP)}>A−</button>
+      <button type="button" title="Larger text" aria-label="Larger text" disabled={scale >= SCALE_MAX} onClick={() => setMarkdownScale(scale + SCALE_STEP)}>A+</button>
+    </span>
+  );
+}
 
 // Links in the info preview open in a new tab, without access to the board.
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
@@ -421,6 +432,7 @@ export function InfoDialog({ title, initial, initialReading = false, readOnly = 
             </svg>
           </button>
           )}
+          <CloseButton onClose={onCancel} />
         </div>
         <div className={`info-panes${reading ? ' reading' : ''}`}>
           <div className="info-left" hidden={reading}>

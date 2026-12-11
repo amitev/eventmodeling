@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useReactFlow } from '@xyflow/react';
 import { useBackdropClose, useModalFocus } from '../dialogs/popup.js';
+import { CloseButton } from '../dialogs/CloseButton.jsx';
 import { ExampleList, ExampleTree, FreeEntries } from './ExampleTree.jsx';
 import { exampleLines, fitExample, previewOfRows, rowsOf, valueOfRows } from '../model/examples.js';
 import { KINDS, membersOf, sliceOf, slices } from '../model/model.js';
@@ -198,7 +199,7 @@ export function ScenariosView({ scenarios, elements, onClose }) {
   return createPortal(
     <div className="info-backdrop" {...backdrop}>
       <div ref={modal} tabIndex={-1} className="scenarios-view" role="dialog" aria-modal="true" aria-label="Scenarios">
-        <div className="info-title">Scenarios</div>
+              <div className="info-title">Scenarios<CloseButton onClose={onClose} /></div>
         <div className="sv-body">
           {scenarios.length ? (
             scenarios.map((s) => (

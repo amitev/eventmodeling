@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RobotIcon } from '../AgentIcons.jsx';
-import { MarkdownEditor, renderMarkdown } from './InfoDialog.jsx';
+import { MarkdownEditor, renderMarkdown, ScaleButtons } from './InfoDialog.jsx';
+import { CloseButton } from './CloseButton.jsx';
 import { useBackdropClose, useBelowHeader, useModalFocus, useOutsideClose } from './popup.js';
 
 const STATUS = {
@@ -235,7 +236,7 @@ export function ModelingTaskComposer({ target, agents, onSend, onClose }) {
           }
         }}
       >
-        <div className="info-title">Agent Task <small>Enter or Ctrl+S submits - Shift+Enter new line</small></div>
+        <div className="info-title">Agent Task <small>Enter or Ctrl+S submits - Shift+Enter new line</small><CloseButton onClose={onClose} /></div>
         <div className="modeling-task-target">{target.label}</div>
         <div className="modeling-task-agent">
           {modelers.length ? (
@@ -394,7 +395,7 @@ export function ModelingTasksDialog({ queue, agents, buttonRef, headerRef, onClo
         }
       }}
     >
-      <div className="info-title">Agent Tasks</div>
+      <div className="info-title"><span>Agent Tasks</span> <ScaleButtons /><CloseButton onClose={onClose} /></div>
       {queue.error && <div className="tasks-error" role="alert">{queue.error}</div>}
       <div className="tasks-body">
         {queue.tasks.length ? (

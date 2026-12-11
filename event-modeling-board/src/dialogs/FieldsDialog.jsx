@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackdropClose, useModalFocus } from './popup.js';
+import { CloseButton } from './CloseButton.jsx';
 import { FIELD_FLAGS, FIELD_TYPES, OBJECT, cloneFields, newField } from '../model/fields.js';
 
 // The draft carries editing-only keys: `_k` (React key), `_new` and `_propagate` (a top-level
@@ -171,7 +172,7 @@ export function useFieldsDraft(initial, parent) {
   return { fields, error, edit, counter, getFromParent, validate };
 }
 
-export function FieldsEditor({ title, draft, parent, parentConflicts = [], sourceNames = new Map() }) {
+export function FieldsEditor({ title, draft, parent, parentConflicts = [], sourceNames = new Map(), onClose }) {
   const { fields, error, edit, counter, getFromParent } = draft;
   return (
     <div className="fields-editor">
@@ -186,6 +187,7 @@ export function FieldsEditor({ title, draft, parent, parentConflicts = [], sourc
         >
           Get from parent
         </button>
+        {onClose && <CloseButton onClose={onClose} />}
       </div>
       {parentConflicts.length > 0 && (
         <div className="fields-conflicts" role="status">
@@ -247,7 +249,7 @@ export function FieldsDialog({ title, initial, parent, parentConflicts, sourceNa
   return createPortal(
     <div className="info-backdrop" {...backdrop}>
       <div ref={modal} tabIndex={-1} className="fields-dialog" role="dialog" aria-modal="true" aria-label="Fields">
-        <FieldsEditor title={title} draft={draft} parent={parent} parentConflicts={parentConflicts} sourceNames={sourceNames} />
+              <FieldsEditor title={title} draft={draft} parent={parent} parentConflicts={parentConflicts} sourceNames={sourceNames} onClose={onClose} />
         <div className="info-actions">
           <button type="button" className="primary" title="Save (Ctrl+S)" onClick={save}>
             Save

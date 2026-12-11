@@ -76,11 +76,8 @@ Never flag candidates on count alone: inspect Events/fields/scenarios for multip
 
 Comment on central element; arrow per Step 4.2 **only for concern about one specific edge**.
 
-## Step 4
 
-TODO
-
-## Step 5 — Report back to the user
+## Step 4 — Report back to the user
 
 **With chat:** report = 4.0 message (count in text, questions in snippet); after answers, briefly state applied model changes. **Without chat:** after comments, summarize:
 

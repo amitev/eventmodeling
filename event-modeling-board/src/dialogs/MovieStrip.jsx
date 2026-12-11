@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackdropClose, useModalFocus } from './popup.js';
+import { CloseButton } from './CloseButton.jsx';
 import { MOCKUP_W, MOCKUP_H } from '../model/mockup.js';
 import { ScreenFrame } from '../nodes/ScreenFrame.jsx';
 
@@ -118,6 +119,7 @@ export function MovieStrip({ screens, onClose }) {
   return createPortal(
     <div className="info-backdrop" {...backdrop}>
       <div ref={modal} tabIndex={-1} className={`movie-dialog${maximized ? ' maximized' : ''}`} role="dialog" aria-modal="true" aria-label="Screens">
+        <CloseButton onClose={onClose} />
         <div className="movie-head">
           <div className="movie-title">Screens</div>
           <div className="movie-count">

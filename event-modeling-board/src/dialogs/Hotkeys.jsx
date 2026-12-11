@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackdropClose, useModalFocus } from './popup.js';
+import { CloseButton } from './CloseButton.jsx';
 
 // Keys that add an element of that type to the selected Cell (R5a.11).
 export const CELL_ADD_KEYS = { s: 'screen', c: 'command', r: 'read_model', q: 'read_model', e: 'event', p: 'processor', n: 'notes' };
@@ -189,7 +190,7 @@ export function HotkeysDialog({ onClose }) {
         aria-modal="true"
         aria-label="Hotkeys"
       >
-        <div className="info-title">Hotkeys</div>
+        <div className="info-title">Hotkeys<CloseButton onClose={onClose} /></div>
         <div className="hotkeys-body">
           {HOTKEYS.map(({ group, keys }) => (
             <section key={group}>

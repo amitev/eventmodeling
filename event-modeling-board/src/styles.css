@@ -488,6 +488,21 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   position: absolute; z-index: 2; top: 6px; right: 8px; width: 22px; height: 22px; padding: 0;
   border: 1px solid #aab; border-radius: 3px; background: #fff; color: #556; cursor: pointer; line-height: 1;
 }
+.dialog-close {
+  display: grid; place-items: center; flex: none; width: 26px; height: 26px; margin-left: auto; padding: 0 0 3px;
+  border: 0; border-radius: 4px; background: none; cursor: pointer; line-height: 1; font-size: 26px; font-weight: 300; color: #889;
+}
+.dialog-close:hover { background: #ececf2; }
+.info-maximize + .dialog-close, small + .dialog-close, .fields-parent + .dialog-close { margin-left: 0; }
+.movie-dialog > .dialog-close { position: absolute; z-index: 2; top: 14px; right: 14px; }
+.movie-dialog { position: relative; }
+.fields-editor .info-title .fields-parent { margin-left: auto; }
+.tasks-dialog .info-title .md-scale { display: flex; align-items: center; gap: 4px; }
+.tasks-dialog .info-title .md-scale button {
+  min-width: 28px; height: 26px; padding: 0 6px; cursor: pointer; font-weight: 700; line-height: 1;
+  border: 0; border-radius: 4px; background: none; color: #556;
+}
+.tasks-dialog .info-title .md-scale button:disabled { opacity: 0.35; cursor: default; }
 .scenario-form {
   flex: 1 1 50%; min-width: 0; box-sizing: border-box; overflow-y: auto; padding: 8px 24px 16px;
   display: flex; flex-direction: column; gap: 14px;
@@ -831,7 +846,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 }
 .modeling-task-followup .modeling-task-command { margin-top: 6px; margin-bottom: 4px; }
 .modeling-task-editor { display: flex; flex-direction: column; min-height: 100px; height: 220px; overflow: auto; }
-.modeling-task-editor .info-editor { font-size: calc(14px * var(--md-scale, 1)); }
+.modeling-task-editor .info-editor { font-size: calc(clamp(13px, 1vw, 24px) * var(--md-scale, 1)); }
 .modeling-task-composer .info-actions button:disabled { opacity: 0.5; cursor: default; }
 .modeling-task-response { margin-top: 10px; overflow-wrap: anywhere; }
 .modeling-task-response .info-preview { padding-bottom: 0; }
@@ -841,7 +856,10 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .modeling-tasks .modeling-task-item { margin-top: 0; }
 .modeling-tasks .modeling-task-item > summary,
 .modeling-tasks .modeling-task-item > summary strong { cursor: pointer; }
-.modeling-tasks .info-preview { font-size: calc(14px * var(--md-scale, 1)); }
+.modeling-tasks { font-size: calc(clamp(13px, 1vw, 24px) * var(--md-scale, 1)); }
+.modeling-tasks .task-location { font-size: 0.85em; }
+.modeling-tasks .task-heading > button, .modeling-tasks .task-heading > select { font-size: 1em; height: auto; min-height: 28px; }
+.modeling-tasks .info-title .md-scale button { font-size: 13px; }
 .modeling-tasks .tasks-body { flex: 1 0 auto; overflow: visible; }
 .modeling-task-turn { padding: 1px 12px; margin-top: 10px; border-left: 3px solid #d6e5fa; background: #f8fafc; border-radius: 4px; }
 .modeling-task-turn > .task-location { display: flex; align-items: center; gap: 6px; }
@@ -1015,7 +1033,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   background: #fff; border-radius: 6px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35); overflow: hidden;
 }
 .fields-editor { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
-.fields-editor .info-title { justify-content: space-between; }
+.fields-editor .info-title { gap: 8px; }
 .fields-toolbar { display: flex; justify-content: flex-end; padding: 8px 14px; border-bottom: 1px solid #ddd; }
 .fields-editor .fields-parent { padding: 4px 12px; border: 1px solid #999; border-radius: 4px; background: #fff; cursor: pointer; }
 .fields-editor .fields-parent:disabled { opacity: 0.4; cursor: default; }

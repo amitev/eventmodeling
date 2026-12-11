@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackdropClose, useModalFocus, useOutsideClose } from './popup.js';
+import { CloseButton } from './CloseButton.jsx';
 import { URL_SANDBOX, isWebUrl } from '../model/mockup.js';
 import { beautifyHtml } from '../model/beautify.js';
 import { inspectHtml, retainHighlights, toggleHighlight } from '../../../cli/board/html-highlights.js';
@@ -336,6 +337,7 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
               )}
             </svg>
           </button>
+          <CloseButton onClose={onCancel} />
         </div>
         <div className="screen-views-bar">
           <button type="button" title="Previous view" aria-label="Previous view" disabled={!view || views[0]?.id === viewId} onClick={() => stepView(-1)}>
