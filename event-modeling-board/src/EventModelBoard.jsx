@@ -1252,7 +1252,7 @@ function Board() {
         const shown = n.data.copyOf ? byId.get(n.data.copyOf)?.data ?? {} : n.data;
         return (shown.views?.length ? shown.views : [{}]).map((view) => ({
           id: `${n.id}:${view.id ?? ''}`, name: [shown.name?.trim(), view.name].filter(Boolean).join(' — '),
-          html: view.html ? highlightHtml(view.html, screenViewHighlights(n.data, view.id)) : undefined, url: view.url,
+          html: view.html ? highlightHtml(view.html, screenViewHighlights(n.data, view.id)) : undefined, url: view.url, isFigmaDesign: view.isFigmaDesign,
         }));
       });
   }, [nodes, movieId]);

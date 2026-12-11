@@ -9,6 +9,7 @@ test('Screen view URL is only used when HTML is blank', () => {
   assert.equal(screenViewUsesUrl({ html: '<p>Preview</p>', url: 'https://example.com' }), false);
   assert.equal(screenViewUsesUrl({ html: '  ', url: 'https://example.com' }), true);
   assert.equal(screenViewUsesUrl({ url: 'https://example.com' }), true);
+  assert.equal(screenViewUsesUrl({ url: 'https://www.figma.com/design/abc123', isFigmaDesign: true }), false);
   assert.equal(screenViewUsesUrl({ html: '<p>Preview</p>' }), false);
 });
 

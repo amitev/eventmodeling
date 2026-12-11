@@ -356,7 +356,7 @@ export function StickyNode({ id, data, selected }) {
       ) : (
         <div ref={bodyRef} className={`sticky-body${isScreen && hasMockup ? ' has-mockup' : ''}${scrolls && selected ? ' nowheel' : ''}`}>
         {(!isScreen || !hasMockup) && shown.fields?.length > 0 && <FieldList fields={shown.fields} />}
-        {isScreen && hasMockup && <ScreenPreview html={screenView.html} url={screenView.url} highlights={screenViewHighlights(data, screenView.id)} title={`${shown.name || 'Screen'} — ${screenView.name}`} />}
+        {isScreen && hasMockup && <ScreenPreview html={screenView.html} url={screenView.url} isFigmaDesign={screenView.isFigmaDesign} highlights={screenViewHighlights(data, screenView.id)} title={`${shown.name || 'Screen'} — ${screenView.name}`} />}
         </div>
       )}
     </div>

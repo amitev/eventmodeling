@@ -47,6 +47,7 @@ function Card({ screen, width, state, live, onClick }) {
               title={screen.name || 'Screen mockup'}
               html={screen.html ? screen.html + KEY_RELAY : undefined}
               url={screen.url}
+              isFigmaDesign={screen.isFigmaDesign}
               width={width}
               height={height}
               scripted

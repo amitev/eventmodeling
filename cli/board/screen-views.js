@@ -23,7 +23,7 @@ export const isFigmaDesignUrl = (value) => {
   }
 };
 
-export const screenViewUsesUrl = (view) => !text(view?.html) && text(view?.url);
+export const screenViewUsesUrl = (view) => !view?.isFigmaDesign && !text(view?.html) && text(view?.url);
 
 export function validateViews(views, fail, path = 'views') {
   if (!Array.isArray(views)) return fail(path, 'must be a list');

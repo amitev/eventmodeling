@@ -102,8 +102,8 @@ function observeContent(doc, report) {
   };
 }
 
-export function ScreenFrame({ html, url, title, width, height, className, scripted = false }) {
-  const previewUrl = screenViewUsesUrl({ html, url }) ? url : undefined;
+export function ScreenFrame({ html, url, isFigmaDesign, title, width, height, className, scripted = false }) {
+  const previewUrl = screenViewUsesUrl({ html, url, isFigmaDesign }) ? url : undefined;
   const id = useId();
   const token = useMemo(() => `${id}-${Math.random()}`, [id, html, previewUrl, scripted]);
   const frame = useRef(null);
@@ -165,7 +165,7 @@ export function ScreenFrame({ html, url, title, width, height, className, script
         title={title}
         sandbox={previewUrl ? URL_SANDBOX : scripted ? MOVIE_HTML_SANDBOX : HTML_INSPECTION_SANDBOX}
         scrolling="no"
-        {...(previewUrl ? { src: previewUrl } : { srcDoc: html + relay })}
+        {...(previewUrl ? { src: previewUrl } : { srcDoc: (html ?? '') + relay })}
         onLoad={loaded}
         style={{ width: MOCKUP_W, height: MOCKUP_H, transform: `translate(${fit.x}px, ${fit.y}px) scale(${fit.scale})` }}
       />

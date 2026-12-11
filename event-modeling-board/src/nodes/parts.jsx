@@ -337,7 +337,7 @@ export function CopyContextButton({ elementId, sliceId, chapterId, className = '
 }
 
 // HTML previews fit content; URL previews retain the full-page viewport (R3.8).
-export function ScreenPreview({ html, url, title, highlights }) {
+export function ScreenPreview({ html, url, isFigmaDesign, title, highlights }) {
   const content = useMemo(() => html ? highlightHtml(html, highlights) : html, [html, highlights]);
   const box = useRef(null);
   const [size, setSize] = useState({ width: 158, height: 118 });
@@ -371,6 +371,7 @@ export function ScreenPreview({ html, url, title, highlights }) {
           title={title}
           html={content}
           url={url}
+          isFigmaDesign={isFigmaDesign}
           width={size.width}
           height={size.height}
         />
