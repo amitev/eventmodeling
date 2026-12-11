@@ -71,3 +71,4 @@ Rule IDs retain their original numbers.
 - **S2.61** Follow-up harness prompt carries latest message and unchanged scope with `followUp: true`. Use resumed conversation context, reread current model, and apply only latest request. Never resend prior turns as new instructions.
 - **S2.62** Modeling harness prompt (`-p`) is the raw user message only, so slash commands (e.g. `/wdyt`) expand. The packaged template (S2.51) goes in the harness system prompt (Claude: `--append-system-prompt`), on every turn including resumed ones. Template has no user-task section.
 - **S2.63** `DELETE /api/modeling-tasks/:taskId` removes the conversation; returns 204. Missing: 404. Only after `done`, `failed`, `needs-information` or `decision-required`; otherwise 409. Persist as S2.54.
+- **S2.64** If a modeling task fails after harness output, log the harness response to stderr at every verbosity. Also log it when reporting the result fails.

@@ -91,6 +91,8 @@ test('modeling task temp directories are prepared and cleaned before reporting s
       let stream;
       let report;
       let remainingAtReport;
+      const errors = [];
+      t.mock.method(console, 'error', (...args) => errors.push(args.join(' ')));
       const task = {
         id: 'task', label: 'Sales', prompt: 'Review',
         turnId: name === 'follow-up' ? 'second-turn' : 'task',
@@ -145,9 +147,13 @@ test('modeling task temp directories are prepared and cleaned before reporting s
       await runAgent({ port: 3300, name: 'Mozart', model: 'test', agentType: 'modeler' });
       assert.equal(report.status, expectedStatus);
       assert.equal(report.turnId, task.turnId);
+      if (expectedStatus === 'failed') {
+        assert.ok(errors.some((line) => line.includes('Claude response:\n')));
+      }
       if (name === 'invalid response') {
         assert.equal(report.response, null);
         assert.match(report.error, /Invalid modeling task response/);
+        assert.ok(errors.some((line) => line.includes('Claude response:\ninvalid')));
       } else {
         const responses = {
           failure: 'Could not finish the review.',

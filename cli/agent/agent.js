@@ -335,6 +335,19 @@ async function modelTask(url, agentId, task, dialect, model, children, signal) {
   let cost;
   let currency;
   let tempDir;
+  let output;
+  let responseLogged = false;
+  const logResponse = () => {
+    if (output === undefined || responseLogged) return;
+    let text = output;
+    try {
+      text = dialect.parseResponse(output).result;
+    } catch {
+      // Keep the raw harness output when its envelope cannot be parsed.
+    }
+    console.error(`${dialect.label} response:\n${text.trimEnd()}`);
+    responseLogged = true;
+  };
   const endpoint = `/api/agents/${encodeURIComponent(agentId)}/modeling-tasks/${encodeURIComponent(task.id)}`;
   try {
     console.log(`Modeling "${task.label}". Task: ${task.id}`);
@@ -352,7 +365,7 @@ async function modelTask(url, agentId, task, dialect, model, children, signal) {
     tempDir = await mkdtemp(path.join(tempRoot, 'modeling-'));
     signal.throwIfAborted();
     const systemPrompt = modelingPrompt(template, new URL('/api/model', url).href, target, tempDir);
-    const output = await runHarness(dialect, model, task.prompt, children, task.id, signal, task.turns.length > 1, systemPrompt);
+    output = await runHarness(dialect, model, task.prompt, children, task.id, signal, task.turns.length > 1, systemPrompt);
     ({ status, response, cost, currency } = parseModelingResponse(dialect, output));
   } catch (e) {
     if (signal.aborted) return;
@@ -370,6 +383,7 @@ async function modelTask(url, agentId, task, dialect, model, children, signal) {
       }
     }
   }
+  if (status === 'failed') logResponse();
   if (signal.aborted) return;
   try {
     const reported = await fetch(new URL(`${endpoint}/${status}`, url), {
@@ -383,6 +397,7 @@ async function modelTask(url, agentId, task, dialect, model, children, signal) {
     await reported.body?.cancel();
     if (!reported.ok) throw new Error(`HTTP ${reported.status}`);
   } catch (e) {
+    logResponse();
     console.error(`Could not report modeling task "${task.id}": ${e.message}`);
   }
 }
