@@ -139,4 +139,9 @@ Requirements and learnings for skills and agent workflows, not board or server b
 - **A16.5** Copies share Views but own `selectedView` and `viewHighlights`; no interaction links or implicit model migration.
 - **A16.6** `html-screen` uses available Figma MCP design output only for `isFigmaDesign: true` Views with a URL; otherwise, keep the current workflow.
 
+## 17. Mobile Screen Layout
+
+- **A17.1** `html-screen` detects mobile intent from the request, Screen name/content, existing HTML or source-frame dimensions; ask if unclear.
+- **A17.2** Preserve known mobile source dimensions/aspect; otherwise, center a portrait layout capped at 390px. Never stretch it across the board canvas.
+
 Board rules: [Fields](./MODELING_BOARD.md#9-fields). API rules: [Editing API](./SERVER.md#4-editing-api).

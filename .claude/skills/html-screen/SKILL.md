@@ -39,7 +39,7 @@ Skip unless Step 1 supplied a reference.
 2. `GET /elements/:id`; confirm reference View if several (copy: read original). Shell-filter its HTML for `<style>` blocks and repeated header/navigation/buttons/inputs/tables/cards; never print whole document (`model-navigation`).
 3. URL-only reference: no reusable styling; explain and ask. No mockup: report.
 4. **Take look:** background, colours, fonts/sizes, spacing, borders/radii/shadows; shared components' styling, classes and markup patterns (buttons, inputs, labels, tables, cards, header/navigation/footer). Copy only used CSS.
-5. **Not content, layout or width:** no reference texts/data/field names/headings. Step 3 full-width rule stays; narrow reference card becomes inner-panel styling. Layout only if explicitly requested ("same layout").
+5. **Not content, layout or width:** no reference texts/data/field names/headings or width/layout. Step 3 determines target sizing, including mobile handling. Narrow reference card becomes inner-panel styling. Layout only if explicitly requested ("same layout").
 6. **Never change reference.** Updating target with a reference restyles look only; preserve target content/structure.
 7. Multiple references: ask which look wins conflicts.
 
@@ -49,13 +49,14 @@ When designing a View with `isFigmaDesign: true`, check whether Figma MCP tools 
 
 ## Step 3 — Design the page
 
-Design a real full-size page, not thumbnail: **1024x768 (4:3)**, then board scales down. Overflow is clipped, no scrolling. Fit realistic scale (e.g. 16px body text, generous padding). Named reference's look must read as same product.
+Design for the board's **1024x768 (4:3)** preview, not a thumbnail; desktop fills the canvas, then board scales it down. Overflow is clipped, no scrolling. Fit realistic scale (e.g. 16px body text, generous padding). Named reference's look must read as same product.
 
 Guidelines:
 - **Static, view-only:** no JavaScript or interactivity beyond static HTML; sandbox blocks scripts/form submission.
 - **Omit `<html>`, `<head>`, `<body>`**; server adds them.
 - Prefer inline styles (`style="..."`); small `<style>` block allowed. No CSS frameworks, CDN links or external files.
-- **Full width by default:** no outer fixed/max width or auto-centred narrow card. Use `width:100%` or block default, ordinary padding. Specific width only when user explicitly requests (e.g. mobile layout, 420px card). Inner layout may use grid/percentages/flex. Prefer realistic full-bleed background (e.g. light gray) over bare white form. Put the page background on the outermost element, and size content by itself: no `min-height:768px`/`100vh` to fill the page. The board fits the visible content and fills the rest of the preview with that background colour.
+- **Desktop width by default:** no outer fixed/max width or auto-centred narrow card. Use `width:100%` or block default, ordinary padding. Inner layout may use grid/percentages/flex. For mobile, use the rule below. Prefer realistic full-bleed background (e.g. light gray) over bare white form. Put the page background on the outermost element, and size content by itself: no `min-height:768px`/`100vh` to fill the page. The board fits the visible content and fills the rest of the preview with that background colour.
+- **Mobile layout:** detect mobile intent from the request, Screen name/content, existing HTML, or available Figma/source-frame dimensions. Ask if cues conflict or are unclear. Preserve known source dimensions/aspect; otherwise use a centered portrait layout with `width:100%; max-width:390px`. Never stretch mobile content across the 1024px canvas.
 - **Stable HTML ids:** give relevant field controls and highlightable targets (e.g. inputs, buttons/links, key displayed values) unique, semantic `id` attributes when applicable. Keep them stable; omit them on decorative wrappers. IDs survive compaction and anchor highlights across layout changes.
 - Server **removes on every write**; never rely on:
   - tags `script`, `noscript`, `title`, `meta`, `base`, `template`, `iframe`, `object`, `embed`, and `link` unless it is a stylesheet;
