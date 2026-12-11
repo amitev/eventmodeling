@@ -73,3 +73,5 @@ Rule IDs retain their original numbers.
 - **S2.63** `DELETE /api/modeling-tasks/:taskId` removes the conversation; returns 204. Missing: 404. Only after `done`, `failed`, `needs-information` or `decision-required`; otherwise 409. Persist as S2.54.
 - **S2.64** If a modeling task fails after harness output, log the harness response to stderr at every verbosity. Also log it when reporting the result fails.
 - **S2.65** When a modeling task starts, log `Modeling "<label>". Task: <id>`, then its user prompt, to stdout at every verbosity. Level 1 does not repeat the prompt (S2.41).
+- **S2.66** Put S2.51's response contract first in the modeling template, before skills, execution rules and target. Include literal XML examples for all four outcomes. Distinguish answering user questions (`success`, no model change needed) from asking for facts (`needs-information`) or choices (`decision-required`).
+- **S2.67** Keep modeling template token-efficient: compact wording, no repeated rules; preserve S2.51–S2.53, S2.55–S2.56, S2.61–S2.62 and S2.66 constraints.
