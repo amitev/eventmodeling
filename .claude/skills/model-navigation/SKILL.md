@@ -27,7 +27,7 @@ Follow [HTTP request rules](../em-board-api.md#http-requests).
 | Element content | `/elements/:id` | Stored element: `fields`, `info`, `isList?`, Screen `views`/`selectedView`/`viewHighlights`, `markdown`, `scenarios`, `connectsTo`, `copyOf` |
 | Chapter content | `/chapters/:id?screenContent=false` | Stored Chapter without View HTML |
 | Context content | `/contexts/:id?screenContent=false` | Multi-document YAML, one document per Chapter |
-| Screens | `/contexts/:id/screens` | Screen metadata + `views: [{ id, name, hasHtml, hasUrl }]`, `selectedView?`; no content. Copies resolve original name/Views across Contexts; own identity/location/selection. Filters: `?name=`, `?contains=true`, `?chapter=` |
+| Screens | `/contexts/:id/screens` | Screen metadata + `views: [{ id, name, hasHtml, hasUrl, isFigmaDesign }]`, `selectedView?`; no content. Copies resolve original name/Views across Contexts; own identity/location/selection. Filters: `?name=`, `?contains=true`, `?chapter=` |
 | Screen mockup | `/contexts/:id/screens/:screenId` | Full ordered `views`; copy resolves original definitions, own selection/highlights |
 | Types, lanes, arrows, colours, field types | `/rules` | Read once per session |
 

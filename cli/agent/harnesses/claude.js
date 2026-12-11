@@ -5,6 +5,7 @@ import path from 'node:path';
 const SETTINGS_FILE = path.join('.claude', 'settings.json');
 const CLAUDE_PERMISSIONS = [
   'Read', 'Write', 'Edit', 'Grep', 'Glob',
+  'mcp__plugin_figma_figma__*',
   'Bash(curl *http://localhost*)',
   'Bash(curl *http://127.0.0.1*)',
   'Bash(rm .em/.tmp/*)',

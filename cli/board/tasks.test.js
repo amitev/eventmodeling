@@ -131,7 +131,7 @@ test('one compact batch builds and verifies a new Chapter without echoing HTML o
   assert.deepEqual([summary.chapter, summary.id, summary.type], [ch, slice, 'STATE_CHANGE']);
   const elements = new Map(summary.elements.map((e) => [e.id, e]));
   assert.deepEqual(elements.get(screen).connectsTo, [command]);
-  assert.deepEqual(elements.get(screen).views, [{ id: 'default', name: 'Default', hasHtml: true, hasUrl: false }]);
+  assert.deepEqual(elements.get(screen).views, [{ id: 'default', name: 'Default', hasHtml: true, hasUrl: false, isFigmaDesign: false }]);
   assert.deepEqual(elements.get(command).fields, ['plan']);
   assert.deepEqual(elements.get(command).connectsTo, [event]);
   assert.deepEqual(elements.get(spec).scenarios, [

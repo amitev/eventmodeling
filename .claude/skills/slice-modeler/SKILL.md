@@ -105,7 +105,7 @@ Prepare Step 3 before sending `POST /ops`; include ready HTML and scenarios usin
 
 Required unless the user explicitly excludes them. Use the owning skills to prepare ops:
 
-- **HTML:** invoke `html-screen` once per in-scope original Screen, including a reused original with blank HTML. Pass known ids, fields, confirmed behavior and any user-named style reference; do not ask the user to select already identified elements. Resolve copies first; never write HTML to a copy. Preserve existing designs. Confirm before replacing a URL.
+- **HTML:** invoke `html-screen` once per in-scope original Screen, including a reused original with blank HTML. Pass known ids, fields, confirmed behavior and any user-named style reference; do not ask the user to select already identified elements. Resolve copies first; never write HTML to a copy. Preserve URL and `isFigmaDesign`; `html-screen` owns HTML edits and Figma MCP use.
 - **GWT:** invoke `scenarios` for every in-scope original Command, including automation/translation. Pass known Chapter, slice, Command, output/prior Events, Spec lane/container ids, rules and fields. Use same-Chapter non-copy elements; report cross-Chapter limits and never move originals. Ensure a success scenario and one rejection for each documented precondition failure. Rejections use `then: []` + `error`; recorded business failures use a Then Event + `error: null`. Use synthetic field-based examples. Reuse existing coverage; never duplicate or overwrite scenarios unasked.
 - No GWT for state-read slices. Ask or report blocked for missing permissions or undecided behavior.
 
@@ -113,7 +113,7 @@ Required unless the user explicitly excludes them. Use the owning skills to prep
 
 1. Check expected type, lanes and arrows in the batch summary; use a scoped outline only for missing structure. `null`: fix missing element/arrow except an intentional copied-fact-only entry slice (`em-connections`).
 2. Check field lineage and `copyOf` against the summary and known originals. For missing detail across multiple elements, read the Chapter once; omit HTML unless needed. Adjust originals via `element-fields`. Confirm reuse follows core rules, including direct reuse without a redundant Read Model copy.
-3. Confirm `html-screen` verified persisted HTML and field matches for each in-scope original; copies resolve to those originals. A placeholder is incomplete. Report unresolved URL-replacement permission as blocked.
+3. Confirm `html-screen` verified persisted HTML and field matches for each in-scope original; copies resolve to those originals. A placeholder is incomplete.
 4. Confirm `scenarios` verified success and documented-rejection coverage for each in-scope Command, with valid references/examples and mutually exclusive Then Events/error. A container or scenario count alone does not prove coverage.
 5. Run `model-check` for the target Chapter(s), report findings and verify the HTML/GWT requirements above separately. Missing required HTML or scenarios means the requested modeling work is incomplete, unless explicitly excluded. Retry failed writes or report partial completion and the exact blocker; never report placeholders or planned scenarios as created.
 6. Report slice (id/name/type/Chapter), elements (id/type/name/lane), automatic/explicit arrows, inherited fields, generated/reused HTML originals and copies, scenario names/coverage, explicit exclusions, gaps (no field source, unfed Read Model, uncertain arrow), and automatic board updates (pull behavior: API reference).

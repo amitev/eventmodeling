@@ -4,7 +4,25 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { parseBuildResponse, runAgent } from './agent.js';
-import { claude } from './harnesses/claude.js';
+import { allowClaudePermissions, claude } from './harnesses/claude.js';
+
+test('Claude settings preapprove Figma MCP tools without replacing existing permissions', async (t) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'em-claude-permissions-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const settingsPath = path.join(root, '.claude', 'settings.json');
+  await fs.mkdir(path.dirname(settingsPath), { recursive: true });
+  await fs.writeFile(settingsPath, JSON.stringify({
+    otherSetting: true,
+    permissions: { allow: ['ExistingRule'] },
+  }));
+
+  assert.match(allowClaudePermissions(root), /Patched/);
+  const settings = JSON.parse(await fs.readFile(settingsPath, 'utf8'));
+  assert.equal(settings.otherSetting, true);
+  assert.ok(settings.permissions.allow.includes('ExistingRule'));
+  assert.ok(settings.permissions.allow.includes('mcp__plugin_figma_figma__*'));
+  assert.equal(allowClaudePermissions(root), null);
+});
 
 test('Claude task sessions use task UUIDs and resume existing transcripts', async (t) => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'em-claude-session-'));

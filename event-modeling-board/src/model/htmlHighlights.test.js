@@ -2,8 +2,29 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compactHtml } from '../../../cli/board/html-compact.js';
 import { extractHighlights, highlightHtml, highlightProblem, htmlStructure, inspectHtml, retainHighlights, toggleHighlight } from '../../../cli/board/html-highlights.js';
-import { reconcileScreenViews, screenViewHighlights } from '../../../cli/board/screen-views.js';
+import { isFigmaDesignUrl, reconcileScreenViews, screenViewHighlights, screenViewUsesUrl, viewSummary } from '../../../cli/board/screen-views.js';
 import { defaultScreenView } from './mockup.js';
+
+test('Screen view URL is only used when HTML is blank', () => {
+  assert.equal(screenViewUsesUrl({ html: '<p>Preview</p>', url: 'https://example.com' }), false);
+  assert.equal(screenViewUsesUrl({ html: '  ', url: 'https://example.com' }), true);
+  assert.equal(screenViewUsesUrl({ url: 'https://example.com' }), true);
+  assert.equal(screenViewUsesUrl({ html: '<p>Preview</p>' }), false);
+});
+
+test('Figma design URL detection excludes embed and lookalike hosts', () => {
+  assert.equal(isFigmaDesignUrl('https://www.figma.com/design/abc123/file'), true);
+  assert.equal(isFigmaDesignUrl('https://www.figma.com/design'), true);
+  assert.equal(isFigmaDesignUrl('https://embed.figma.com/design/abc123/file'), false);
+  assert.equal(isFigmaDesignUrl('https://www.figma.com.evil.test/design/abc123'), false);
+  assert.equal(isFigmaDesignUrl('https://example.test/?url=www.figma.com/design/abc123'), false);
+});
+
+test('Figma design state is included in Screen view summaries', () => {
+  assert.deepEqual(viewSummary({ views: [{ id: 'design', name: 'Design', isFigmaDesign: true }] }), {
+    views: [{ id: 'design', name: 'Design', hasHtml: false, hasUrl: false, isFigmaDesign: true }],
+  });
+});
 
 test('board Screen preview uses named Default regardless of order or editor selection', () => {
   const popup = { id: 'popup', name: 'Popup open', html: '<dialog open>Popup</dialog>' };

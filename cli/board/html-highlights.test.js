@@ -93,7 +93,9 @@ test('named views, independent copy state, board round trips, pushes and restart
   }
   assert.deepEqual(await new ModelStore(root).getScreen(second.id, copy.id), shown);
   const listing = await request('GET', `/contexts/${second.id}/screens?name=FORM`);
-  assert.deepEqual(listing[0].views, original.views.map(({ id, name }) => ({ id, name, hasHtml: true, hasUrl: false })));
+  assert.deepEqual(listing[0].views, original.views.map(({ id, name }) => ({
+    id, name, hasHtml: true, hasUrl: false, isFigmaDesign: false,
+  })));
   assert.equal(listing[0].selectedView, 'popup');
   const chapter = await request('GET', `/chapters/${exported.chapters.find((item) => item.context === first.id).id}?screenContent=false`);
   assert.ok(chapter.slices[0].elements[0].views.every((view) => !('html' in view)));
@@ -136,8 +138,8 @@ test('view validation and copy restrictions reject invalid writes atomically', a
     { views: 'wrong' }, { views: [{ id: '', name: 'Empty' }] },
     { views: [original.views[0], original.views[0]] },
     { views: [{ id: 'one', name: 'Same' }, { id: 'two', name: ' same ' }] },
-    { views: [{ id: 'one', name: 'One', html: '<p>Hello</p>', url: 'https://example.com' }] },
     { views: [{ id: 'one', name: 'One', url: 'javascript:alert(1)' }] },
+    { views: [{ id: 'one', name: 'One', isFigmaDesign: 'true' }] },
     ...[42, null, '', '   '].map((info) => ({ views: [{ id: 'one', name: 'One', info }] })),
     { selectedView: 'missing' },
     { viewHighlights: { missing: [{ id: 'close', color: 'blue' }] } },
@@ -149,6 +151,9 @@ test('view validation and copy restrictions reject invalid writes atomically', a
     await request('PATCH', resource, body, 400);
     assert.deepEqual(await request('GET', resource), original);
   }
+  const htmlWithFallback = { id: 'one', name: 'One', html: '<p>Hello</p>', url: 'https://example.com', isFigmaDesign: true };
+  await request('PATCH', resource, { views: [htmlWithFallback] });
+  assert.deepEqual((await request('GET', resource)).views, [htmlWithFallback]);
   await request('PATCH', `/elements/${copy.id}`, { views: [] }, 409);
   await request('PATCH', `/elements/${copy.id}`, { info: 'Forbidden' }, 409);
   const exported = await request('GET', '');
@@ -175,13 +180,14 @@ test('HTML edits clear only changed-view targets across Contexts and preserve st
   await request('PATCH', copyPath, { selectedView: 'popup', viewHighlights: {
     default: [{ id: 'entry', color: 'blue' }, { path: 'body/main[1]/button[1]', color: 'yellow' }], popup,
   } });
-  const views = [ { ...original.views[0], html: '<section><input id="entry"></section>' }, original.views[1] ];
+  const views = [ { ...original.views[0], html: '<section><input id="entry"></section>', url: 'https://example.com' }, original.views[1] ];
   const changed = await request('PATCH', sourcePath, { views });
   assert.deepEqual(changed.clearedHighlights, [copy.id]);
   assert.deepEqual(changed.viewHighlights, original.viewHighlights);
   assert.deepEqual((await request('GET', copyPath)).viewHighlights, { default: [{ id: 'entry', color: 'blue' }], popup });
   const saved = await request('PUT', `/contexts/${first.id}/screens/${original.id}/views/default/html`, { html: '<article><input id="entry"></article>' });
   assert.equal('clearedHighlights' in saved, false);
+  assert.equal((await request('GET', sourcePath)).views[0].url, 'https://example.com');
   const url = await request('PATCH', sourcePath, { views: [{ id: 'default', name: 'Default', url: 'https://example.com' }, original.views[1]] });
   assert.deepEqual(new Set(url.clearedHighlights), new Set([original.id, copy.id]));
   assert.deepEqual((await request('GET', copyPath)).viewHighlights, { popup });

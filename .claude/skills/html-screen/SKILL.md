@@ -28,9 +28,8 @@ Confirm target View when several exist; for a new Screen, agree View names/state
 
 ## Step 2 — If updating an existing screen, load its current HTML first
 
-`GET /elements/:id`: ordered `views: [{ id, name, info?, html? OR url? }]`, plus shared `fields`. Preserve View info on content edits.
+`GET /elements/:id`: ordered `views: [{ id, name, info?, html?, url?, isFigmaDesign? }]`, plus shared `fields`. HTML takes precedence; URL is fallback when HTML is blank.
 - Preserve HTML look/structure except requested changes.
-- URL-only View: writing HTML **removes its URL; ask first**.
 - Keep fields for Step 5.
 
 ## Step 2a — Style from another Screen (only when the user named one)
@@ -43,6 +42,10 @@ Skip unless Step 1 supplied a reference.
 5. **Not content, layout or width:** no reference texts/data/field names/headings. Step 3 full-width rule stays; narrow reference card becomes inner-panel styling. Layout only if explicitly requested ("same layout").
 6. **Never change reference.** Updating target with a reference restyles look only; preserve target content/structure.
 7. Multiple references: ask which look wins conflicts.
+
+## Figma design input
+
+When designing a View with `isFigmaDesign: true`, check whether Figma MCP tools are available. If available and the View has a URL, ask Figma MCP for its HTML design and use the response in Steps 3–4. If the tools or URL are unavailable, follow the existing workflow. When the flag is false, do not call Figma MCP.
 
 ## Step 3 — Design the page
 
@@ -67,7 +70,7 @@ Send serialized JSON; preserve HTML quotes/newlines.
 
 **Updating an existing screen**
 
-`PATCH /elements/:id` `{ views: [...], fields: [...] }`; preserve all unrequested Views and their ids/order. Replace target View's `url` with `html`; fields follow Step 5, omit if unchanged. Returns stored element, HTTP 200.
+`PATCH /elements/:id` `{ views: [...], fields: [...] }`; preserve unrequested Views and their ids/order. Set target View's `html`; preserve its URL, `isFigmaDesign` and info. Fields follow Step 5, omit if unchanged. Returns stored element, HTTP 200.
 
 HTML-only alternative: `PUT /contexts/:contextId/screens/:id/views/:viewId/html` `{ html: "<markup>" }`.
 

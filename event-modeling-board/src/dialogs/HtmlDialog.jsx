@@ -11,7 +11,7 @@ import { FieldsEditor, useFieldsDraft } from './FieldsDialog.jsx';
 import { SketchEditor } from './SketchEditor.jsx';
 import { sketchHtml } from '../model/sketch.js';
 import { randomId } from '../model/model.js';
-import { screenViewHighlights, validateViews } from '../../../cli/board/screen-views.js';
+import { isFigmaDesignUrl, screenViewHighlights, screenViewUsesUrl, validateViews } from '../../../cli/board/screen-views.js';
 
 // Pasted HTML loses its <script> tags (and their code): the preview is sandboxed anyway, but a
 // mockup has no use for scripts (R3.7).
@@ -42,10 +42,11 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
   const view = views.find((item) => item.id === viewId);
   const text = view?.html ?? '';
   const url = view?.url ?? '';
+  const usingUrl = screenViewUsesUrl(view);
   const highlights = screenViewHighlights({ viewHighlights }, viewId);
   const updateView = (patch) => setViews((items) => items.map((item) => item.id === viewId ? { ...item, ...patch } : item));
   const setText = (html) => updateView({ html });
-  const setUrl = (url) => updateView({ url });
+  const setUrl = (url) => updateView({ url, isFigmaDesign: isFigmaDesignUrl(url) });
   const setHighlights = (highlights) => setViewHighlights((previous) => {
     const entries = Object.entries(previous).filter(([id]) => id !== viewId);
     if (highlights.length) entries.push([viewId, highlights]);
@@ -70,8 +71,8 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
   const modal = useModalFocus();
   const urlInput = useRef(null);
   const focusUrl = useRef(false);
-  const usingUrl = url.trim() !== '';
   const pageUrl = usingUrl && isWebUrl(url.trim()) ? url.trim() : null; // what the preview shows
+  const validUrl = isWebUrl(url.trim()) ? url.trim() : null;
   const highlightModel = useMemo(() => inspectHtml(text, highlights), [text, highlights]);
   const picking = highlighting && !highlightsReadOnly && !reading && tab === 'content' && !usingUrl;
   const canSave = !readOnly || !highlightsReadOnly;
@@ -185,7 +186,7 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
   };
   useLayoutEffect(() => {
     if (!reading) {
-      const field = tab === 'fields' ? ':is(input, button):not(:disabled)' : tab === 'content' && usingUrl ? 'input' : 'textarea:not(:disabled)';
+      const field = tab === 'fields' ? ':is(input, button):not(:disabled)' : 'textarea:not(:disabled)';
       editors.current?.querySelector(`[role="tabpanel"]:not([hidden]) ${field}`)
         ?.focus({ preventScroll: true });
     }
@@ -215,8 +216,10 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
       setReading(false);
       return;
     }
-    const saved = views.map(({ id, name, html, url, info: viewInfo }) => ({
-      id, name: name.trim(), ...(viewInfo?.trim() ? { info: viewInfo } : {}), ...(url.trim() ? { url: url.trim() } : html.trim() ? { html } : {}),
+    const saved = views.map(({ id, name, html, url, info: viewInfo, isFigmaDesign }) => ({
+      id, name: name.trim(), ...(viewInfo?.trim() ? { info: viewInfo } : {}),
+      ...(html.trim() ? { html } : {}), ...(url.trim() ? { url: url.trim() } : {}),
+      ...(isFigmaDesign === true ? { isFigmaDesign: true } : {}),
     }));
     let error = '';
     try {
@@ -449,6 +452,51 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
               </button>
             </div>
           )}
+          <div className="screen-view-url">
+            <button
+              type="button"
+              className="screen-view-figma-toggle"
+              title={`Figma design: ${view?.isFigmaDesign ? 'on' : 'off'}`}
+              aria-label="Figma design"
+              aria-pressed={view?.isFigmaDesign === true}
+              disabled={!view || readOnly}
+              onClick={() => updateView({ isFigmaDesign: !view?.isFigmaDesign })}
+            >
+              <svg width="16" height="24" viewBox="0 0 32 48" aria-hidden="true">
+                <path fill="#f24e1e" d="M16 0H8a8 8 0 0 0 0 16h8z" />
+                <circle cx="24" cy="8" r="8" fill="#ff7262" />
+                <path fill="#a259ff" d="M16 16H8a8 8 0 0 0 0 16h8z" />
+                <circle cx="24" cy="24" r="8" fill="#1abcfe" />
+                <circle cx="8" cy="40" r="8" fill="#0acf83" />
+              </svg>
+            </button>
+            <div className="screen-view-url-input">
+              <input
+                ref={urlInput}
+                className={`html-url${urlInvalid ? ' invalid' : ''}`}
+                type="text"
+                inputMode="url"
+                spellCheck={false}
+                placeholder="URL fallback (http:// or https://)"
+                aria-label="URL"
+                aria-invalid={urlInvalid}
+                readOnly={readOnly}
+                disabled={!view}
+                value={url}
+                onChange={(e) => {
+                  setUrl(e.target.value);
+                  setUrlInvalid(false);
+                }}
+              />
+              {validUrl && (
+                <a className="html-open" href={validUrl} target="_blank" rel="noopener noreferrer" title="Open the page in a new tab" aria-label="Open URL in a new tab">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                    <path d="M9 2h5v5M14 2 7 9M12 9v4H3V4h4" />
+                  </svg>
+                </a>
+              )}
+            </div>
+          </div>
           {viewError && <span role="alert" className="html-highlight-error">{viewError}</span>}
         </div>
         <div className={`info-panes${reading ? ' reading' : ''}`}>
@@ -460,30 +508,6 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
               className="screen-editor-panel"
               hidden={tab !== 'content'}
             >
-              <div className="html-url-row">
-                <input
-                  ref={urlInput}
-                  className={`html-url${urlInvalid ? ' invalid' : ''}`}
-                  type="text"
-                  inputMode="url"
-                  spellCheck={false}
-                  placeholder="URL of a web page (http:// or https://), instead of the code"
-                  aria-label="URL"
-                  aria-invalid={urlInvalid}
-                  readOnly={readOnly}
-                  disabled={!view}
-                  value={url}
-                  onChange={(e) => {
-                    setUrl(e.target.value);
-                    setUrlInvalid(false);
-                  }}
-                />
-                {pageUrl && (
-                  <a className="html-open" href={pageUrl} target="_blank" rel="noopener noreferrer" title="Open the page in a new tab">
-                    Open ↗
-                  </a>
-                )}
-              </div>
               {readOnly && (
                 <div className="html-blocked-hint">
                   Shared content is read-only.{!highlightsReadOnly && " Save changes only this Screen's highlights."}
@@ -493,9 +517,9 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
                 className="info-editor html-code"
                 aria-label="Screen HTML"
                 spellCheck={false}
-                value={usingUrl ? '' : text}
-                placeholder={usingUrl ? 'The URL is used; the code editor is disabled' : '<h1>Hello</h1>'}
-                disabled={usingUrl || !view}
+                value={text}
+                placeholder="<h1>Hello</h1>"
+                disabled={!view}
                 readOnly={readOnly}
                 onChange={(e) => changeText(e.target.value)}
                 onPaste={readOnly ? undefined : onPaste}

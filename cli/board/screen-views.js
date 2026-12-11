@@ -11,6 +11,20 @@ export const isWebUrl = (value) => {
   }
 };
 
+export const isFigmaDesignUrl = (value) => {
+  if (typeof value !== 'string') return false;
+  try {
+    const url = new URL(value.trim());
+    return ['http:', 'https:'].includes(url.protocol)
+      && url.hostname === 'www.figma.com'
+      && /^\/design(?:\/|$)/i.test(url.pathname);
+  } catch {
+    return false;
+  }
+};
+
+export const screenViewUsesUrl = (view) => !text(view?.html) && text(view?.url);
+
 export function validateViews(views, fail, path = 'views') {
   if (!Array.isArray(views)) return fail(path, 'must be a list');
   const ids = new Set();
@@ -19,7 +33,7 @@ export function validateViews(views, fail, path = 'views') {
     const at = `${path}[${i}]`;
     if (!object(view)) return fail(at, 'must be an object');
     for (const key of Object.keys(view)) {
-      if (!['id', 'name', 'info', 'html', 'url'].includes(key)) fail(`${at}.${key}`, 'is not allowed');
+      if (!['id', 'name', 'info', 'html', 'url', 'isFigmaDesign'].includes(key)) fail(`${at}.${key}`, 'is not allowed');
     }
     if (!text(view.id) || ids.has(view.id)) fail(`${at}.id`, 'must be a unique non-empty text');
     ids.add(view.id);
@@ -28,7 +42,7 @@ export function validateViews(views, fail, path = 'views') {
     if (view.info !== undefined && !text(view.info)) fail(`${at}.info`, 'must be a non-empty text');
     if (view.html !== undefined && !text(view.html)) fail(`${at}.html`, 'must be a non-empty text');
     if (view.url !== undefined && !isWebUrl(view.url)) fail(`${at}.url`, 'must be an http:// or https:// address');
-    if (view.html !== undefined && view.url !== undefined) fail(at, 'a view has HTML or a URL, not both');
+    if (view.isFigmaDesign !== undefined && typeof view.isFigmaDesign !== 'boolean') fail(`${at}.isFigmaDesign`, 'must be a boolean');
   });
 }
 
@@ -46,7 +60,7 @@ export function validateViewState(element, source, fail, path = 'screen') {
     const view = views.find((item) => item.id === id);
     const problem = highlightProblem(highlights);
     if (problem || !highlights.length) fail(at, problem ?? 'omit empty highlights');
-    if (!view?.html || view.url) fail(at, 'highlights require an existing HTML view');
+    if (!view?.html) fail(at, 'highlights require an existing HTML view');
     if (inspectHtml(view.html, highlights).selected.length !== highlights.length) fail(at, 'highlight target is missing from the HTML');
   }
 }
@@ -58,7 +72,9 @@ export const screenViewHighlights = (instance, viewId) =>
   instance.viewHighlights && Object.hasOwn(instance.viewHighlights, viewId) ? instance.viewHighlights[viewId] : [];
 
 export const viewSummary = (source) => ({
-  views: (source.views ?? []).map(({ id, name, html, url }) => ({ id, name, hasHtml: !!html, hasUrl: !!url })),
+  views: (source.views ?? []).map(({ id, name, html, url, isFigmaDesign }) => ({
+    id, name, hasHtml: !!html, hasUrl: !!url, isFigmaDesign: isFigmaDesign === true,
+  })),
 });
 
 // Mutates only instance state, never shared definitions. Used on server and board drafts.

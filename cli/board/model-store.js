@@ -670,7 +670,7 @@ export class ModelStore {
     });
   }
 
-  // Replaces one View's HTML; other Views stay unchanged. Copies share read-only definitions.
+  // Updates one View's HTML; its URL and other Views stay unchanged. Copies share read-only definitions.
   async putScreenHtml(contextId, screenId, viewId, html) {
     if (typeof html !== 'string' || !html.trim()) throw new HttpError(400, 'Body must be { html: text }, not empty');
     const compact = extractHighlights(compactHtml(html)).html;
@@ -687,8 +687,7 @@ export class ModelStore {
       if (!before.some((view) => view.id === viewId)) throw new HttpError(404, `Unknown view "${viewId}"`);
       element.views = before.map((view) => {
         if (view.id !== viewId) return view;
-        const { url, ...rest } = view;
-        return { ...rest, html: compact };
+        return { ...view, html: compact };
       });
       const cleared = reconcileScreenViews(screens.map((s) => s.element), screenId, before, element.views);
       canonical(model);

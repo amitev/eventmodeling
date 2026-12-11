@@ -277,10 +277,12 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .sketch-canvas .sketch-column-handle { cursor: col-resize; stroke-dasharray: none; }
 .sketch-canvas .sketch-handle.nw, .sketch-canvas .sketch-handle.se { cursor: nwse-resize; }
 .sketch-canvas .sketch-handle.ne, .sketch-canvas .sketch-handle.sw { cursor: nesw-resize; }
-.html-url-row { display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #ddd; }
-.html-url { flex: 1; min-width: 0; padding: 6px 8px; font: 13px system-ui, sans-serif; border: 1px solid #ccd; border-radius: 4px; }
+.screen-view-url { display: flex; align-items: center; flex: 1 1 260px; gap: 6px; min-width: 0; padding-left: 12px; border-left: 1px solid #ccd; }
+.screen-view-url-input { position: relative; flex: 1; min-width: 0; }
+.html-url { box-sizing: border-box; width: 100%; min-width: 0; height: 28px; padding: 0 36px 0 8px; font: 13px system-ui, sans-serif; border: 1px solid #ccd; border-radius: 4px; }
 .html-url.invalid { border-color: #c62828; }
-.html-open { align-self: center; font-size: 12px; white-space: nowrap; }
+.html-open { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 28px; height: 28px; border-left: 1px solid #ccd; border-radius: 0 4px 4px 0; color: #556; }
+.html-open:hover { color: #174ea6; }
 .info-editor:disabled, .html-code[readonly] { background: #f1f2f6; }
 .info-editor:disabled { color: #99a; }
 .info-editor.html-code { font-size: 14px; }
@@ -1119,6 +1121,11 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 }
 .screen-views-bar button:hover:not(:disabled) { background: #ececf2; }
 .screen-views-bar button:disabled { opacity: 0.5; cursor: default; }
+.screen-views-bar .screen-view-figma-toggle { width: 28px; height: 28px; }
+.screen-views-bar .screen-view-figma-toggle[aria-pressed="true"] {
+  border-color: #a259ff;
+  background: #f0e5ff;
+}
 .screen-view-combo .screen-view-toggle {
   position: absolute; right: 0; top: 0; border: 0; border-left: 1px solid #aab; border-radius: 0 4px 4px 0;
 }

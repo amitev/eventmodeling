@@ -65,7 +65,7 @@ import { AgentCockpit } from './dialogs/AgentCockpit.jsx';
 import { cleanName } from './model/names.js';
 import { readSketch } from './model/sketch.js';
 import { highlightHtml } from '../../cli/board/html-highlights.js';
-import { reconcileScreenViews, screenViewHighlights, selectedScreenView } from '../../cli/board/screen-views.js';
+import { reconcileScreenViews, screenViewHighlights, screenViewUsesUrl, selectedScreenView } from '../../cli/board/screen-views.js';
 import { InfoDialog } from './dialogs/InfoDialog.jsx';
 import { FieldsDialog } from './dialogs/FieldsDialog.jsx';
 import { HtmlDialog } from './dialogs/HtmlDialog.jsx';
@@ -535,7 +535,7 @@ function Board() {
   const initialHtmlTab = useMemo(() => {
     if (screenInfo) return 'info';
     const view = htmlNode && selectedScreenView(htmlNode.data, htmlTarget.data);
-    return !htmlCopy && !overview && view && !view.url && readSketch(view.html ?? '').isSketch ? 'sketch' : 'content';
+    return !htmlCopy && !overview && view && !screenViewUsesUrl(view) && readSketch(view.html ?? '').isSketch ? 'sketch' : 'content';
   }, [screenInfo, htmlCopy, overview, htmlNode, htmlTarget]);
   const closeScreen = () => {
     if (screenInfo) setInfoId(null);

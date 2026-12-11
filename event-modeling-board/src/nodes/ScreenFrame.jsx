@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fitMockup, HTML_INSPECTION_SANDBOX, MOVIE_HTML_SANDBOX, URL_SANDBOX, MOCKUP_W, MOCKUP_H } from '../model/mockup.js';
+import { screenViewUsesUrl } from '../../../cli/board/screen-views.js';
 
 // Self-contained: movie frames run this function inside their opaque-origin sandbox.
 function observeContent(doc, report) {
@@ -102,8 +103,9 @@ function observeContent(doc, report) {
 }
 
 export function ScreenFrame({ html, url, title, width, height, className, scripted = false }) {
+  const previewUrl = screenViewUsesUrl({ html, url }) ? url : undefined;
   const id = useId();
-  const token = useMemo(() => `${id}-${Math.random()}`, [id, html, url, scripted]);
+  const token = useMemo(() => `${id}-${Math.random()}`, [id, html, previewUrl, scripted]);
   const frame = useRef(null);
   const stop = useRef(null);
   const timer = useRef(null);
@@ -123,22 +125,22 @@ export function ScreenFrame({ html, url, title, width, height, className, script
         accept(null, 'Invalid content size; showing the full page.');
       } else accept(b);
     };
-    if (scripted && !url) window.addEventListener('message', message);
+    if (scripted && !previewUrl) window.addEventListener('message', message);
     return () => {
       window.removeEventListener('message', message);
       stop.current?.();
       stop.current = null;
       clearTimeout(timer.current);
     };
-  }, [token, scripted, url]);
-  const relay = scripted && !url
+  }, [token, scripted, previewUrl]);
+  const relay = scripted && !previewUrl
     ? `<script>(function(){function start(){var stop=(${observeContent.toString()})(document,function(bounds){parent.postMessage({screenFit:{token:${JSON.stringify(token)},bounds:bounds}},"*")});addEventListener("pagehide",stop,{once:true})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start()})()</script>`
     : '';
   const loaded = () => {
     stop.current?.();
     stop.current = null;
     clearTimeout(timer.current);
-    if (url) return;
+    if (previewUrl) return;
     if (scripted) {
       if (received.current !== token) {
         timer.current = setTimeout(() => accept(null, 'Content could not be measured; showing the full page.'), 2000);
@@ -150,20 +152,20 @@ export function ScreenFrame({ html, url, title, width, height, className, script
     else stop.current = observeContent(doc, (bounds) => accept(bounds));
   };
   const current = measurement?.token === token ? measurement : null;
-  const fit = fitMockup(url ? null : current?.bounds, width, height);
+  const fit = fitMockup(previewUrl ? null : current?.bounds, width, height);
   // The frame may come from a sandboxed page: accept only a plain colour.
-  const background = !url && /^rgba?\([\d\s.,%/]+\)$/.test(current?.bounds?.background ?? '') ? current.bounds.background : null;
+  const background = !previewUrl && /^rgba?\([\d\s.,%/]+\)$/.test(current?.bounds?.background ?? '') ? current.bounds.background : null;
   return (
     <>
       {background && <div className="screen-frame-canvas" style={{ background }} />}
       <iframe
         ref={frame}
-        key={url ?? 'code'}
+        key={previewUrl ?? 'code'}
         className={className}
         title={title}
-        sandbox={url ? URL_SANDBOX : scripted ? MOVIE_HTML_SANDBOX : HTML_INSPECTION_SANDBOX}
+        sandbox={previewUrl ? URL_SANDBOX : scripted ? MOVIE_HTML_SANDBOX : HTML_INSPECTION_SANDBOX}
         scrolling="no"
-        {...(url ? { src: url } : { srcDoc: html + relay })}
+        {...(previewUrl ? { src: previewUrl } : { srcDoc: html + relay })}
         onLoad={loaded}
         style={{ width: MOCKUP_W, height: MOCKUP_H, transform: `translate(${fit.x}px, ${fit.y}px) scale(${fit.scale})` }}
       />
