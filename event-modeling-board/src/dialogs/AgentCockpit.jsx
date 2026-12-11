@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RobotIcon } from '../AgentIcons.jsx';
 import { useBelowHeader, useModalFocus, useOutsideClose } from './popup.js';
+import { CloseButton } from './CloseButton.jsx';
 
 const STATUS = { queued: 'Queued', running: 'In progress', done: 'Done', failed: 'Failed', blocked: 'Blocked', changed: 'Changed' };
 const buildable = (task) => !task || ['done', 'failed', 'changed'].includes(task.status);
@@ -244,7 +245,7 @@ export function AgentCockpit({ chapters, queue, buttonRef, headerRef, onClose })
     >
       <div className="cockpit-wrapper">
         <div className="cockpit-main">
-          <div className="info-title tasks-title"><span>Agent cockpit</span></div>
+          <div className="info-title tasks-title"><span>Agent cockpit</span><CloseButton onClose={onClose} /></div>
           <div className="cockpit-bulk">
             <BuildControl builders={queue.builders} label="Build selected slices" count={toBuild.length} onBuild={(builder) => build(toBuild, builder)} />
             <button type="button" disabled={!toRemove.length} onClick={() => remove(toRemove)}>{`Remove (${toRemove.length})`}</button>

@@ -494,7 +494,8 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 }
 .dialog-close:hover { background: #ececf2; }
 .info-maximize + .dialog-close, small + .dialog-close, .fields-parent + .dialog-close { margin-left: 0; }
-.movie-dialog > .dialog-close { position: absolute; z-index: 2; top: 14px; right: 14px; }
+.movie-dialog > .dialog-close, .agent-cockpit .dialog-close { position: absolute; z-index: 2; top: 14px; right: 14px; }
+.agent-cockpit .dialog-close { top: 7px; }
 .movie-dialog { position: relative; }
 .fields-editor .info-title .fields-parent { margin-left: auto; }
 .tasks-dialog .info-title .md-scale { display: flex; align-items: center; gap: 4px; }

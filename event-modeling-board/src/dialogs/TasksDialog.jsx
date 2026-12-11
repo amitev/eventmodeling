@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useBelowHeader, useModalFocus, useOutsideClose } from './popup.js';
+import { CloseButton } from './CloseButton.jsx';
 
 function TaskText({ value, multiline = false, onSave, onCancel }) {
   const [editing, setEditing] = useState(false);
@@ -125,6 +126,7 @@ export function TasksDialog({ contexts, chapters, contextId, buttonRef, headerRe
               </optgroup>
             ))}
           </select>
+          <CloseButton onClose={onClose} />
         </div>
         {error && <div className="tasks-error" role="alert">{error}</div>}
         {draft ? (
