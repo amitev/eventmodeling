@@ -183,13 +183,14 @@ function Board() {
       })
   ), [nodes]);
   useEffect(() => () => clearTimeout(edgeHoverTimer.current.timer), []);
+  // Saves the chosen id as is: contexts may still be loading from the server, so a missing one is not cleared.
   useEffect(() => {
     try {
-      localStorage.setItem(FILTER_KEY, filterId);
+      localStorage.setItem(FILTER_KEY, contextFilter);
     } catch {
       // ignore unavailable storage
     }
-  }, [filterId]);
+  }, [contextFilter]);
   const { screenToFlowPosition, getNodes, getEdges, getViewport, setViewport, setCenter, getZoom, fitBounds, getNodesBounds } = useReactFlow();
   // Fit view: the shown Chapters with their title and handle, which stand above a Chapter's own
   // box (R1.20), so they are not cut off.
