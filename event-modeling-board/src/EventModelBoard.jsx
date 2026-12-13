@@ -125,9 +125,57 @@ function CellHighlight({ cell }) {
   return createPortal(<div className="cell-highlight" style={{ left, top, width, height }} />, host);
 }
 
+function ZoomControlButtons() {
+  const zoom = useBoardStore((s) => s.transform[2]);
+  const { zoomIn: flowZoomIn, zoomOut: flowZoomOut, zoomTo } = useReactFlow();
+  const percentage = Math.round(zoom * 100);
+  const zoomIn = () => {
+    if (zoom < 0.2) {
+      zoomTo(zoom < 0.15 ? 0.15 : 0.2);
+      return;
+    }
+    flowZoomIn();
+  };
+  const zoomOut = () => {
+    if (zoom <= 0.2) {
+      zoomTo(zoom > 0.15 ? 0.15 : MIN_ZOOM);
+      return;
+    }
+    if (zoom / 1.2 < 0.2 - 1e-9) {
+      zoomTo(0.15);
+      return;
+    }
+    flowZoomOut();
+  };
+
+  return <>
+    <ControlButton
+      className="board-zoom-in"
+      title={`Zoom in (${percentage}%)`}
+      aria-label={`Zoom in (${percentage}%)`}
+      onClick={zoomIn}
+    >
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <path d="M6 1v10M1 6h10" />
+      </svg>
+    </ControlButton>
+    <ControlButton
+      className="board-zoom-out"
+      title={`Zoom out (${percentage}%)`}
+      aria-label={`Zoom out (${percentage}%)`}
+      onClick={zoomOut}
+    >
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <path d="M1 6h10" />
+      </svg>
+    </ControlButton>
+  </>;
+}
+
 const FILTER_KEY = 'event-model-board-context-filter';
 const SCREEN_HOVER_ZOOM_KEY = 'event-model-board-screen-hover-zoom';
 const NEW_CONTEXT = '__new-context__';
+const MIN_ZOOM = 0.1;
 // How far above a Chapter's box Fit view reaches, in px. The title (top -126px, 44px high) and the
 // handle (top -74px) stand above the box; 100 shows the handle and the lower part of the title.
 const CHAPTER_TITLE_RISE = 100;
@@ -2205,7 +2253,7 @@ function Board() {
           nodesConnectable={!overview}
           edgesReconnectable={!overview}
           defaultViewport={{ x: 20, y: 40, zoom: 0.6 }}
-          minZoom={0.2}
+          minZoom={MIN_ZOOM}
           maxZoom={2.88}
           ariaLabelConfig={{ 'controls.fitView.ariaLabel': 'Fit view (Shift+F)' }}
           snapToGrid
@@ -2217,7 +2265,8 @@ function Board() {
         >
           <CellHighlight cell={overview ? null : selectedCell} />
           <Background gap={20} />
-          <Controls onFitView={fitBoard}>
+          <Controls showZoom={false} onFitView={fitBoard}>
+            <ZoomControlButtons />
             <ControlButton
               className="screen-hover-zoom-toggle"
               title={screenHoverZoom ? 'Disable Screen hover zoom' : 'Enable Screen hover zoom'}
