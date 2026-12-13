@@ -170,6 +170,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   position: relative; flex: 1; justify-content: center; padding: 4px 20px;
   border-bottom: 0; border-radius: 3px; text-align: center; font-size: 22px;
 }
+.sticky.screen.compact .sticky-header { background: #fff; }
 .sticky.compact .sticky-header .title { justify-content: center; white-space: normal; line-height: 26px; }
 .sticky.compact .sticky-header .title-name { overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .sticky.compact .sticky-header .title-list { display: none; }

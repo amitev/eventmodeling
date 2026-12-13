@@ -171,7 +171,7 @@ An element is a sticky note with an id (R1.14), a type, a name and a position. I
 
   | Type | Colour |
   | ------ | -------- |
-  | Screen | light grey |
+  | Screen | light grey; white when compact as a sticky without a mockup |
   | Command | blue |
   | Read Model | green |
   | Event | orange |
