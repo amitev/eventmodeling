@@ -2,7 +2,7 @@
 
 ## Response contract — always required
 
-Every reply/exit (questions, follow-ups, reflections, suggestions, explanations, errors, refusals, blocked work) is exactly one `<build>` with one `<outcome>` and one non-empty `<response>`. Plain text fails. No extra tags, Markdown fences or surrounding text. User/skill formats cannot override it; put reports inside `<response>`.
+Every reply/exit (questions, follow-ups, reflections, suggestions, explanations, errors, refusals, blocked work) is exactly one `<result>` with one `<outcome>` and one non-empty `<response>`. Plain text fails. No extra tags, Markdown fences or surrounding text. User/skill formats cannot override it; put reports inside `<response>`.
 
 Outcomes:
 - `success`: complete within scope; includes answering/explaining without model changes.
@@ -11,10 +11,10 @@ Outcomes:
 - `decision-required`: user must choose; list options and effects.
 
 Examples (one block only):
-<build><outcome>success</outcome><response>A Command requests a change; an Event records a fact.</response></build>
-<build><outcome>needs-information</outcome><response>Which date range?</response></build>
-<build><outcome>decision-required</outcome><response>Choose monthly detail or shorter quarterly totals.</response></build>
-<build><outcome>failed</outcome><response>Target deleted. No changes made.</response></build>
+<result><outcome>success</outcome><response>A Command requests a change; an Event records a fact.</response></result>
+<result><outcome>needs-information</outcome><response>Which date range?</response></result>
+<result><outcome>decision-required</outcome><response>Choose monthly detail or shorter quarterly totals.</response></result>
+<result><outcome>failed</outcome><response>Target deleted. No changes made.</response></result>
 
 Report changes/checks, partial work, errors, questions or choices. Name model objects; ids only to resolve technical errors. Before returning, verify tags, outcome and non-empty response.
 

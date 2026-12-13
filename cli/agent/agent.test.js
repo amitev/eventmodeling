@@ -81,12 +81,12 @@ test('modeling task temp directories are prepared and cleaned before reporting s
   await fs.writeFile(path.join(tempRoot, 'keep.txt'), 'unrelated');
   const directories = new Set();
   for (const [name, result, expectedStatus] of [
-    ['success', '<build><outcome>success</outcome><response>Reviewed.</response></build>', 'done'],
-    ['failure', '<build><outcome>failed</outcome><response>Could not finish the review.</response></build>', 'failed'],
-    ['needs information', '<build><outcome>needs-information</outcome><response>Which date range should I use?</response></build>', 'needs-information'],
-    ['decision required', '<build><outcome>decision-required</outcome><response>Choose the monthly or quarterly report.</response></build>', 'decision-required'],
+    ['success', '<result><outcome>success</outcome><response>Reviewed.</response></result>', 'done'],
+    ['failure', '<result><outcome>failed</outcome><response>Could not finish the review.</response></result>', 'failed'],
+    ['needs information', '<result><outcome>needs-information</outcome><response>Which date range should I use?</response></result>', 'needs-information'],
+    ['decision required', '<result><outcome>decision-required</outcome><response>Choose the monthly or quarterly report.</response></result>', 'decision-required'],
     ['invalid response', 'invalid', 'failed'],
-    ['follow-up', '<build><outcome>success</outcome><response>Reviewed.</response></build>', 'done'],
+    ['follow-up', '<result><outcome>success</outcome><response>Reviewed.</response></result>', 'done'],
   ]) {
     await t.test(name, async (t) => {
       let stream;
@@ -172,8 +172,8 @@ test('modeling task temp directories are prepared and cleaned before reporting s
 });
 
 test('build response maps success and failure to queue outcomes', () => {
-  const success = '<build><success>true</success><response>Slice implemented.</response></build>';
-  const failure = '<build><success>false</success><response>Missing a required decision.</response></build>';
+  const success = '<result><success>true</success><response>Slice implemented.</response></result>';
+  const failure = '<result><success>false</success><response>Missing a required decision.</response></result>';
 
   const done = parseBuildResponse(claude, JSON.stringify({ result: success }));
   assert.equal(done.status, 'done');
@@ -194,10 +194,10 @@ test('agent rejects unsupported harnesses before connecting', async (t) => {
 test('invalid build response is rejected instead of reported done', () => {
   assert.throws(
     () => parseBuildResponse(claude, JSON.stringify({ result: '{"success":true,"response":"Done"}' })),
-    /expected <build>/,
+    /expected <result>/,
   );
   assert.throws(
-    () => parseBuildResponse(claude, JSON.stringify({ result: '<build><success>yes</success><response>Done</response></build>' })),
+    () => parseBuildResponse(claude, JSON.stringify({ result: '<result><success>yes</success><response>Done</response></result>' })),
     /<success> must be "true" or "false"/,
   );
 });

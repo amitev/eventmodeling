@@ -169,9 +169,9 @@ async function runHarness(dialect, model, prompt, children, taskId, signal, requ
 
 export function parseBuildResponse(dialect, output) {
   const parsed = dialect.parseResponse(output);
-  const xmlMatch = parsed.result.match(/<build>([\s\S]*?)<\/build>/);
+  const xmlMatch = parsed.result.match(/<result>([\s\S]*?)<\/result>/);
   if (!xmlMatch) {
-    throw new Error('Invalid build response: expected <build>...</build> XML');
+    throw new Error('Invalid build response: expected <result>...</result> XML');
   }
   const xmlContent = xmlMatch[1];
   
@@ -302,8 +302,8 @@ async function buildSlice(url, agentId, task, dialect, model, children, signal) 
 
 export function parseModelingResponse(dialect, output) {
   const parsed = dialect.parseResponse(output);
-  const xmlMatch = parsed.result.match(/<build>([\s\S]*?)<\/build>/);
-  if (!xmlMatch) throw new Error('Invalid modeling task response: expected <build>...</build> XML');
+  const xmlMatch = parsed.result.match(/<result>([\s\S]*?)<\/result>/);
+  if (!xmlMatch) throw new Error('Invalid modeling task response: expected <result>...</result> XML');
   const outcomeMatch = xmlMatch[1].match(/<outcome>(.*?)<\/outcome>/);
   const responseMatch = xmlMatch[1].match(/<response>([\s\S]*?)<\/response>/);
   if (!outcomeMatch || !responseMatch) {

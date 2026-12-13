@@ -197,16 +197,16 @@ test('modeling response maps explicit outcomes and rejects invalid responses', (
     ['needs-information', 'needs-information'],
     ['decision-required', 'decision-required'],
   ]) {
-    const response = `<build><outcome>${outcome}</outcome><response>Agent feedback.</response></build>`;
+    const response = `<result><outcome>${outcome}</outcome><response>Agent feedback.</response></result>`;
     const parsed = parseModelingResponse(claude, JSON.stringify({ result: response }));
     assert.equal(parsed.status, status);
     assert.equal(parsed.response, 'Agent feedback.');
   }
   for (const value of [
     '{"success":true,"response":"Done"}',
-    '<build><outcome>success</outcome></build>',
-    '<build><outcome>success</outcome><response> </response></build>',
-    '<build><outcome>unknown</outcome><response>Done</response></build>',
+    '<result><outcome>success</outcome></result>',
+    '<result><outcome>success</outcome><response> </response></result>',
+    '<result><outcome>unknown</outcome><response>Done</response></result>',
   ]) {
     assert.throws(() => parseModelingResponse(claude, JSON.stringify({ result: value })), /Invalid modeling task response/);
   }
