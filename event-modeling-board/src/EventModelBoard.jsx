@@ -61,6 +61,7 @@ import { useConnectedAgents } from './state/agents.js';
 import { useBuildQueue } from './state/buildQueue.js';
 import { useModelingTasks } from './state/modelingTasks.js';
 import { ModelingTaskComposer, ModelingTasksDialog } from './dialogs/ModelingTasks.jsx';
+import { AgentChatPanel, clampChatWidth } from './dialogs/AgentChatPanel.jsx';
 import { AgentCockpit } from './dialogs/AgentCockpit.jsx';
 import { cleanName } from './model/names.js';
 import { readSketch } from './model/sketch.js';
@@ -174,8 +175,24 @@ function ZoomControlButtons() {
 
 const FILTER_KEY = 'event-model-board-context-filter';
 const SCREEN_HOVER_ZOOM_KEY = 'event-model-board-screen-hover-zoom';
+const AGENT_CHAT_KEY = 'event-model-board-agent-chat';
+const DEFAULT_AGENT_CHAT = { open: false, side: 'right', width: 420 };
 const NEW_CONTEXT = '__new-context__';
 const MIN_ZOOM = 0.1;
+
+function loadAgentChat() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(AGENT_CHAT_KEY) ?? 'null');
+    if (!saved) return DEFAULT_AGENT_CHAT;
+    return {
+      open: saved.open === true,
+      side: saved.side === 'left' ? 'left' : 'right',
+      width: Number.isFinite(saved.width) ? clampChatWidth(saved.width) : DEFAULT_AGENT_CHAT.width,
+    };
+  } catch {
+    return DEFAULT_AGENT_CHAT;
+  }
+}
 // How far above a Chapter's box Fit view reaches, in px. The title (top -126px, 44px high) and the
 // handle (top -74px) stand above the box; 100 shows the handle and the lower part of the title.
 const CHAPTER_TITLE_RISE = 100;
@@ -382,6 +399,15 @@ function Board() {
   const closeCellMenu = useCallback(() => setCellMenu(null), []);
   const [modelingTarget, setModelingTarget] = useState(null);
   const [modelingTasksOpen, setModelingTasksOpen] = useState(false);
+  // The docked Agent Tasks chat panel (R15.17): kept in the browser, not in the board.
+  const [agentChat, setAgentChat] = useState(loadAgentChat);
+  useEffect(() => {
+    try {
+      localStorage.setItem(AGENT_CHAT_KEY, JSON.stringify(agentChat));
+    } catch {
+      // ignore unavailable storage
+    }
+  }, [agentChat]);
   // Nothing hidden stays selected: its Cell, or it, could still be acted on by a hotkey.
   useEffect(() => {
     if (!hiddenChapters.size) return;
@@ -2056,35 +2082,6 @@ function Board() {
           <AgentIcons agents={agents} onStop={removeAgent} />
         </div>
         <button
-          ref={tasksButtonRef}
-          className="tasks-button keep"
-          onClick={() => setTasksOpen((open) => !open)}
-          title={`Human Tasks (${openTaskCount} open)`}
-          aria-label={`Human Tasks (${openTaskCount} open)`}
-          aria-haspopup="dialog"
-          aria-expanded={tasksOpen}
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <path d="M1.5 4l1.5 1.5L5.5 2.5M7 4h7M1.5 10l1.5 1.5L5.5 8.5M7 10h7M7 14h7" />
-          </svg>
-          {openTaskCount > 0 && <span className="task-count" aria-hidden="true">{openTaskCount}</span>}
-        </button>
-        <button
-          ref={modelingTasksButtonRef}
-          className="tasks-button keep"
-          onClick={() => setModelingTasksOpen((open) => !open)}
-          title={`Agent Tasks (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''}) (Shift+T)`}
-          aria-label={`Agent Tasks (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''})`}
-          aria-haspopup="dialog"
-          aria-expanded={modelingTasksOpen}
-        >
-          <AgentTaskIcon />
-          <span className="task-counts" aria-hidden="true">
-            {waitingModelingTasks > 0 && <span className="task-count waiting">{waitingModelingTasks}</span>}
-            {activeModelingTasks > 0 && <span className="task-count">{activeModelingTasks}</span>}
-          </span>
-        </button>
-        <button
           ref={buildQueueButtonRef}
           className="tasks-button keep"
           onClick={() => setBuildQueueOpen((open) => !open)}
@@ -2103,6 +2100,50 @@ function Board() {
             <circle cx="8" cy="11.5" r="0.5" fill="currentColor" />
           </svg>
           {activeBuilds > 0 && <span className="task-count" aria-hidden="true">{activeBuilds}</span>}
+        </button>
+        <button
+          ref={tasksButtonRef}
+          className="tasks-button keep"
+          onClick={() => setTasksOpen((open) => !open)}
+          title={`Human Tasks (${openTaskCount} open)`}
+          aria-label={`Human Tasks (${openTaskCount} open)`}
+          aria-haspopup="dialog"
+          aria-expanded={tasksOpen}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <path d="M1.5 4l1.5 1.5L5.5 2.5M7 4h7M1.5 10l1.5 1.5L5.5 8.5M7 10h7M7 14h7" />
+          </svg>
+          {openTaskCount > 0 && <span className="task-count" aria-hidden="true">{openTaskCount}</span>}
+        </button>
+        <button
+          className="tasks-button keep"
+          onClick={() => setAgentChat((chat) => ({ ...chat, open: !chat.open }))}
+          title={`Agent Chat (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''})`}
+          aria-label={`Agent Chat (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''})`}
+          aria-expanded={agentChat.open}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+            <path d="M2.5 2.5h11v8h-6l-3.5 3v-3H2.5z" />
+          </svg>
+          <span className="task-counts" aria-hidden="true">
+            {waitingModelingTasks > 0 && <span className="task-count waiting">{waitingModelingTasks}</span>}
+            {activeModelingTasks > 0 && <span className="task-count">{activeModelingTasks}</span>}
+          </span>
+        </button>
+        <button
+          ref={modelingTasksButtonRef}
+          className="tasks-button keep"
+          onClick={() => setModelingTasksOpen((open) => !open)}
+          title={`Agent Tasks (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''}) (Shift+T)`}
+          aria-label={`Agent Tasks (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''})`}
+          aria-haspopup="dialog"
+          aria-expanded={modelingTasksOpen}
+        >
+          <AgentTaskIcon />
+          <span className="task-counts" aria-hidden="true">
+            {waitingModelingTasks > 0 && <span className="task-count waiting">{waitingModelingTasks}</span>}
+            {activeModelingTasks > 0 && <span className="task-count">{activeModelingTasks}</span>}
+          </span>
         </button>
         <button
           className={`hotkeys-btn keep${overview ? ' pressed' : ''}`}
@@ -2152,6 +2193,7 @@ function Board() {
           </svg>
         </button>
       </header>
+      <div className="app-body">
       <div
         className="canvas"
         ref={canvasRef}
@@ -2302,6 +2344,15 @@ function Board() {
         </CopySelection.Provider>
         </BoardActions.Provider>
         </HistoryContext.Provider>
+      </div>
+      {agentChat.open && (
+        <AgentChatPanel
+          queue={modelingTasks} agents={agents} side={agentChat.side} width={agentChat.width}
+          onSide={(side) => setAgentChat((chat) => ({ ...chat, side }))}
+          onWidth={(width) => setAgentChat((chat) => ({ ...chat, width }))}
+          onClose={() => setAgentChat((chat) => ({ ...chat, open: false }))}
+        />
+      )}
       </div>
       {menuVisible && (
         <CellMenu

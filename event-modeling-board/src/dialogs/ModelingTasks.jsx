@@ -30,18 +30,18 @@ const STATUS_ICON = {
   </>,
 };
 
-function formatDuration({ startedAt, completedAt }) {
+export function formatDuration({ startedAt, completedAt }) {
   if (!startedAt || !completedAt) return 'Duration: N/A';
   const seconds = Math.max(0, Math.round((Date.parse(completedAt) - Date.parse(startedAt)) / 1000));
   return `Duration: ${seconds >= 60 ? `${Math.floor(seconds / 60)} min ${seconds % 60} s` : `${seconds} s`}`;
 }
 
-function formatCost({ cost, currency }) {
+export function formatCost({ cost, currency }) {
   if (typeof cost !== 'number') return 'Cost: N/A';
   return `Cost: ${currency === 'USD' ? '$' : ''}${cost.toFixed(3)}`;
 }
 
-function formatTotalCost(turns) {
+export function formatTotalCost(turns) {
   const totals = new Map();
   let incomplete = false;
   for (const { cost, currency } of turns) {
@@ -69,7 +69,7 @@ function withCommand(text, name) {
   return name ? `/${name} ${rest}` : rest;
 }
 
-function CommandSelect({ text, onChange, disabled, showLabel = true }) {
+export function CommandSelect({ text, onChange, disabled, showLabel = true }) {
   return (
     <label className="modeling-task-command">
       {showLabel && <span>Command</span>}
@@ -85,7 +85,7 @@ function CommandSelect({ text, onChange, disabled, showLabel = true }) {
   );
 }
 
-function TaskStatusIcon({ status }) {
+export function TaskStatusIcon({ status }) {
   const label = STATUS[status] ?? status;
   return (
     <span className={`task-status-icon ${status}`} role="img" aria-label={label} title={label}>
