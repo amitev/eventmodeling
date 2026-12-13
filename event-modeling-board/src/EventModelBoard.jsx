@@ -312,6 +312,10 @@ function Board() {
   // The active Chapter is the one last clicked or dragged, or the first one.
   const [activeId, setActiveId] = useState(null);
   const chapters = nodes.filter((n) => n.type === 'chapter');
+  const chapterContexts = useMemo(() => new Map(nodes.filter((n) => n.type === 'chapter').map((chapter) => [
+    chapter.id,
+    contexts.some((context) => context.id === chapter.data.context) ? chapter.data.context : contexts[0].id,
+  ])), [nodes, contexts]);
   // Chapters of other Contexts than the filter's are hidden with all they hold (R1b.7). A Chapter
   // with an unknown Context counts as the Default's, as its handle shows.
   const hiddenKey = filterId
@@ -522,7 +526,7 @@ function Board() {
     const abs = (n) => [(byId.get(n.parentId)?.position.x ?? 0) + n.position.x, (byId.get(n.parentId)?.position.y ?? 0) + n.position.y];
     return nodes
       .filter((n) => search.copyCell
-        ? canCopyToLane(n, copyLane)
+        ? canCopyToLane(n, copyLane, chapterContexts)
         : n.type === 'sticky' && !isHidden(n))
       .map((n) => ({
         id: n.id,
@@ -533,7 +537,7 @@ function Board() {
       }))
       .filter((i) => i.name)
       .sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1]);
-  }, [nodes, search.open, search.copyCell, isHidden]);
+  }, [nodes, search.open, search.copyCell, isHidden, chapterContexts]);
   const [notice, setNotice] = useState(null);
   const [fullscreen, setFullscreen] = useState(() => !!document.fullscreenElement);
   const fullscreenAvailable = !!(document.fullscreenEnabled &&
@@ -1622,7 +1626,7 @@ function Board() {
       return;
     }
     if (!lane || !slice || lane.parentId !== cell.chapterId || slice.parentId !== cell.chapterId ||
-        hiddenChapters.has(cell.chapterId) || overview || !canCopyToLane(element, lane) || cellIsFull(ns, lane, slice)) {
+        hiddenChapters.has(cell.chapterId) || overview || !canCopyToLane(element, lane, chapterContexts) || cellIsFull(ns, lane, slice)) {
       setNotice('Could not add a copy of this element to this Cell.');
       return;
     }

@@ -24,11 +24,16 @@ test('copy picker limits Screens and Read Models to compatible lanes in their Ch
   assert.equal(canCopyToLane(element('read_model'), lane('actor')), false);
 });
 
-test('copy picker offers Events from all Chapters only in lanes that accept Events', () => {
+test('copy picker offers Events across Chapters in the destination Context only', () => {
+  const chapterContexts = new Map([['chapter', 'context'], ['other', 'context'], ['outside', 'anotherContext']]);
   for (const chapter of ['chapter', 'other']) {
-    assert.equal(canCopyToLane(element('event', chapter), lane('event')), true);
-    assert.equal(canCopyToLane(element('event', chapter), lane('integration')), true);
-    assert.equal(canCopyToLane(element('event', chapter), lane('interaction')), false);
+    assert.equal(canCopyToLane(element('event', chapter), lane('event'), chapterContexts), true);
+    assert.equal(canCopyToLane(element('event', chapter), lane('integration'), chapterContexts), true);
+    assert.equal(canCopyToLane(element('event', chapter), lane('interaction'), chapterContexts), false);
+  }
+  for (const type of ['event', 'integration']) {
+    assert.equal(canCopyToLane(element('event', 'outside'), lane(type), chapterContexts), false);
+    assert.equal(canCopyToLane(element('event', 'missing'), lane(type), chapterContexts), false);
   }
 });
 
