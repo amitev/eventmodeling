@@ -50,7 +50,7 @@ export function pruneScenarios(nodes) {
 }
 
 // The Scenarios card of a Scenarios element: its list of scenarios.
-export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId }) {
+export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId, lowZoom = false }) {
   const { setNodes } = useReactFlow();
   const { hovered, ...hoverHandlers } = useDelayedHover();
   const scenarios = data.scenarios;
@@ -79,7 +79,7 @@ export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId
   const listRef = useScrollbarWheel();
 
   return (
-    <div className={`sticky scenarios ${selected ? 'selected' : ''}${hovered ? ' hovered' : ''}`} style={{ width }} {...hoverHandlers}>
+    <div className={`sticky scenarios ${selected ? 'selected' : ''}${hovered ? ' hovered' : ''}${lowZoom ? ' low-zoom' : ''}`} style={{ width }} {...hoverHandlers}>
       <div className="scenarios-head">
         <span>Scenarios</span>
         <button

@@ -447,6 +447,8 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   width: 280px; height: 200px; min-height: 0; padding: 3px 4px 0; gap: 4px; overflow: hidden;
   background: #f8f9fb; border-radius: 4px; /* border and shadow come from .sticky */
 }
+.sticky.notes.low-zoom > *,
+.sticky.scenarios.low-zoom > * { display: none; }
 .scenarios-head {
   display: flex; flex: 0 0 14px; align-items: center; gap: 8px; padding-left: 4px; color: #667; line-height: 14px;
   font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;

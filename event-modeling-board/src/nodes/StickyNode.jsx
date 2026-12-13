@@ -276,16 +276,16 @@ export function StickyNode({ id, data, selected }) {
   if (data.kind === 'scenarios') {
     return (
       <>
-        <ScenariosCard id={id} data={data} selected={selected} width={width} onEdit={editScenario} onView={viewScenarios} newId={newScenarioId} />
-        {toolbar}
+        <ScenariosCard id={id} data={data} selected={selected} width={width} onEdit={editScenario} onView={viewScenarios} newId={newScenarioId} lowZoom={lowZoom} />
+        {!lowZoom && toolbar}
       </>
     );
   }
   if (data.kind === 'notes') {
     return (
       <>
-        <NotesCard id={id} data={data} selected={selected} width={width} onEdit={openInfo} onRead={readInfo} />
-        {toolbar}
+        <NotesCard id={id} data={data} selected={selected} width={width} onEdit={openInfo} onRead={readInfo} lowZoom={lowZoom} />
+        {!lowZoom && toolbar}
       </>
     );
   }

@@ -6,7 +6,7 @@ import { useDelayedHover, useScrollbarWheel } from './parts.jsx';
 
 // The card of a Notes element: its Markdown text, rendered. Editing opens the Markdown editor;
 // the View button (eye, hotkey V) opens it in read mode. Card hover reveals controls after a delay.
-export function NotesCard({ id, data, selected, width, onEdit, onRead }) {
+export function NotesCard({ id, data, selected, width, onEdit, onRead, lowZoom = false }) {
   const { setNodes } = useReactFlow();
   const { hovered, ...hoverHandlers } = useDelayedHover();
   const bodyRef = useScrollbarWheel();
@@ -21,7 +21,7 @@ export function NotesCard({ id, data, selected, width, onEdit, onRead }) {
     );
   return (
     <div
-      className={`sticky notes ${data.color ? `note-${data.color}` : ''} ${selected ? 'selected' : ''}${hovered ? ' hovered' : ''}`}
+      className={`sticky notes ${data.color ? `note-${data.color}` : ''} ${selected ? 'selected' : ''}${hovered ? ' hovered' : ''}${lowZoom ? ' low-zoom' : ''}`}
       style={{ width }}
       {...hoverHandlers}
       onDoubleClick={() => onEdit(id)}
