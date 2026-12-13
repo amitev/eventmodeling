@@ -108,7 +108,7 @@ function ChatInput({ task, agents, onReply }) {
 }
 
 // The Agent Tasks as chats, docked left or right of the board. One task is one chat. Esc never closes it.
-export function AgentChatPanel({ queue, agents, side, width, onSide, onWidth, onClose }) {
+export function AgentChatPanel({ queue, agents, side, width, onSide, onWidth, onGoTo, onClose }) {
   const [selectedId, setSelectedId] = useState(null);
   const [showList, setShowList] = useState(false);
   const [error, setError] = useState('');
@@ -172,6 +172,18 @@ export function AgentChatPanel({ queue, agents, side, width, onSide, onWidth, on
         <div className="agent-chat-heading">
           <span className="agent-chat-title" title={openTask?.label}>{openTask ? openTask.title || openTask.label : 'Agent Chat'}</span>
           <div className="agent-chat-controls">
+            {openTask && openTask.scope.type !== 'context' && (
+              <button
+                type="button" className="agent-chat-button" title="Go to target on the board"
+                aria-label="Go to target on the board" onClick={() => onGoTo(openTask.scope)}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="8" cy="8" r="4.5" />
+                  <circle cx="8" cy="8" r="1" fill="currentColor" />
+                  <path d="M8 .8v2.4M8 12.8v2.4M.8 8h2.4M12.8 8h2.4" />
+                </svg>
+              </button>
+            )}
             <ScaleButtons />
             <button
               type="button" className="agent-chat-button"

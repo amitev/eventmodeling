@@ -1217,6 +1217,28 @@ function Board() {
     }, { padding: 0.04, duration: 400 });
   };
 
+  // Moves the view to the target of an Agent Chat task (R15.23). Context scope has no board target.
+  const goToModelingScope = (scope) => {
+    const ns = getNodes();
+    if (scope.type === 'element') {
+      if (ns.some((n) => n.id === scope.elementId)) goToElement(scope.elementId);
+      else setNotice('This element no longer exists.');
+      return;
+    }
+    const node = ns.find((n) => n.id === (scope.type === 'chapter' ? scope.chapterId : scope.sliceId));
+    if (!node) {
+      setNotice('The target of this task no longer exists.');
+      return;
+    }
+    setActiveId(scope.chapterId);
+    if (scope.type === 'cell') chooseCell({ chapterId: scope.chapterId, sliceId: scope.sliceId, laneId: scope.laneId });
+    else setSelectedCell(null);
+    const bounds = getNodesBounds([node]);
+    const rise = node.type === 'chapter' ? CHAPTER_TITLE_RISE : 0;
+    fitBounds({ x: bounds.x, y: bounds.y - rise, width: bounds.width, height: bounds.height + rise },
+      { padding: node.type === 'chapter' ? 0.04 : 0.2, duration: 400 });
+  };
+
   // The context hands out these actions through `latest`, so its value does not change with every
   // change of the nodes (which would re-render every node); each call still runs the newest version.
   const latest = useRef({});
@@ -2324,6 +2346,7 @@ function Board() {
       {agentChat.open && (
         <AgentChatPanel
           queue={modelingTasks} agents={agents} side={agentChat.side} width={agentChat.width}
+          onGoTo={goToModelingScope}
           onSide={(side) => setAgentChat((chat) => ({ ...chat, side }))}
           onWidth={(width) => setAgentChat((chat) => ({ ...chat, width }))}
           onClose={() => setAgentChat((chat) => ({ ...chat, open: false }))}
