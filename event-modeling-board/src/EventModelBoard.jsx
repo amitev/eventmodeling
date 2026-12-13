@@ -2295,6 +2295,8 @@ function Board() {
             nodeColor={(n) => (n.type === 'chapter' ? '#1a237e' : 'transparent')}
             nodeStrokeColor={(n) => (n.type === 'chapter' ? '#1a237e' : 'transparent')}
             nodeBorderRadius={0}
+            maskStrokeColor="#000"
+            maskStrokeWidth={1}
           />
         </ReactFlow>
         </CopySelection.Provider>
