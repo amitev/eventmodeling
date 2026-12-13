@@ -56,6 +56,7 @@ function readTasks(file) {
     !task.scope || !['context', 'chapter', 'slice', 'cell', 'element'].includes(task.scope.type) ||
     !timestamp(task.createdAt) || ![null, 'claude'].includes(task.harness) ||
     !(task.model == null || typeof task.model === 'string' && task.model.trim()) ||
+    !(task.title == null || typeof task.title === 'string' && task.title.trim()) ||
     !Array.isArray(task.turns) || !task.turns.length || task.turns.some((turn, index) =>
       !validTurn(turn) || index < task.turns.length - 1 && !completed(turn)) ||
     new Set(task.turns.map((turn) => turn.id)).size !== task.turns.length
@@ -189,7 +190,7 @@ export function createModelingTasks(rootDir) {
       return copy(task);
     },
     assigned: (id, name, turnId) => copy(assigned(id, name, turnId)),
-    finish(id, name, status, response, error = null, cost = null, currency = null, turnId = id) {
+    finish(id, name, status, response, error = null, cost = null, currency = null, turnId = id, title = null) {
       const task = assigned(id, name, turnId);
       // Claude reports the running cost of the whole resumed conversation; keep each turn's own share.
       const earlier = task.turns.slice(0, -1).reduce((sum, turn) => sum + (turn.cost ?? 0), 0);
@@ -200,6 +201,8 @@ export function createModelingTasks(rootDir) {
         cost, currency, completedAt: new Date().toISOString(),
       };
       const updated = { ...task, turns: [...task.turns.slice(0, -1), finished] };
+      // Only the first turn sets the title; the label (scope path) stays for navigation and as tooltip.
+      if (task.turns.length === 1 && title) updated.title = title;
       const retained = new Set([updated, ...tasks.filter((item) => item.id !== id && completed(current(item)))]
         .sort((a, b) => current(b).completedAt.localeCompare(current(a).completedAt))
         .slice(0, 10).map((item) => item.id));

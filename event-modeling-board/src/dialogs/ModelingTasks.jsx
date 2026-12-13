@@ -314,14 +314,14 @@ function TaskConversation({ task, agents, onReply, onDelete }) {
     <details className="modeling-task-item" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className="task-heading">
         <TaskStatusIcon status={task.status} />
-        <strong>{task.label}</strong>
+        <strong title={task.label}>{task.title || task.label}</strong>
         <span>{formatTotalCost(task.turns)}</span>
         <button
-          type="button" className="task-delete" aria-label={`Delete ${task.label}`}
+          type="button" className="task-delete" aria-label={`Delete ${task.title || task.label}`}
           title={active ? 'Wait for the current reply to finish' : 'Delete task'} disabled={active}
           onClick={async (event) => {
             event.preventDefault();
-            if (active || !window.confirm(`Delete task "${task.label}"?`)) return;
+            if (active || !window.confirm(`Delete task "${task.title || task.label}"?`)) return;
             try {
               await onDelete(task.id);
             } catch (err) {
@@ -363,7 +363,7 @@ function TaskConversation({ task, agents, onReply, onDelete }) {
           <textarea
             ref={input}
             className="info-editor" value={prompt} onChange={(event) => setPrompt(event.target.value)}
-            aria-label={`Reply to ${task.label}`} placeholder="Reply" disabled={!!blocked || sending}
+            aria-label={`Reply to ${task.title || task.label}`} placeholder="Reply" disabled={!!blocked || sending}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing) return;
               if ((event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) ||

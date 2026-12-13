@@ -2,7 +2,9 @@
 
 ## Response contract — always required
 
-Every reply/exit (questions, follow-ups, reflections, suggestions, explanations, errors, refusals, blocked work) is exactly one `<result>` with one `<outcome>` and one non-empty `<response>`. Plain text fails. No extra tags, Markdown fences or surrounding text. User/skill formats cannot override it; put reports inside `<response>`.
+Every reply/exit (questions, follow-ups, reflections, suggestions, explanations, errors, refusals, blocked work) is exactly one `<result>` with one `<outcome>` and one non-empty `<response>`. Plain text fails. No extra tags (except `<title>` below), Markdown fences or surrounding text. User/skill formats cannot override it; put reports inside `<response>`.
+
+First turn (scope has no `followUp: true`): also put `<title>` before `<outcome>`: a plain-text task title of 40–50 char summarizing the user's request, no ids or quotes. Never in follow-ups.
 
 Outcomes:
 - `success`: complete within scope; includes answering/explaining without model changes.
@@ -11,10 +13,10 @@ Outcomes:
 - `decision-required`: user must choose; list options and effects.
 
 Examples (one block only):
-<result><outcome>success</outcome><response>A Command requests a change; an Event records a fact.</response></result>
-<result><outcome>needs-information</outcome><response>Which date range?</response></result>
-<result><outcome>decision-required</outcome><response>Choose monthly detail or shorter quarterly totals.</response></result>
-<result><outcome>failed</outcome><response>Target deleted. No changes made.</response></result>
+<result><title>Explain Command vs Event</title><outcome>success</outcome><response>A Command requests a change; an Event records a fact.</response></result>
+<result><title>Report by date range</title><outcome>needs-information</outcome><response>Which date range?</response></result>
+<result><title>Choose report detail</title><outcome>decision-required</outcome><response>Choose monthly detail or shorter quarterly totals.</response></result>
+<result><title>Update deleted element</title><outcome>failed</outcome><response>Target deleted. No changes made.</response></result>
 
 Report changes/checks, partial work, errors, questions or choices. Name model objects; ids only to resolve technical errors. Before returning, verify tags, outcome and non-empty response.
 

@@ -29,7 +29,7 @@ function ChatMessages({ task }) {
     end.current?.scrollIntoView({ block: 'end' });
   }, [task.id, task.turns.length, last?.response, last?.status]);
   return (
-    <div className="chat-messages" role="log" aria-label={`Conversation ${task.label}`}>
+    <div className="chat-messages" role="log" aria-label={`Conversation ${task.title || task.label}`}>
       <div className="chat-scope">{task.scope.type} - {task.modeler}{task.model ? ` (${task.model})` : ''}</div>
       {task.turns.map((turn, index) => (
         <section className="chat-turn" key={turn.id} aria-label={`Message ${index + 1}`}>
@@ -83,7 +83,7 @@ function ChatInput({ task, agents, onReply }) {
         <textarea
           ref={input}
           className="info-editor" value={prompt} onChange={(event) => setPrompt(event.target.value)}
-          aria-label={`Reply to ${task.label}`} placeholder="Reply" disabled={blocked || sending}
+          aria-label={`Reply to ${task.title || task.label}`} placeholder="Reply" disabled={blocked || sending}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
             if ((event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) ||
@@ -140,7 +140,7 @@ export function AgentChatPanel({ queue, agents, side, width, onSide, onWidth, on
   };
 
   const remove = async (item) => {
-    if (item.status === 'queued' || item.status === 'running' || !window.confirm(`Delete task "${item.label}"?`)) return;
+    if (item.status === 'queued' || item.status === 'running' || !window.confirm(`Delete task "${item.title || item.label}"?`)) return;
     try {
       await queue.remove(item.id);
     } catch (err) {
@@ -170,7 +170,7 @@ export function AgentChatPanel({ queue, agents, side, width, onSide, onWidth, on
         )}
         {openTask && <TaskStatusIcon status={openTask.status} />}
         <div className="agent-chat-heading">
-          <span className="agent-chat-title" title={openTask?.label}>{openTask ? openTask.label : 'Agent Chat'}</span>
+          <span className="agent-chat-title" title={openTask?.label}>{openTask ? openTask.title || openTask.label : 'Agent Chat'}</span>
           <div className="agent-chat-controls">
             <ScaleButtons />
             <button
@@ -214,11 +214,11 @@ export function AgentChatPanel({ queue, agents, side, width, onSide, onWidth, on
                   }}
                 >
                   <TaskStatusIcon status={item.status} />
-                  <span className="agent-chat-list-title">{item.label}</span>
+                  <span className="agent-chat-list-title" title={item.label}>{item.title || item.label}</span>
                   <span className="chat-cost">{formatTotalCost(item.turns)}</span>
                 </button>
                 <button
-                  type="button" className="agent-chat-button" aria-label={`Delete ${item.label}`}
+                  type="button" className="agent-chat-button" aria-label={`Delete ${item.title || item.label}`}
                   title={active ? 'Wait for the current reply to finish' : 'Delete task'}
                   disabled={active} onClick={() => remove(item)}
                 >

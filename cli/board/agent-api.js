@@ -4,6 +4,8 @@ import { HttpError } from './http-error.js';
 import { createBuildQueue } from './build-queue.js';
 import { createModelingTasks, resolveModelingScope } from './modeling-tasks.js';
 
+const TITLE_MAX = 50;
+
 export function agentApi(store, rootDir) {
   const router = express.Router();
   const sessions = new Map();
@@ -237,7 +239,10 @@ export function agentApi(store, rootDir) {
       const cost = typeof req.body?.cost === 'number' && Number.isFinite(req.body.cost) && req.body.cost >= 0
         ? req.body.cost : null;
       const currency = typeof req.body?.currency === 'string' ? req.body.currency : null;
-      modelingTasks.finish(req.params.taskId, session.name, result, response, error, cost, currency, turnId);
+      // Blank or non-text titles are ignored: the task keeps its label as the title.
+      const title = typeof req.body?.title === 'string'
+        ? req.body.title.replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX) || null : null;
+      modelingTasks.finish(req.params.taskId, session.name, result, response, error, cost, currency, turnId, title);
       res.status(204).end();
       dispatchModeling(session.name);
     });

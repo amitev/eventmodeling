@@ -321,7 +321,8 @@ export function parseModelingResponse(dialect, output) {
   }
   const response = responseMatch[1].trim();
   if (!response) throw new Error('Invalid modeling task response: <response> must be non-empty text');
-  return { status, response, cost: parsed.cost, currency: parsed.currency };
+  const title = xmlMatch[1].match(/<title>([\s\S]*?)<\/title>/)?.[1].trim() || undefined;
+  return { status, response, title, cost: parsed.cost, currency: parsed.currency };
 }
 
 export function modelingPrompt(template, apiUrl, target, tempDir) {
@@ -335,6 +336,7 @@ async function modelTask(url, agentId, task, dialect, model, children, signal) {
   let error;
   let cost;
   let currency;
+  let title;
   let tempDir;
   let output;
   let responseLogged = false;
@@ -368,7 +370,7 @@ async function modelTask(url, agentId, task, dialect, model, children, signal) {
     signal.throwIfAborted();
     const systemPrompt = modelingPrompt(template, new URL('/api/model', url).href, target, tempDir);
     output = await runHarness(dialect, model, task.prompt, children, task.id, signal, task.turns.length > 1, systemPrompt, figma);
-    ({ status, response, cost, currency } = parseModelingResponse(dialect, output));
+    ({ status, response, cost, currency, title } = parseModelingResponse(dialect, output));
   } catch (e) {
     if (signal.aborted) return;
     error = e.message;
@@ -391,7 +393,7 @@ async function modelTask(url, agentId, task, dialect, model, children, signal) {
     const reported = await fetch(new URL(`${endpoint}/${status}`, url), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        turnId: task.turnId, response, ...(error === undefined ? {} : { error }),
+        turnId: task.turnId, response, ...(error === undefined ? {} : { error }), ...(title ? { title } : {}),
         ...(typeof cost === 'number' ? { cost } : {}), ...(currency ? { currency } : {}),
       }),
       redirect: 'error', signal: AbortSignal.timeout(5000),
