@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { MarkdownEditor, renderMarkdown, ScaleButtons } from './InfoDialog.jsx';
+import { renderMarkdown, ScaleButtons } from './InfoDialog.jsx';
 import { CommandSelect, formatCost, formatDuration, formatTotalCost, TaskStatusIcon } from './ModelingTasks.jsx';
+import { SpeechInput, useTextEdit } from './SpeechInput.jsx';
 
 export const CHAT_MIN_WIDTH = 300;
 const CHAT_MAX_SHARE = 0.7;
@@ -48,6 +49,7 @@ function ChatMessages({ task }) {
 function ChatInput({ task, agents, onReply }) {
   const active = task.status === 'queued' || task.status === 'running';
   const [prompt, setPrompt] = useState('');
+  const { input, apply } = useTextEdit(prompt, setPrompt);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const inFlight = useRef(false);
@@ -73,11 +75,15 @@ function ChatInput({ task, agents, onReply }) {
   };
   return (
     <div className="chat-input">
-      {!active && <CommandSelect text={prompt} onChange={setPrompt} disabled={blocked || sending} showLabel={false} />}
+      {!active && <div className="modeling-task-skills">
+        <CommandSelect text={prompt} onChange={setPrompt} disabled={blocked || sending} showLabel={false} />
+        <SpeechInput onInsert={apply} disabled={blocked || sending} />
+      </div>}
       {!active && <div className="chat-editor">
-        <MarkdownEditor
-          text={prompt} onChange={setPrompt} active={!blocked && !sending} autoFocus={false}
-          label={`Reply to ${task.label}`} disabled={blocked || sending}
+        <textarea
+          ref={input}
+          className="info-editor" value={prompt} onChange={(event) => setPrompt(event.target.value)}
+          aria-label={`Reply to ${task.label}`} placeholder="Reply" disabled={blocked || sending}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
             if ((event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) ||

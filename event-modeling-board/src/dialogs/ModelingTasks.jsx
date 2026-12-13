@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { RobotIcon } from '../AgentIcons.jsx';
 import { MarkdownEditor, renderMarkdown, ScaleButtons } from './InfoDialog.jsx';
 import { CloseButton } from './CloseButton.jsx';
+import { SpeechInput, useTextEdit } from './SpeechInput.jsx';
 import { useBackdropClose, useBelowHeader, useModalFocus, useOutsideClose } from './popup.js';
 
 const STATUS = {
@@ -72,13 +73,13 @@ function withCommand(text, name) {
 export function CommandSelect({ text, onChange, disabled, showLabel = true }) {
   return (
     <label className="modeling-task-command">
-      {showLabel && <span>Command</span>}
+      {showLabel && <span>Skills</span>}
       <select
-        aria-label="Command"
+        aria-label="Skills"
         value={leadingCommand(text)} disabled={disabled}
         onChange={(event) => onChange(withCommand(text, event.target.value))}
       >
-        <option value="">No command</option>
+        <option value="">No skill</option>
         {COMMANDS.map((name) => <option key={name} value={name}>/{name}</option>)}
       </select>
     </label>
@@ -195,6 +196,7 @@ export function ModelingTaskComposer({ target, agents, onSend, onClose }) {
   const popup = useModalFocus();
   const backdrop = useBackdropClose(onClose);
   const [prompt, setPrompt] = useState('');
+  const editor = useRef(null);
   const [agentId, setAgentId] = useState('');
   const [sending, setSending] = useState(false);
   const inFlight = useRef(false);
@@ -246,13 +248,16 @@ export function ModelingTaskComposer({ target, agents, onSend, onClose }) {
           )}
         </div>
         <div className="modeling-task-agent">
-          <CommandSelect text={prompt} onChange={setPrompt} disabled={sending} />
+          <div className="modeling-task-skills">
+            <CommandSelect text={prompt} onChange={setPrompt} disabled={sending} />
+            <SpeechInput onInsert={(edit) => editor.current(edit)} disabled={sending} />
+          </div>
         </div>
         <div className="modeling-task-editor">
           <MarkdownEditor
             text={prompt} onChange={setPrompt} active={!sending}
-            label="Agent task Markdown" disabled={sending}
-            speechInput
+            label="Agent task Markdown" disabled={sending} showScale={false}
+            editRef={editor}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey &&
                   !e.nativeEvent.isComposing) {
@@ -279,6 +284,7 @@ function TaskConversation({ task, agents, onReply, onDelete }) {
   const needsUserInput = task.status === 'needs-information' || task.status === 'decision-required';
   const [open, setOpen] = useState(active || needsUserInput);
   const [prompt, setPrompt] = useState('');
+  const { input, apply } = useTextEdit(prompt, setPrompt);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const inFlight = useRef(false);
@@ -349,11 +355,15 @@ function TaskConversation({ task, agents, onReply, onDelete }) {
       ))}
       {!active && <div className="modeling-task-followup">
         <strong>Reply</strong>
-        <CommandSelect text={prompt} onChange={setPrompt} disabled={!!blocked || sending} showLabel={false} />
+        <div className="modeling-task-skills">
+          <CommandSelect text={prompt} onChange={setPrompt} disabled={!!blocked || sending} showLabel={false} />
+          <SpeechInput onInsert={apply} disabled={!!blocked || sending} active={open} />
+        </div>
         <div className="modeling-task-editor">
-          <MarkdownEditor
-            text={prompt} onChange={setPrompt} active={open && !blocked && !sending} autoFocus={false}
-            label={`Reply to ${task.label}`} disabled={!!blocked || sending}
+          <textarea
+            ref={input}
+            className="info-editor" value={prompt} onChange={(event) => setPrompt(event.target.value)}
+            aria-label={`Reply to ${task.label}`} placeholder="Reply" disabled={!!blocked || sending}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing) return;
               if ((event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) ||
