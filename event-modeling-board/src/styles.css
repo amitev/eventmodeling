@@ -80,6 +80,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 }
 .agent-chat-heading { flex: 1; min-width: 0; min-height: 26px; display: flex; align-items: center; }
 .agent-chat-title, .agent-chat-list-title, .chat-cost { font-size: 1rem; }
+.agent-chat-title, .agent-chat-header > .chat-cost { line-height: 26px; }
 .agent-chat-title { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .agent-chat-controls {
   position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 6px;
