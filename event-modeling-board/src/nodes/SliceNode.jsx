@@ -18,7 +18,7 @@ import {
 import { cleanName, filterNameInput } from '../model/names.js';
 import { HistoryContext } from '../state/history.js';
 import { BoardActions } from '../state/BoardActions.js';
-import { controlVisibilityZoom, useBoardStore } from '../state/flowStore.js';
+import { LOW_ZOOM_THRESHOLD, controlVisibilityZoom, useBoardStore } from '../state/flowStore.js';
 import { AgentTaskButton, chapterMetadataOf, CopyContextButton, InfoButton, useChapterDrag, useDelayedHover, useHorizontalDrag } from './parts.jsx';
 
 // A slice is a vertical band across all lanes: one end-to-end piece of behavior. It is not
@@ -29,14 +29,17 @@ export function SliceNode({ id, data }) {
   const { hovered, ...hoverHandlers } = useDelayedHover();
   const [editing, setEditing] = useState(false);
   const ref = useRef(null);
+  const zoom = useBoardStore((s) => s.transform[2]);
   // The last slice of a Chapter cannot be deleted.
   const canRemove = useBoardStore((s) => chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).sliceCount > 1);
+  const lowZoom = zoom <= LOW_ZOOM_THRESHOLD;
   // The last slice of a Chapter has no right border: the Chapter outline is there.
   const isLast = useBoardStore((s) => {
     const me = s.nodeLookup.get(id);
     return !me || me.position.x >= chapterMetadataOf(s, me.parentId).lastSliceX;
   });
   const lanesHeight = useBoardStore((s) => chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).lanesHeight);
+  const showConnections = !lowZoom;
 
   useEffect(() => {
     if (editing) ref.current?.select();
@@ -96,10 +99,9 @@ export function SliceNode({ id, data }) {
   // elements; the slice and its elements settle in the new place on release.
   const startChapterDrag = useChapterDrag(id, () => editing);
   const history = useContext(HistoryContext);
-  const zoom = useBoardStore((s) => s.transform[2]);
   const [lift, setLift] = useState(null); // while dragging: how far the header is from its place, in px
   const { addSliceAfter, removeSlice, activate, compactChapter } = useContext(BoardActions);
-  const showHoverButtons = useBoardStore((s) => s.transform[2] >= controlVisibilityZoom(window.innerWidth));
+  const showHoverButtons = zoom >= controlVisibilityZoom(window.innerWidth);
 
   const startReorder = (e) => {
     if (e.button !== 0) return;
@@ -170,15 +172,17 @@ export function SliceNode({ id, data }) {
 
   return (
     <div
-      className={`slice${isLast ? ' last' : ''}${data.flowEnd ? ' flow-end' : ''}${lift !== null ? ' dragging' : ''}`}
+      className={`slice${isLast ? ' last' : ''}${data.flowEnd ? ' flow-end' : ''}${lowZoom ? ' low-zoom' : ''}${lift !== null ? ' dragging' : ''}`}
       style={{ width: data.width, height: SLICE_HEADER + lanesHeight, ...(lift !== null ? { transform: `translateX(${lift}px)` } : {}) }}
     >
-      <Handle
-        type="source"
-        position={Position.Bottom}
-        className="chapter-port slice-port"
-        title="Connect this slice to another Chapter"
-      />
+      {showConnections && (
+        <Handle
+          type="source"
+          position={Position.Bottom}
+          className="chapter-port slice-port"
+          title="Connect this slice to another Chapter"
+        />
+      )}
       <div
         className={`slice-header nodrag nopan${editing ? ' editing' : ''}${hovered ? ' hovered' : ''}`}
         {...hoverHandlers}

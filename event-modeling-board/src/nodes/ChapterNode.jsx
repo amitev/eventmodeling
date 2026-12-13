@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { Handle, Position, useReactFlow } from '@xyflow/react';
 import { cleanName, filterNameInput } from '../model/names.js';
 import { BoardActions } from '../state/BoardActions.js';
-import { controlVisibilityZoom, useBoardStore } from '../state/flowStore.js';
+import { LOW_ZOOM_THRESHOLD, controlVisibilityZoom, useBoardStore } from '../state/flowStore.js';
 import { AgentTaskButton, chapterMetadataOf, CopyContextButton, InfoButton } from './parts.jsx';
 
 const NEW_CONTEXT = '__new-context__'; // value of the "+ New context..." dropdown entry
@@ -23,6 +23,7 @@ export function ChapterNode({ id, data }) {
   const width = useBoardStore((s) => chapterMetadataOf(s, id).width);
   const height = useBoardStore((s) => chapterMetadataOf(s, id).lanesHeight || 1);
   const showHandle = useBoardStore((s) => s.transform[2] >= controlVisibilityZoom(window.innerWidth));
+  const showConnections = useBoardStore((s) => s.transform[2] > LOW_ZOOM_THRESHOLD);
 
   useEffect(() => {
     if (editing) ref.current?.select();
@@ -40,8 +41,12 @@ export function ChapterNode({ id, data }) {
   return (
     <div style={{ width, height }}>
       <div className="chapter-right-border" />
-      <Handle type="target" position={Position.Left} className="chapter-port" />
-      <Handle type="source" position={Position.Right} className="chapter-port" />
+      {showConnections && (
+        <>
+          <Handle type="target" position={Position.Left} className="chapter-port" />
+          <Handle type="source" position={Position.Right} className="chapter-port" />
+        </>
+      )}
       <div className="chapter-title">
         {editing ? (
           <input

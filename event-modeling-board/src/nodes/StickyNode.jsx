@@ -296,16 +296,20 @@ export function StickyNode({ id, data, selected }) {
   // inside the hover zoom (R3.10a) they were measured scaled and the arrows ended at wrong points.
   return (
     <>
-      <Handle id="top-in" type="target" position={Position.Top} />
-      <Handle id="top-out" type="source" position={Position.Top} />
-      <Handle id="bottom-out" type="source" position={Position.Bottom} />
-      <Handle id="bottom-in" type="target" position={Position.Bottom} />
-      {data.kind === 'processor' && (
+      {!lowZoom && (
         <>
-          <Handle id="left-in" type="target" position={Position.Left} />
-          <Handle id="left-out" type="source" position={Position.Left} />
-          <Handle id="right-in" type="target" position={Position.Right} />
-          <Handle id="right-out" type="source" position={Position.Right} />
+          <Handle id="top-in" type="target" position={Position.Top} />
+          <Handle id="top-out" type="source" position={Position.Top} />
+          <Handle id="bottom-out" type="source" position={Position.Bottom} />
+          <Handle id="bottom-in" type="target" position={Position.Bottom} />
+          {data.kind === 'processor' && (
+            <>
+              <Handle id="left-in" type="target" position={Position.Left} />
+              <Handle id="left-out" type="source" position={Position.Left} />
+              <Handle id="right-in" type="target" position={Position.Right} />
+              <Handle id="right-out" type="source" position={Position.Right} />
+            </>
+          )}
         </>
       )}
     <div
