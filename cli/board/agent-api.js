@@ -1,10 +1,8 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import express from 'express';
 import { HttpError } from './http-error.js';
 import { createBuildQueue } from './build-queue.js';
 import { createModelingTasks, resolveModelingScope } from './modeling-tasks.js';
-
-const COMPOSER_NAMES = ['Mozart', 'Haydn', 'Schubert', 'Strauss', 'Bruckner', 'Mahler', 'von Karajan', 'Czerny'];
 
 export function agentApi(store, rootDir) {
   const router = express.Router();
@@ -58,13 +56,7 @@ export function agentApi(store, rootDir) {
 
   router.head('/agent/events', (req, res) => res.set('Allow', 'GET').sendStatus(405));
   router.get('/agent/events', (req, res) => {
-    let name;
-    if (req.query.name !== undefined) {
-      if (typeof req.query.name !== 'string' || !req.query.name.trim()) {
-        throw new HttpError(400, 'Agent name must be non-blank text');
-      }
-      name = req.query.name.trim();
-    }
+    const name = text(req.query.name, 'Agent name is required');
     const model = typeof req.query.model === 'string' ? req.query.model.trim() : '';
     if (!model) throw new HttpError(400, 'Agent model is required');
     const agentType = req.query.agentType;
@@ -75,17 +67,7 @@ export function agentApi(store, rootDir) {
     if (harness !== 'claude') throw new HttpError(400, 'Harness must be claude');
 
     const usedNames = new Set([...sessions.values()].map((session) => session.name.toLowerCase()));
-    if (name === undefined) {
-      const hostname = text(req.query.hostname, 'Agent hostname is required for automatic names').toLowerCase();
-      const order = COMPOSER_NAMES.map((candidate) => ({
-        name: candidate,
-        hash: createHash('sha256').update(JSON.stringify([agentType, hostname, candidate])).digest(),
-      })).sort((a, b) => Buffer.compare(a.hash, b.hash));
-      for (let suffix = 1; name === undefined; suffix++) {
-        name = order.map((candidate) => suffix === 1 ? candidate.name : `${candidate.name} ${suffix}`)
-          .find((candidate) => !usedNames.has(candidate.toLowerCase()));
-      }
-    } else if (usedNames.has(name.toLowerCase())) {
+    if (usedNames.has(name.toLowerCase())) {
       throw new HttpError(409, `Agent name "${name}" is already in use`);
     }
 

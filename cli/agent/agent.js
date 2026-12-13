@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { hostname } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -15,13 +14,13 @@ let verbosity = 0;
 export async function runAgent({ port, name, model, agentType, harness = 'claude', verbosity: level = 0 }) {
   verbosity = level;
   if (harness !== 'claude') throw new Error('Harness must be claude');
+  if (typeof name !== 'string' || !name.trim()) throw new Error('Agent name is required');
   const dialect = claude;
   const url = new URL(`http://localhost:${port}/api/agent/events`);
-  if (name !== undefined) url.searchParams.set('name', name);
+  url.searchParams.set('name', name.trim());
   url.searchParams.set('model', model);
   url.searchParams.set('agentType', agentType);
   url.searchParams.set('harness', harness);
-  url.searchParams.set('hostname', hostname());
   let attempts = 0;
   const session = { id: null };
   while (true) {

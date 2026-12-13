@@ -6,10 +6,10 @@ Rule IDs retain their original numbers.
 
 ## CLI and sessions
 
-- **S2.16** `npx em-cli agent --model <model> --type <type> [--name <name>]` connects to a running board server on localhost until Ctrl+C or S2.25. Report connection errors to stderr; retry as S2.32.
+- **S2.16** `npx em-cli agent --model <model> --type <type> --name <name>` connects to a running board server on localhost until Ctrl+C or S2.25. Report connection errors to stderr; retry as S2.32.
 - **S2.17** `agent -p` or `agent --port`: use the default and error behavior of [S2.2](./SERVER.md#2-cli), but require a port in 1–65535.
-- **S2.18** `GET /api/agent/events?model=<model>&agentType=<type>&hostname=<hostname>&name=<name>&harness=<harness>` opens a server-sent event stream; `name` and `harness` are optional. Trim supplied name/model; blank/repeated name or model, or missing model: 400. Without name, require non-blank, single hostname; trim and lowercase for S2.26. CLI sends agent machine's OS hostname, never server's. Type follows S2.28; harness follows S2.33. No demo messages.
-- **S2.19** `agent` requires `--model <model>`. `--name <name>` is optional. Trim supplied values; blank values or missing model: exit 1 with usage. Send model and any supplied name to S2.18.
+- **S2.18** `GET /api/agent/events?model=<model>&agentType=<type>&name=<name>&harness=<harness>` opens a server-sent event stream; `harness` is optional. Trim name/model; blank, repeated or missing name/model: 400. Type follows S2.28; harness follows S2.33. No demo messages.
+- **S2.19** `agent` requires `--name <name>` and `--model <model>`. Trim values; blank or missing values: exit 1 with usage. Send name and model to S2.18.
 - **S2.20** Keep live sessions in memory per server. Assign each connection a new UUID; remove it on disconnect. Names must be unique, ignoring case and surrounding spaces. Reject explicit duplicates with 409; release names on disconnect or stop.
 - **S2.21** `GET /api/agents` returns `[{ id, name, model, agentType, harness, lastPing, building, modeling }]` for live sessions in connection order with `Cache-Control: no-store`. `building`: slice name of the session's running build task (S2.37), else `null`. `modeling`: label of the modeler's running task, else `null`.
 - **S2.22** Not used (was: forward board messages).
@@ -17,8 +17,8 @@ Rule IDs retain their original numbers.
 - **S2.24** On connect and every 30 seconds send a `ping` event with `{ id, nonce }`; skip a backed-up stream. CLI posts `{ nonce }` to `/api/agents/:id/ping`. A matching unused nonce sets `lastPing` to server epoch milliseconds and returns 204; invalid nonce: 400, missing session: 404. `lastPing` starts `null`.
 - **S2.25** `DELETE /api/agents/:id` removes the session, ends only its stream with a `stop` event, and returns 204. Missing session: 404. On `stop`, CLI prints `Agent stopped from the board.` to stdout and exits 0.
   - **Learning (implementation):** Report unexpected EOF only after reading the whole stream, not after a heartbeat or a chunk.
-- **S2.26** Without `--name`, order `Mozart`, `Haydn`, `Schubert`, `Strauss`, `Bruckner`, `Mahler`, `von Karajan`, `Czerny` by ascending SHA-256 hex of JSON `[agentType, normalizedHostname, composer]`. Atomically choose first free name; when full, try same order with suffix ` 2`, then ` 3`, etc. Check all live names per S2.20, including explicit names and other types/machines. Same inputs and free slots yield same names across restarts; simultaneous peers take slots in connection order. Reconnects retain assigned name per S2.35.
-- **S2.27** `cli/agent/agent.js` owns the agent client: connection, event handling and heartbeat acknowledgments. `cli/index.js` parses and validates CLI options, then calls `runAgent()`. `cli/board/agent-api.js` owns name assignment, uniqueness and agent, build-queue and modeling-task routes. `cli/board/build-queue.js` owns build-queue state (S2.36–S2.39).
+- **S2.26** Not used (was: automatic composer name assignment).
+- **S2.27** `cli/agent/agent.js` owns the agent client: connection, event handling and heartbeat acknowledgments. `cli/index.js` parses and validates CLI options, then calls `runAgent()`. `cli/board/agent-api.js` owns name validation, uniqueness and agent, build-queue and modeling-task routes. `cli/board/build-queue.js` owns build-queue state (S2.36–S2.39).
 - **S2.28** Require `--type`: exactly `modeler` or `builder`. Missing or invalid: exit 1 with usage. Reject old `--agent-type` flag. Send as `agentType`; server rejects missing, repeated or invalid values with 400.
 - **S2.29** After accepting a successful event-stream response, CLI prints `Agent connected to http://localhost:<port>.` once to stdout. Failed connections do not print it.
 - **S2.30** `POST /api/agents/:id/run` sends a `run` event only to that live session. Return 202 when queued to its stream, 404 if gone, 503 if backed up. Accept no caller-supplied command or arguments.
@@ -27,7 +27,7 @@ Rule IDs retain their original numbers.
 - **S2.33** `--harness`: only `claude` (default, Claude Code). Reject other values with usage and exit 1. Send `harness` to server; server defaults omitted value to `claude`, rejects other values with 400.
 - **S2.34** `cli/agent/harnesses/claude.js` defines executable, label, arguments and JSON output parsing; owns permission rules and settings setup called by `init` (CLI S2.10). Agent owns process capture and lifecycle. Log per S2.45; unparsable output is logged raw.
 - **S2.45** `agent -v`, `--verbose` (repeatable; `-vv` = level 2; more than two = 2): log level. Default 0. Only with `agent`. Level 0: harness `duration` and `price` only. Level 1: also the prompt (S2.41) and the `response`. Level 2: also the raw harness stdout.
-- **S2.35** On connect, before the first `ping`, server sends `welcome` `{ id, name }`. CLI reconnects (S2.32) with that name, so an automatic name (S2.26) stays the same.
+- **S2.35** On connect, before the first `ping`, server sends `welcome` `{ id, name }`. CLI reconnects (S2.32) with that name.
 
 ## Build queue
 

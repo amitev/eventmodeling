@@ -39,7 +39,7 @@ Options:
 const AGENT_HELP = `Usage: em-cli agent [options]
 
 Options:
-      --name <name>  Display name on the board (default: stable composer by type and hostname)
+      --name <name>  Display name on the board (required)
       --model <model> Model identifier sent to the server (required)
       --type <type>  Agent type: modeler or builder (required)
       --harness <name> Harness: claude (default)
@@ -122,7 +122,7 @@ if (!Number.isInteger(port) || port < minPort || port > 65535) fail(`Invalid por
 
 if (command === 'agent') {
   const name = values.name?.trim();
-  if (name === '') fail('--name needs a display name');
+  if (!name) fail('--name needs a display name');
   const model = values.model?.trim();
   if (!model) fail('--model needs a model identifier');
   const agentType = values.type;

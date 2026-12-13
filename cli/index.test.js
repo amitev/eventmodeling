@@ -143,17 +143,30 @@ test('agent --type remains required and rejects invalid values and old flag', ()
     [['--type', 'invalid'], /--type must be modeler or builder/],
     [['--agent-type', 'modeler'], /Unknown option '--agent-type'/],
   ]) {
-    const result = spawnSync(process.execPath, [entry, 'agent', '--model', 'test-model', ...args], { encoding: 'utf8' });
+    const result = spawnSync(process.execPath, [
+      entry, 'agent', '--name', 'test-agent', '--model', 'test-model', ...args,
+    ], { encoding: 'utf8' });
     assert.equal(result.status, 1, result.stderr);
     assert.match(result.stderr, message);
     assert.match(result.stderr, /--type <type>/);
   }
 });
 
+test('agent --name is required and rejects blank names', () => {
+  for (const args of [[], ['--name', ''], ['--name', '   ']]) {
+    const result = spawnSync(process.execPath, [
+      entry, 'agent', '--model', 'test-model', '--type', 'modeler', ...args,
+    ], { encoding: 'utf8' });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /--name needs a display name/);
+    assert.match(result.stderr, /--name <name>/);
+  }
+});
+
 test('agent --harness rejects unsupported harnesses', () => {
   for (const harness of ['copilot', 'invalid']) {
     const result = spawnSync(process.execPath, [
-      entry, 'agent', '--model', 'test-model', '--type', 'modeler', '--harness', harness,
+      entry, 'agent', '--name', 'test-agent', '--model', 'test-model', '--type', 'modeler', '--harness', harness,
     ], { encoding: 'utf8' });
     assert.equal(result.status, 1, result.stderr);
     assert.match(result.stderr, /--harness must be claude/);
@@ -171,7 +184,10 @@ test('agent --type forwards modeler and builder as agentType', { timeout: 10000 
   server.listen(0, 'localhost');
   await once(server, 'listening');
   for (const type of ['modeler', 'builder']) {
-    const child = spawn(process.execPath, [entry, 'agent', '--model', 'test-model', '--type', type, '--port', String(server.address().port)], {
+    const child = spawn(process.execPath, [
+      entry, 'agent', '--name', `${type}-agent`, '--model', 'test-model', '--type', type,
+      '--port', String(server.address().port),
+    ], {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     t.after(() => { if (child.exitCode === null) child.kill(); });
@@ -182,12 +198,12 @@ test('agent --type forwards modeler and builder as agentType', { timeout: 10000 
     assert.equal(code, 0, stderr);
   }
   assert.deepEqual(received.map((url) => url.searchParams.get('agentType')), ['modeler', 'builder']);
+  assert.deepEqual(received.map((url) => url.searchParams.get('name')), ['modeler-agent', 'builder-agent']);
   assert.ok(received.every((url) => url.searchParams.get('harness') === 'claude'));
-  assert.ok(received.every((url) => url.searchParams.get('hostname') === os.hostname()));
   assert.ok(received.every((url) => url.pathname === '/api/agent/events' && url.searchParams.get('model') === 'test-model'));
 });
 
-test('automatic agent names are stable by type and hostname and avoid collisions', { timeout: 10000 }, async (t) => {
+test('agent event stream requires explicit unique names', { timeout: 10000 }, async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'em-agent-names-'));
   let server = createServer({ rootDir: root, publicDir: null });
   const controllers = [];
@@ -204,7 +220,7 @@ test('automatic agent names are stable by type and hostname and avoid collisions
   };
   let base = await listen();
   const connect = async (values = {}) => {
-    const query = new URLSearchParams({ model: 'test', agentType: 'modeler', hostname: 'test-machine', ...values });
+    const query = new URLSearchParams({ model: 'test', agentType: 'modeler', name: 'agent', ...values });
     const controller = new AbortController();
     controllers.push(controller);
     const response = await fetch(`${base}/agent/events?${query}`, { signal: controller.signal });
@@ -222,50 +238,31 @@ test('automatic agent names are stable by type and hostname and avoid collisions
     const response = await fetch(`${base}/agents/${agent.id}`, { method: 'DELETE' });
     assert.equal(response.status, 204);
   };
-  const connectPool = async (values) => {
-    const agents = [];
-    for (let index = 0; index < 8; index++) agents.push(await connect(values));
-    return agents;
-  };
-  for (const hostname of [null, '', ' ', ['first', 'second']]) {
+  for (const name of [null, '', ' ', ['first', 'second']]) {
     const query = new URLSearchParams({ model: 'test', agentType: 'modeler' });
-    for (const value of Array.isArray(hostname) ? hostname : hostname === null ? [] : [hostname]) {
-      query.append('hostname', value);
+    for (const value of Array.isArray(name) ? name : name === null ? [] : [name]) {
+      query.append('name', value);
     }
     const response = await fetch(`${base}/agent/events?${query}`);
     assert.equal(response.status, 400);
-    assert.match((await response.json()).error, /hostname is required/);
+    assert.match((await response.json()).error, /Agent name is required/);
   }
-  const original = await connectPool();
-  assert.deepEqual(new Set(original.map((agent) => agent.name)), new Set([
-    'Mozart', 'Haydn', 'Schubert', 'Strauss', 'Bruckner', 'Mahler', 'von Karajan', 'Czerny',
-  ]));
-  const overflow = await Promise.all([connect(), connect()]);
-  assert.deepEqual(new Set(overflow.map((agent) => agent.name)), new Set([
-    `${original[0].name} 2`, `${original[1].name} 2`,
-  ]));
-  await disconnect(original[3]);
-  const replacement = await connect({ hostname: ' TEST-MACHINE ' });
-  assert.equal(replacement.name, original[3].name);
+  const first = await connect({ name: ' Custom Agent ' });
+  assert.equal(first.name, 'Custom Agent');
   const duplicate = await fetch(`${base}/agent/events?${new URLSearchParams({
-    model: 'test', agentType: 'builder', name: ` ${original[0].name.toUpperCase()} `,
+    model: 'test', agentType: 'builder', name: 'custom agent',
   })}`);
   assert.equal(duplicate.status, 409);
   await duplicate.body.cancel();
-  await Promise.all([...original.filter((_, index) => index !== 3), ...overflow, replacement].map(disconnect));
-  for (const values of [undefined, { agentType: 'builder' }, { hostname: 'other-machine' }]) {
-    const agents = await connectPool(values);
-    const names = agents.map((agent) => agent.name);
-    if (values === undefined) assert.deepEqual(names, original.map((agent) => agent.name));
-    else assert.notDeepEqual(names, original.map((agent) => agent.name));
-    await Promise.all(agents.map(disconnect));
-  }
-  const explicit = await connect({ name: ' Custom Agent ', hostname: '' });
-  assert.equal(explicit.name, 'Custom Agent');
-  await disconnect(explicit);
+  await disconnect(first);
+  const replacement = await connect({ name: 'Custom Agent' });
+  assert.equal(replacement.name, 'Custom Agent');
+  await disconnect(replacement);
   server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
   server = createServer({ rootDir: root, publicDir: null });
   base = await listen();
-  assert.equal((await connect()).name, original[0].name);
+  const afterRestart = await connect({ name: 'Custom Agent' });
+  assert.equal(afterRestart.name, 'Custom Agent');
+  await disconnect(afterRestart);
 });
