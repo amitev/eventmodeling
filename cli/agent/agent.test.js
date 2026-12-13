@@ -34,7 +34,8 @@ test('Claude task sessions use task UUIDs and resume existing transcripts', asyn
   });
   process.env.CLAUDE_CONFIG_DIR = root;
   const taskId = 'c0f8f807-96c6-4f0a-bcc5-ad8513983769';
-  const baseArgs = ['-p', 'Review', '--model', 'test-model', '--output-format', 'json'];
+  const baseArgs = ['-p', 'Review', '--model', 'test-model', '--output-format', 'json', '--strict-mcp-config'];
+  assert.deepEqual(await claude.args('test-model', 'Review', taskId, false, undefined, true), [...baseArgs.slice(0, -1), '--session-id', taskId]);
   assert.deepEqual(await claude.args('test-model', 'Review', taskId), [...baseArgs, '--session-id', taskId]);
   await assert.rejects(claude.args('test-model', 'Review', taskId, true), /missing.*context/);
   const directory = path.join(root, 'projects', 'stored-project');

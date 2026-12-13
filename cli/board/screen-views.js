@@ -25,6 +25,8 @@ export const isFigmaDesignUrl = (value) => {
 
 export const screenViewUsesUrl = (view) => !view?.isFigmaDesign && !text(view?.html) && text(view?.url);
 
+export const usesFigmaDesign = (elements) => elements.some((element) => element.views?.some((view) => view.isFigmaDesign === true));
+
 export function validateViews(views, fail, path = 'views') {
   if (!Array.isArray(views)) return fail(path, 'must be a list');
   const ids = new Set();

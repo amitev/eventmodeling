@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { claude } from './harnesses/claude.js';
+import { usesFigmaDesign } from '../board/screen-views.js';
 
 class ConnectionError extends Error {}
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -132,13 +133,13 @@ function logOutput(dialect, stdout) {
   }
 }
 
-async function runHarness(dialect, model, prompt, children, taskId, signal, requireResume = false, systemPrompt) {
+async function runHarness(dialect, model, prompt, children, taskId, signal, requireResume = false, systemPrompt, figma = false) {
   if (verbosity >= 1) {
     if (systemPrompt) console.log(`${dialect.label} system prompt: ${systemPrompt}`);
     // Modeling tasks log the user prompt at every verbosity when they start.
     else console.log(`${dialect.label} prompt: ${prompt}`);
   }
-  const args = await dialect.args(model, prompt, taskId, requireResume, systemPrompt);
+  const args = await dialect.args(model, prompt, taskId, requireResume, systemPrompt, figma);
   signal?.throwIfAborted();
   return new Promise((resolve, reject) => {
     const child = spawn(dialect.command, args, {
@@ -233,7 +234,7 @@ async function saveSliceDefinition(url, { contextId, chapterId, sliceId }, signa
   } finally {
     await rm(temp, { force: true });
   }
-  return { definitionPath, sliceUpdatedAt: definition.slices[0].updatedAt };
+  return { definitionPath, sliceUpdatedAt: definition.slices[0].updatedAt, figma: usesFigmaDesign(definition.slices[0].elements ?? []) };
 }
 
 async function buildSlice(url, agentId, task, dialect, model, children, signal) {
@@ -260,7 +261,7 @@ async function buildSlice(url, agentId, task, dialect, model, children, signal) 
       .replaceAll('{contextId}', contextId)
       .replaceAll('{definitionPath}', definitionPath);
     
-    const output = await runHarness(dialect, model, prompt, children, id, signal);
+    const output = await runHarness(dialect, model, prompt, children, id, signal, false, undefined, definition.figma);
     const buildResponse = parseBuildResponse(dialect, output);
     result = buildResponse.status;
     error = buildResponse.error;
@@ -359,14 +360,14 @@ async function modelTask(url, agentId, task, dialect, model, children, signal) {
       const detail = await scoped.json();
       throw new Error(detail.error || `Could not resolve modeling scope: HTTP ${scoped.status}`);
     }
-    const target = await scoped.json();
+    const { figma, ...target } = await scoped.json();
     const template = await readFile(path.join(__dirname, 'modeling-task-prompt.md'), 'utf8');
     const tempRoot = path.join('.em', '.tmp');
     await mkdir(tempRoot, { recursive: true });
     tempDir = await mkdtemp(path.join(tempRoot, 'modeling-'));
     signal.throwIfAborted();
     const systemPrompt = modelingPrompt(template, new URL('/api/model', url).href, target, tempDir);
-    output = await runHarness(dialect, model, task.prompt, children, task.id, signal, task.turns.length > 1, systemPrompt);
+    output = await runHarness(dialect, model, task.prompt, children, task.id, signal, task.turns.length > 1, systemPrompt, figma);
     ({ status, response, cost, currency } = parseModelingResponse(dialect, output));
   } catch (e) {
     if (signal.aborted) return;

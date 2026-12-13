@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { HttpError } from './http-error.js';
+import { usesFigmaDesign } from './screen-views.js';
 
 const RESULT_STATUSES = ['done', 'failed', 'needs-information', 'decision-required'];
 const completed = (task) => RESULT_STATUSES.includes(task.status);
@@ -92,11 +93,12 @@ export function resolveModelingScope(model, scope, { followUp = false } = {}) {
   if (!chapter) throw new HttpError(404, 'Scope Chapter not found');
   const context = model.contexts.find((item) => item.id === chapter.context);
   let label = `${context.name} / ${chapter.name}`;
+  let figma = false;
   if (scope.type !== 'chapter') {
     const slice = chapter.slices.find((item) => item.id === scope.sliceId);
     if (!slice) throw new HttpError(404, 'Scope slice not found');
     label += ` / ${slice.name}`;
-    if (scope.type === 'slice') return { scope: normalized, contextId: context.id, label };
+    if (scope.type === 'slice') return { scope: normalized, contextId: context.id, label, figma: usesFigmaDesign(slice.elements) };
     const lane = chapter.lanes.find((item) => item.id === scope.laneId);
     if (!lane) throw new HttpError(404, 'Scope Cell not found');
     if (scope.type === 'cell' && !followUp && slice.elements.some((item) => item.lane === lane.id)) {
@@ -107,9 +109,10 @@ export function resolveModelingScope(model, scope, { followUp = false } = {}) {
       const element = slice.elements.find((item) => item.id === scope.elementId && item.lane === lane.id);
       if (!element) throw new HttpError(404, 'Scope element not found in Cell');
       label += ` / ${element.name || element.type}`;
+      figma = usesFigmaDesign([element]);
     }
   }
-  return { scope: normalized, contextId: context.id, label };
+  return { scope: normalized, contextId: context.id, label, figma };
 }
 
 export function createModelingTasks(rootDir) {
@@ -188,6 +191,9 @@ export function createModelingTasks(rootDir) {
     assigned: (id, name, turnId) => copy(assigned(id, name, turnId)),
     finish(id, name, status, response, error = null, cost = null, currency = null, turnId = id) {
       const task = assigned(id, name, turnId);
+      // Claude reports the running cost of the whole resumed conversation; keep each turn's own share.
+      const earlier = task.turns.slice(0, -1).reduce((sum, turn) => sum + (turn.cost ?? 0), 0);
+      if (typeof cost === 'number') cost = Math.max(0, Math.round((cost - earlier) * 1e6) / 1e6);
       const finished = {
         ...current(task),
         status, response, error: error === response ? null : error,
