@@ -57,6 +57,9 @@ export const KINDS = {
 
 const COPYABLE_KINDS = new Set(['screen', 'read_model', 'event']);
 export const isCopyableKind = (kind) => COPYABLE_KINDS.has(kind);
+export const canCopyToLane = (element, lane) =>
+  element?.type === 'sticky' && isCopyableKind(element.data.kind) && laneAllows(lane, element.data.kind) &&
+  (element.data.kind === 'event' || element.parentId === lane.parentId);
 
 export const DEFAULT_PROCESSOR_ICON = 'gear';
 export const PROCESSOR_ICONS = [

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isCopyableKind } from './model.js';
+import { canCopyToLane, isCopyableKind } from './model.js';
 
 test('only Screens, Events and Read Models can be copied', () => {
   for (const kind of ['screen', 'event', 'read_model']) {
@@ -9,4 +9,34 @@ test('only Screens, Events and Read Models can be copied', () => {
   for (const kind of ['command', 'processor', 'notes', 'scenarios']) {
     assert.equal(isCopyableKind(kind), false);
   }
+});
+
+const lane = (type) => ({ type: 'lane', parentId: 'chapter', data: { type } });
+const element = (kind, parentId = 'chapter') => ({ type: 'sticky', parentId, data: { kind } });
+
+test('copy picker limits Screens and Read Models to compatible lanes in their Chapter', () => {
+  assert.equal(canCopyToLane(element('screen'), lane('actor')), true);
+  assert.equal(canCopyToLane(element('screen', 'other'), lane('actor')), false);
+  assert.equal(canCopyToLane(element('read_model'), lane('interaction')), true);
+  assert.equal(canCopyToLane(element('read_model'), lane('integration')), true);
+  assert.equal(canCopyToLane(element('read_model', 'other'), lane('integration')), false);
+  assert.equal(canCopyToLane(element('screen'), lane('interaction')), false);
+  assert.equal(canCopyToLane(element('read_model'), lane('actor')), false);
+});
+
+test('copy picker offers Events from all Chapters only in lanes that accept Events', () => {
+  for (const chapter of ['chapter', 'other']) {
+    assert.equal(canCopyToLane(element('event', chapter), lane('event')), true);
+    assert.equal(canCopyToLane(element('event', chapter), lane('integration')), true);
+    assert.equal(canCopyToLane(element('event', chapter), lane('interaction')), false);
+  }
+});
+
+test('copy picker excludes noncopyable kinds and handles missing destination lanes', () => {
+  for (const kind of ['command', 'processor', 'notes', 'scenarios']) {
+    for (const type of ['actor', 'interaction', 'event', 'integration', 'spec']) {
+      assert.equal(canCopyToLane(element(kind), lane(type)), false);
+    }
+  }
+  assert.equal(canCopyToLane(element('event'), undefined), false);
 });

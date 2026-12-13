@@ -3,7 +3,7 @@ import { KINDS } from './model/model.js';
 
 // The search box (R1e): a floating box over the board. `items` are { id, kind, name, copy }.
 // `focusTick` changes when Ctrl+F is pressed again, to focus the input.
-export function SearchBox({ items, focusTick, onPick, onClose }) {
+export function SearchBox({ items, focusTick, onPick, onClose, placeholder = 'Search elements by name', showDefaults = false }) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const input = useRef(null);
@@ -14,11 +14,10 @@ export function SearchBox({ items, focusTick, onPick, onClose }) {
     input.current?.select();
   }, [focusTick]);
 
-  // Nothing is listed until something is typed; then names starting with it, then the others containing it
-  // (each group keeps the order of `items`).
+  // Matching groups keep the order of `items`.
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return [];
+    if (!q) return showDefaults ? items.slice(0, 10) : [];
     const starts = [];
     const contains = [];
     for (const i of items) {
@@ -27,7 +26,7 @@ export function SearchBox({ items, focusTick, onPick, onClose }) {
       else if (at > 0) contains.push(i);
     }
     return [...starts, ...contains];
-  }, [items, query]);
+  }, [items, query, showDefaults]);
   const current = Math.min(active, results.length - 1);
 
   useEffect(() => {
@@ -53,7 +52,7 @@ export function SearchBox({ items, focusTick, onPick, onClose }) {
         <input
           ref={input}
           value={query}
-          placeholder="Search elements by name"
+          placeholder={placeholder}
           spellCheck={false}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -65,7 +64,7 @@ export function SearchBox({ items, focusTick, onPick, onClose }) {
           ×
         </button>
       </div>
-      {query.trim() && (
+      {(showDefaults || query.trim()) && (
         <div className="search-results" role="listbox">
           {results.length ? (
             results.map((r, i) => (

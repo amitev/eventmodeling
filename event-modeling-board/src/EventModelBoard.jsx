@@ -54,6 +54,7 @@ import {
   makeEdge,
   makeEmptyBoard,
   isCopyableKind,
+  canCopyToLane,
   DEFAULT_PROCESSOR_ICON,
 } from './model/model.js';
 import { STORAGE_KEY, boardText, load, compareIds } from './state/io.js';
@@ -466,7 +467,7 @@ function Board() {
   const scenarioOpen = useRef(false);
   scenarioOpen.current = !!scenarioEdit || !!infoId || !!contextInfoId || !!fieldsId || !!htmlId || !!scenariosViewId || !!movieId;
   // The search box (R1e): whether it is open, and a counter that refocuses it on Ctrl+F.
-  const [search, setSearch] = useState({ open: false, tick: 0 });
+  const [search, setSearch] = useState({ open: false, tick: 0, copyCell: null });
   const modalOpen = useRef(false);
   modalOpen.current = scenarioOpen.current || helpOpen || !!cellMenu || !!modelingTarget;
   useEffect(() => {
@@ -474,7 +475,7 @@ function Board() {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'f') return;
       if (modalOpen.current) return;
       e.preventDefault(); // not the browser's find
-      setSearch((s) => ({ open: true, tick: s.tick + 1 }));
+      setSearch((s) => ({ open: true, tick: s.tick + 1, copyCell: null }));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -517,9 +518,12 @@ function Board() {
   const searchItems = useMemo(() => {
     if (!search.open) return [];
     const byId = new Map(nodes.map((n) => [n.id, n]));
+    const copyLane = search.copyCell && byId.get(search.copyCell.laneId);
     const abs = (n) => [(byId.get(n.parentId)?.position.x ?? 0) + n.position.x, (byId.get(n.parentId)?.position.y ?? 0) + n.position.y];
     return nodes
-      .filter((n) => n.type === 'sticky' && !isHidden(n))
+      .filter((n) => search.copyCell
+        ? canCopyToLane(n, copyLane)
+        : n.type === 'sticky' && !isHidden(n))
       .map((n) => ({
         id: n.id,
         kind: n.data.kind,
@@ -529,7 +533,7 @@ function Board() {
       }))
       .filter((i) => i.name)
       .sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1]);
-  }, [nodes, search.open, isHidden]);
+  }, [nodes, search.open, search.copyCell, isHidden]);
   const [notice, setNotice] = useState(null);
   const [fullscreen, setFullscreen] = useState(() => !!document.fullscreenElement);
   const fullscreenAvailable = !!(document.fullscreenEnabled &&
@@ -707,7 +711,7 @@ function Board() {
     const n = ns.find((m) => m.id === id);
     if (!n) return;
     const parent = ns.find((m) => m.id === n.parentId);
-    setSearch((s) => ({ ...s, open: false }));
+    setSearch((s) => ({ ...s, open: false, copyCell: null }));
     setNodes((cur) => selectOnly(cur, id));
     selectCellOf(id);
     focusChapter(n);
@@ -1606,6 +1610,25 @@ function Board() {
     return true;
   };
 
+  const addCopyToCell = (id, cell) => {
+    const ns = getNodes();
+    const byId = new Map(ns.map((n) => [n.id, n]));
+    const element = byId.get(id);
+    const source = element && byId.get(element.data.copyOf ?? element.id);
+    const lane = byId.get(cell.laneId);
+    const slice = byId.get(cell.sliceId);
+    if (!element || !source || source.data.copyOf || source.data.kind !== element.data.kind) {
+      setNotice('Could not add a copy: the selected element is no longer available.');
+      return;
+    }
+    if (!lane || !slice || lane.parentId !== cell.chapterId || slice.parentId !== cell.chapterId ||
+        hiddenChapters.has(cell.chapterId) || overview || !canCopyToLane(element, lane) || cellIsFull(ns, lane, slice)) {
+      setNotice('Could not add a copy of this element to this Cell.');
+      return;
+    }
+    addSticky(element.data.kind, { cell }, source.id);
+  };
+
   // Deletes the elements of a Cell, with their arrows, after confirmation.
   const removeCellElements = (cell) => {
     const ns = getNodes();
@@ -1981,6 +2004,15 @@ function Board() {
   const menuElements = cellMenu ? cellElements(nodes, cellMenu.cell) : [];
   const menuPasteElement = clipboard.current && nodes.find((n) => n.id === clipboard.current);
   const menuCellFull = !!(menuLane && menuSlice && cellIsFull(nodes, menuLane, menuSlice));
+  const menuAllowsCopy = !!menuLane && Object.keys(KINDS).some((kind) => isCopyableKind(kind) && laneAllows(menuLane, kind));
+  const menuCanAddCopy = !!(menuAllowsCopy && menuSlice && !menuCellFull);
+  const menuAddCopyDisabledReason = menuLane && menuSlice
+    ? !menuAllowsCopy
+      ? 'This lane cannot hold a copyable element'
+      : menuCellFull
+        ? 'This Spec Cell already has an element'
+        : undefined
+    : undefined;
   const menuCanPaste = !!menuPasteElement;
   const menuPasteEnabled = !!(
     menuPasteElement &&
@@ -2158,7 +2190,7 @@ function Board() {
         </button>
         <button
           className="hotkeys-btn search-btn keep"
-          onClick={() => setSearch((s) => ({ open: true, tick: s.tick + 1 }))}
+          onClick={() => setSearch((s) => ({ open: true, tick: s.tick + 1, copyCell: null }))}
           title="Search elements by name (Ctrl+F)"
           aria-label="Search"
         >
@@ -2365,11 +2397,14 @@ function Board() {
           canPaste={menuCanPaste}
           pasteEnabled={menuPasteEnabled}
           pasteDisabledReason={menuPasteDisabledReason}
+          canAddCopy={menuCanAddCopy}
+          addCopyDisabledReason={menuAddCopyDisabledReason}
           laneType={menuLane.data.type}
           onAgentTask={!cellMenu.elementId && menuElements.length === 0 ? () => openModelingTask({
             type: 'cell', ...cellMenu.cell,
           }) : undefined}
           onAdd={(kind) => addSticky(kind, { cell: cellMenu.cell })}
+          onAddCopy={() => setSearch((s) => ({ open: true, tick: s.tick + 1, copyCell: cellMenu.cell }))}
           onPaste={pasteCopy}
           onCopyContext={() => copyContext(cellMenu.elementId ? { elementId: cellMenu.elementId } : { sliceId: menuSlice.id })}
           onAddSlice={() => addSliceAfter(menuSlice.id)}
@@ -2421,10 +2456,18 @@ function Board() {
       )}
       {search.open && (
         <SearchBox
+          key={search.copyCell ? `${search.copyCell.chapterId}:${search.copyCell.laneId}:${search.copyCell.sliceId}` : 'search'}
           items={searchItems}
           focusTick={search.tick}
-          onPick={goToElement}
-          onClose={() => setSearch((s) => ({ ...s, open: false }))}
+          showDefaults={!!search.copyCell}
+          placeholder={search.copyCell ? 'Search copyable elements by name' : undefined}
+          onPick={(id) => {
+            if (search.copyCell) {
+              addCopyToCell(id, search.copyCell);
+              setSearch((s) => ({ ...s, open: false, copyCell: null }));
+            } else goToElement(id);
+          }}
+          onClose={() => setSearch((s) => ({ ...s, open: false, copyCell: null }))}
         />
       )}
       {infoNode && !screenInfo && (

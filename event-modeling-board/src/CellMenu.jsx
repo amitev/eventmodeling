@@ -4,9 +4,9 @@ import { KINDS, LANE_TYPES, nextLaneTypes } from './model/model.js';
 import { useModalFocus } from './dialogs/popup.js';
 
 export function CellMenu({
-  x, y, kinds, full, canRemove, canPaste, pasteEnabled, pasteDisabledReason, laneType,
+  x, y, kinds, full, canRemove, canPaste, pasteEnabled, pasteDisabledReason, canAddCopy, addCopyDisabledReason, laneType,
   onAgentTask,
-  onAdd, onPaste, onCopyContext, onAddSlice, onRemoveSlice, onAddLane, onClose,
+  onAdd, onAddCopy, onPaste, onCopyContext, onAddSlice, onRemoveSlice, onAddLane, onClose,
 }) {
   const menu = useModalFocus();
   const [position, setPosition] = useState({ left: x, top: y });
@@ -83,6 +83,15 @@ export function CellMenu({
         </button>
       ))}
       <div className="cell-menu-separator" role="separator" />
+      <button
+        type="button"
+        role="menuitem"
+        disabled={!canAddCopy}
+        title={addCopyDisabledReason}
+        onClick={() => run(onAddCopy)}
+      >
+        Add Copy
+      </button>
       {canPaste && (
         <button
           type="button"
