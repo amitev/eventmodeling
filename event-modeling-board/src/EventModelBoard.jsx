@@ -53,6 +53,7 @@ import {
   makeLane,
   makeEdge,
   makeEmptyBoard,
+  isCopyableKind,
   DEFAULT_PROCESSOR_ICON,
 } from './model/model.js';
 import { STORAGE_KEY, boardText, load, compareIds } from './state/io.js';
@@ -813,7 +814,7 @@ function Board() {
   const clipboard = useRef(null);
   const rememberCopy = useCallback((id) => {
     const element = getNodes().find((n) => n.id === id);
-    if (element?.type === 'sticky' && !['scenarios', 'notes'].includes(element.data.kind)) {
+    if (element?.type === 'sticky' && isCopyableKind(element.data.kind)) {
       clipboard.current = element.data.copyOf ?? element.id;
     }
   }, [getNodes]);
@@ -1597,7 +1598,7 @@ function Board() {
 
   const pasteCopy = () => {
     const original = clipboard.current && getNodes().find((n) => n.id === clipboard.current);
-    if (!original) {
+    if (!original || !isCopyableKind(original.data.kind)) {
       clipboard.current = null;
       return false;
     }

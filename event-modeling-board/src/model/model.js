@@ -55,6 +55,9 @@ export const KINDS = {
   notes: { label: 'Notes', color: '#f5d76e', w: 280, maxW: 560, h: 200, pad: SLICE_PADDING / 2, stretch: true },
 };
 
+const COPYABLE_KINDS = new Set(['screen', 'read_model', 'event']);
+export const isCopyableKind = (kind) => COPYABLE_KINDS.has(kind);
+
 export const DEFAULT_PROCESSOR_ICON = 'gear';
 export const PROCESSOR_ICONS = [
   { name: 'gear', label: 'Gear' },

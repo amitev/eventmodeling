@@ -77,7 +77,7 @@ const HOTKEYS = [
       ['E', 'Open Screen Content (linked copies: code is read-only)'],
       ['V', 'View Screen views, including linked copies (see also Scenarios, Notes)'],
       ['G', 'Select the original of a linked copy and go to it'],
-      ['Ctrl+C', 'Remember the element (not Scenarios or Notes) to paste a linked copy of it'],
+      ['Ctrl+C', 'Remember a Screen, Event or Read Model to paste a linked copy of it'],
     ],
   },
   {

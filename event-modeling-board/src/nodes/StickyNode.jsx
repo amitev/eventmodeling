@@ -1,6 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Handle, NodeToolbar, Position, useReactFlow } from '@xyflow/react';
-import { DEFAULT_PROCESSOR_ICON, KINDS, PROCESSOR_ICONS, kindW } from '../model/model.js';
+import { DEFAULT_PROCESSOR_ICON, KINDS, PROCESSOR_ICONS, isCopyableKind, kindW } from '../model/model.js';
 import { fieldsOf, hasFields, mergeFields } from '../model/fields.js';
 import { ensureFieldIds, trackInheritedFields } from '../../../cli/board/field-inheritance.js';
 import { ScenariosCard } from '../scenarios/Scenarios.jsx';
@@ -183,7 +183,7 @@ export function StickyNode({ id, data, selected }) {
       ) : (
         <>
           <InfoButton id={id} info={data.info} hotkey="I" />
-          <CopyButton id={id} />
+          {isCopyableKind(data.kind) && <CopyButton id={id} />}
           {data.kind === 'processor' && (
             <div
               ref={iconMenuRef}
