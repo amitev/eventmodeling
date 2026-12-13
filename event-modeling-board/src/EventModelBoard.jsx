@@ -60,7 +60,7 @@ import { pushBoard, pullBoard, pullRevision, watchRevision, createRevisionSync, 
 import { useConnectedAgents } from './state/agents.js';
 import { useBuildQueue } from './state/buildQueue.js';
 import { useModelingTasks } from './state/modelingTasks.js';
-import { ModelingTaskComposer, ModelingTasksDialog } from './dialogs/ModelingTasks.jsx';
+import { ModelingTaskComposer } from './dialogs/ModelingTasks.jsx';
 import { AgentChatPanel, clampChatWidth } from './dialogs/AgentChatPanel.jsx';
 import { AgentCockpit } from './dialogs/AgentCockpit.jsx';
 import { cleanName } from './model/names.js';
@@ -398,7 +398,6 @@ function Board() {
   const [cellMenu, setCellMenu] = useState(null);
   const closeCellMenu = useCallback(() => setCellMenu(null), []);
   const [modelingTarget, setModelingTarget] = useState(null);
-  const [modelingTasksOpen, setModelingTasksOpen] = useState(false);
   // The docked Agent Tasks chat panel (R15.17): kept in the browser, not in the board.
   const [agentChat, setAgentChat] = useState(loadAgentChat);
   useEffect(() => {
@@ -444,7 +443,6 @@ function Board() {
   const { agents, removeAgent } = useConnectedAgents();
   const buildQueue = useBuildQueue(agents);
   const modelingTasks = useModelingTasks();
-  const modelingTasksButtonRef = useRef(null);
   const activeModelingTasks = modelingTasks.tasks.filter((task) => ['queued', 'running'].includes(task.status)).length;
   const waitingModelingTasks = modelingTasks.tasks.filter((task) => ['needs-information', 'decision-required'].includes(task.status)).length;
   const activeBuilds = buildQueue.tasks.filter((task) => task.status === 'queued' || task.status === 'running').length;
@@ -536,7 +534,7 @@ function Board() {
   const fullscreenAvailable = !!(document.fullscreenEnabled &&
     document.documentElement.requestFullscreen && document.exitFullscreen);
   const fullscreenPopupOpen = useRef(false);
-  fullscreenPopupOpen.current = modalOpen.current || tasksOpen || buildQueueOpen || modelingTasksOpen || search.open;
+  fullscreenPopupOpen.current = modalOpen.current || tasksOpen || buildQueueOpen || search.open;
   useEffect(() => {
     const keyboard = navigator.keyboard;
     const canLock = typeof keyboard?.lock === 'function' && typeof keyboard?.unlock === 'function';
@@ -1636,13 +1634,6 @@ function Board() {
 
   cellKeys.current = (e) => {
     if (cellMenu || modelingTarget || infoId || helpOpen || scenarioEdit || fieldsId || htmlId || scenariosViewId || movieId) return;
-    if (!e.repeat && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 't') {
-      const target = e.target;
-      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
-      e.preventDefault();
-      setModelingTasksOpen((open) => !open);
-      return;
-    }
     const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
     if (step && !selectedCell && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey &&
         !contextInfoId && !tasksOpen && !buildQueueOpen && !search.open &&
@@ -2082,6 +2073,20 @@ function Board() {
           <AgentIcons agents={agents} onStop={removeAgent} />
         </div>
         <button
+          ref={tasksButtonRef}
+          className="tasks-button keep"
+          onClick={() => setTasksOpen((open) => !open)}
+          title={`Human Tasks (${openTaskCount} open)`}
+          aria-label={`Human Tasks (${openTaskCount} open)`}
+          aria-haspopup="dialog"
+          aria-expanded={tasksOpen}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <path d="M1.5 4l1.5 1.5L5.5 2.5M7 4h7M1.5 10l1.5 1.5L5.5 8.5M7 10h7M7 14h7" />
+          </svg>
+          {openTaskCount > 0 && <span className="task-count" aria-hidden="true">{openTaskCount}</span>}
+        </button>
+        <button
           ref={buildQueueButtonRef}
           className="tasks-button keep"
           onClick={() => setBuildQueueOpen((open) => !open)}
@@ -2102,20 +2107,6 @@ function Board() {
           {activeBuilds > 0 && <span className="task-count" aria-hidden="true">{activeBuilds}</span>}
         </button>
         <button
-          ref={tasksButtonRef}
-          className="tasks-button keep"
-          onClick={() => setTasksOpen((open) => !open)}
-          title={`Human Tasks (${openTaskCount} open)`}
-          aria-label={`Human Tasks (${openTaskCount} open)`}
-          aria-haspopup="dialog"
-          aria-expanded={tasksOpen}
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <path d="M1.5 4l1.5 1.5L5.5 2.5M7 4h7M1.5 10l1.5 1.5L5.5 8.5M7 10h7M7 14h7" />
-          </svg>
-          {openTaskCount > 0 && <span className="task-count" aria-hidden="true">{openTaskCount}</span>}
-        </button>
-        <button
           className="tasks-button keep"
           onClick={() => setAgentChat((chat) => ({ ...chat, open: !chat.open }))}
           title={`Agent Chat (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''})`}
@@ -2125,21 +2116,6 @@ function Board() {
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
             <path d="M2.5 2.5h11v8h-6l-3.5 3v-3H2.5z" />
           </svg>
-          <span className="task-counts" aria-hidden="true">
-            {waitingModelingTasks > 0 && <span className="task-count waiting">{waitingModelingTasks}</span>}
-            {activeModelingTasks > 0 && <span className="task-count">{activeModelingTasks}</span>}
-          </span>
-        </button>
-        <button
-          ref={modelingTasksButtonRef}
-          className="tasks-button keep"
-          onClick={() => setModelingTasksOpen((open) => !open)}
-          title={`Agent Tasks (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''}) (Shift+T)`}
-          aria-label={`Agent Tasks (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''})`}
-          aria-haspopup="dialog"
-          aria-expanded={modelingTasksOpen}
-        >
-          <AgentTaskIcon />
           <span className="task-counts" aria-hidden="true">
             {waitingModelingTasks > 0 && <span className="task-count waiting">{waitingModelingTasks}</span>}
             {activeModelingTasks > 0 && <span className="task-count">{activeModelingTasks}</span>}
@@ -2311,7 +2287,7 @@ function Board() {
           autoPanOnNodeDrag={false}
           disableKeyboardA11y
           snapGrid={[20, 20]}
-          deleteKeyCode={overview || scenarioEdit || fieldsId || htmlId || screenInfo || scenariosViewId || movieId || selectedCell || cellMenu || modelingTarget || modelingTasksOpen ? null : ['Backspace', 'Delete']}
+          deleteKeyCode={overview || scenarioEdit || fieldsId || htmlId || screenInfo || scenariosViewId || movieId || selectedCell || cellMenu || modelingTarget ? null : ['Backspace', 'Delete']}
           onBeforeDelete={async ({ nodes: doomed }) => confirmCopies(getNodes(), new Set(doomed.map((n) => n.id)))}
         >
           <CellHighlight cell={overview ? null : selectedCell} />
@@ -2384,9 +2360,6 @@ function Board() {
           onSend={async (task) => { await modelingTasks.add(task); }}
           onClose={() => setModelingTarget(null)}
         />
-      )}
-      {modelingTasksOpen && (
-        <ModelingTasksDialog queue={modelingTasks} agents={agents} buttonRef={modelingTasksButtonRef} headerRef={headerRef} onClose={() => setModelingTasksOpen(false)} />
       )}
       {helpOpen && <HotkeysDialog onClose={() => setHelpOpen(false)} />}
       {tasksOpen && (
