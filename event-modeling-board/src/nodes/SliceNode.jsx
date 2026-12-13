@@ -18,7 +18,7 @@ import {
 import { cleanName, filterNameInput } from '../model/names.js';
 import { HistoryContext } from '../state/history.js';
 import { BoardActions } from '../state/BoardActions.js';
-import { useBoardStore } from '../state/flowStore.js';
+import { controlVisibilityZoom, useBoardStore } from '../state/flowStore.js';
 import { AgentTaskButton, chapterMetadataOf, CopyContextButton, InfoButton, useChapterDrag, useDelayedHover, useHorizontalDrag } from './parts.jsx';
 
 // A slice is a vertical band across all lanes: one end-to-end piece of behavior. It is not
@@ -99,6 +99,7 @@ export function SliceNode({ id, data }) {
   const zoom = useBoardStore((s) => s.transform[2]);
   const [lift, setLift] = useState(null); // while dragging: how far the header is from its place, in px
   const { addSliceAfter, removeSlice, activate, compactChapter } = useContext(BoardActions);
+  const showHoverButtons = useBoardStore((s) => s.transform[2] >= controlVisibilityZoom(window.innerWidth));
 
   const startReorder = (e) => {
     if (e.button !== 0) return;
@@ -207,7 +208,7 @@ export function SliceNode({ id, data }) {
             <span className="slice-name">{data.name}</span>
           )}
         </div>
-        <div className="slice-actions">
+        {showHoverButtons && <div className="slice-actions">
           <AgentTaskButton id={id} className="slice-add" />
           <CopyContextButton sliceId={id} className="slice-add" />
           <InfoButton id={id} info={data.info} hotkey="Shift+I with a Cell of this slice selected" />
@@ -287,7 +288,7 @@ export function SliceNode({ id, data }) {
               <circle cx="7" cy="8" r="1" />
             </svg>
           </button>
-        </div>
+        </div>}
       </div>
       <div
         className="resize-handle slice-handle right nodrag nopan"

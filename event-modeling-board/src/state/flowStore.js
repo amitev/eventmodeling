@@ -3,6 +3,10 @@ import { useEdgesStore, useNodesStore, useOptionsStore, useViewportStore } from 
 
 export const LOW_ZOOM_THRESHOLD = 0.3;
 
+export function controlVisibilityZoom(viewportWidth) {
+  return viewportWidth < 2000 ? 0.65 : 1;
+}
+
 export function useBoardStore(selector) {
   const domNode = useOptionsStore((s) => s.domNode);
   const viewport = useViewportStore();

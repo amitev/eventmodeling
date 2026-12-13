@@ -153,6 +153,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   background: var(--kind-color); border-bottom: 1px solid rgba(0, 0, 0, 0.25); border-radius: 3px 3px 0 0;
   padding: 4px 8px; font-size: 12px; font-weight: 700; color: rgba(0, 0, 0, 0.8);
 }
+.sticky.screen.low-zoom .sticky-header { background: #fff; }
 .sticky .sticky-header .title { display: flex; flex: 1; min-width: 0; white-space: nowrap; line-height: 16px; font-weight: 600; }
 .sticky .sticky-header .title-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sticky:not(.copy) .sticky-header .title { cursor: pointer; }

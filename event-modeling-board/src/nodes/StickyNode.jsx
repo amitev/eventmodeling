@@ -47,7 +47,7 @@ export function StickyNode({ id, data, selected }) {
     const compactThreshold = window.innerWidth > 2200 ? 0.7 : 0.6;
     return (compactKind || emptyScreen) && s.transform[2] < compactThreshold;
   });
-  const hideName = useBoardStore((s) => s.transform[2] <= LOW_ZOOM_THRESHOLD);
+  const lowZoom = useBoardStore((s) => s.transform[2] <= LOW_ZOOM_THRESHOLD);
   // The shown width: Scenarios and Notes stretch to fill the slice when alone in their Cell.
   const width = useBoardStore((s) => {
     const me = s.nodeLookup.get(id);
@@ -118,13 +118,13 @@ export function StickyNode({ id, data, selected }) {
 
   useEffect(() => {
     if (titleEditId !== id) return;
-    if (!hideName) setEditingTitle(true);
+    if (!lowZoom) setEditingTitle(true);
     clearTitleEdit();
-  }, [titleEditId, id, clearTitleEdit, hideName]);
+  }, [titleEditId, id, clearTitleEdit, lowZoom]);
 
   useLayoutEffect(() => {
-    if (hideName && editingTitle) titleRef.current?.blur();
-  }, [hideName, editingTitle]);
+    if (lowZoom && editingTitle) titleRef.current?.blur();
+  }, [lowZoom, editingTitle]);
 
   const update = (patch) =>
     setNodes((ns) =>
@@ -309,7 +309,7 @@ export function StickyNode({ id, data, selected }) {
         </>
       )}
     <div
-      className={`sticky ${data.kind} ${isCopy ? 'copy' : ''} ${selected ? 'selected' : ''}${compact ? ' compact' : ''}${isOriginalOfSelectedCopy ? ' copy-origin-selected' : ''}${zoomable ? ' zoomable' : ''}${zoomable && grown ? ' grown' : ''}`}
+      className={`sticky ${data.kind} ${isCopy ? 'copy' : ''} ${selected ? 'selected' : ''}${compact ? ' compact' : ''}${lowZoom && isScreen ? ' low-zoom' : ''}${isOriginalOfSelectedCopy ? ' copy-origin-selected' : ''}${zoomable ? ' zoomable' : ''}${zoomable && grown ? ' grown' : ''}`}
       onPointerEnter={zoomable ? startGrowing : undefined}
       onPointerLeave={zoomable ? stopGrowing : undefined}
       onPointerDown={zoomable ? stopGrowing : undefined}
@@ -317,8 +317,8 @@ export function StickyNode({ id, data, selected }) {
     >
       <div
         className="sticky-header"
-        title={!hideName && shown.name ? `${shown.name}${shown.kind === 'read_model' && shown.isList ? ' []' : ''}` : undefined}
-        onDoubleClick={isCopy || overview || hideName ? undefined : () => setEditingTitle(true)}
+        title={!lowZoom && shown.name ? `${shown.name}${shown.kind === 'read_model' && shown.isList ? ' []' : ''}` : undefined}
+        onDoubleClick={isCopy || overview || lowZoom ? undefined : () => setEditingTitle(true)}
       >
         {isCopy && (
           <button
@@ -347,7 +347,7 @@ export function StickyNode({ id, data, selected }) {
               if (e.key === 'Enter' || e.key === 'Escape') e.target.blur();
             }}
           />
-        ) : hideName ? null : (
+        ) : lowZoom ? null : (
           <span className={`title ${shown.name ? '' : 'empty'}`}>
             <span className="title-name">{shown.name || 'Name'}</span>
             {shown.kind === 'read_model' && shown.isList && <span className="title-list">[]</span>}
@@ -361,7 +361,7 @@ export function StickyNode({ id, data, selected }) {
       ) : (
         <div ref={bodyRef} className={`sticky-body${isScreen && hasMockup ? ' has-mockup' : ''}${scrolls && selected ? ' nowheel' : ''}`}>
         {(!isScreen || !hasMockup) && shown.fields?.length > 0 && <FieldList fields={shown.fields} />}
-        {isScreen && hasMockup && <ScreenPreview html={screenView.html} url={screenView.url} isFigmaDesign={screenView.isFigmaDesign} highlights={screenViewHighlights(data, screenView.id)} title={`${shown.name || 'Screen'} — ${screenView.name}`} />}
+        {isScreen && hasMockup && !lowZoom && <ScreenPreview html={screenView.html} url={screenView.url} isFigmaDesign={screenView.isFigmaDesign} highlights={screenViewHighlights(data, screenView.id)} title={`${shown.name || 'Screen'} — ${screenView.name}`} />}
         </div>
       )}
     </div>

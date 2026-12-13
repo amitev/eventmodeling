@@ -3,13 +3,14 @@ import { createPortal } from 'react-dom';
 import { useReactFlow } from '@xyflow/react';
 import { LANE_WIDTH, LABEL_ZONE, LANE_TYPES, REQUIRED_LANE_TYPES, nextLaneTypes } from '../model/model.js';
 import { BoardActions } from '../state/BoardActions.js';
-import { useBoardStore } from '../state/flowStore.js';
+import { controlVisibilityZoom, useBoardStore } from '../state/flowStore.js';
 import { chapterMetadataOf, ColorPicker, InfoButton, useChapterDrag, useDelayedHover } from './parts.jsx';
 
 export function LaneNode({ id, data }) {
   const { setNodes } = useReactFlow();
   const { removeLane, addLaneAfter, overview } = useContext(BoardActions);
   const { hovered, ...hoverHandlers } = useDelayedHover();
+  const showHoverButtons = useBoardStore((s) => s.transform[2] >= controlVisibilityZoom(window.innerWidth));
   // The last lane of a required type (Actor, Interaction, Event) of a Chapter cannot be removed.
   const canRemove = useBoardStore((s) => {
     const count = chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).laneCounts.get(data.type) ?? 0;
@@ -30,6 +31,10 @@ export function LaneNode({ id, data }) {
   const [picking, setPicking] = useState(false);
   const ref = useRef(null);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (!showHoverButtons) setPicking(false);
+  }, [showHoverButtons]);
 
   const setColor = (color) => {
     setNodes((ns) => ns.map((n) => (n.id === id ? { ...n, data: { ...n.data, color } } : n)));
@@ -74,18 +79,20 @@ export function LaneNode({ id, data }) {
         style={{ width: LABEL_ZONE }}
         onPointerDown={startChapterDrag}
       >
-        <div className="lane-header-top">
-          <InfoButton id={id} info={data.info} />
-          <ColorPicker color={data.color} onChange={setColor} open={picking} onOpenChange={setPicking} />
-          {canRemove && (
-            <button
-              className="lane-remove"
-              title="Remove lane"
-              aria-label="Remove lane"
-              onClick={() => removeLane(id)}
-            />
-          )}
-        </div>
+        {showHoverButtons && (
+          <div className="lane-header-top">
+            <InfoButton id={id} info={data.info} />
+            <ColorPicker color={data.color} onChange={setColor} open={picking} onOpenChange={setPicking} />
+            {canRemove && (
+              <button
+                className="lane-remove"
+                title="Remove lane"
+                aria-label="Remove lane"
+                onClick={() => removeLane(id)}
+              />
+            )}
+          </div>
+        )}
         {/* Edited in a horizontal input floating over the header: the label column is too narrow for it. */}
         <span
           ref={ref}
@@ -113,25 +120,27 @@ export function LaneNode({ id, data }) {
             />,
             document.body
           )}
-        <div className="lane-header-bottom">
-          <button
-            className="lane-add"
-            title={`Add lane below: ${LANE_TYPES[data.type].label}`}
-            aria-label={`Add lane below: ${LANE_TYPES[data.type].label}`}
-            onClick={() => addLaneAfter(id, data.type)}
-          />
-          {nextLaneTypes(data.type).map((t) => (
+        {showHoverButtons && (
+          <div className="lane-header-bottom">
             <button
-              key={t}
-              className="lane-letter"
-              title={`Add lane below: ${LANE_TYPES[t].label}`}
-              aria-label={`Add lane below: ${LANE_TYPES[t].label}`}
-              onClick={() => addLaneAfter(id, t)}
-            >
-              {LANE_TYPES[t].letter}
-            </button>
-          ))}
-        </div>
+              className="lane-add"
+              title={`Add lane below: ${LANE_TYPES[data.type].label}`}
+              aria-label={`Add lane below: ${LANE_TYPES[data.type].label}`}
+              onClick={() => addLaneAfter(id, data.type)}
+            />
+            {nextLaneTypes(data.type).map((t) => (
+              <button
+                key={t}
+                className="lane-letter"
+                title={`Add lane below: ${LANE_TYPES[t].label}`}
+                aria-label={`Add lane below: ${LANE_TYPES[t].label}`}
+                onClick={() => addLaneAfter(id, t)}
+              >
+                {LANE_TYPES[t].letter}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
