@@ -100,7 +100,7 @@ import {
   createEdgeDisplay,
 } from './model/cells.js';
 import { nodeTypes } from './nodes/index.js';
-import { useBoardStore } from './state/flowStore.js';
+import { LOW_ZOOM_THRESHOLD, useBoardStore } from './state/flowStore.js';
 
 // Draws the border of the selected Cell above everything else. It is positioned from the
 // canvas transform, so it follows panning, zooming and moving the Chapter.
@@ -188,7 +188,14 @@ function Board() {
   const [nodes, setNodes, onNodesChange] = useNodesState(saved.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(saved.edges);
   const [hoveredElementEdgeId, setHoveredElementEdgeId] = useState(null);
+  const arrowsHidden = useBoardStore((s) => s.transform[2] <= LOW_ZOOM_THRESHOLD);
   const edgeHoverTimer = useRef({ edgeId: null, timer: null });
+  useEffect(() => {
+    if (!arrowsHidden) return;
+    clearTimeout(edgeHoverTimer.current.timer);
+    edgeHoverTimer.current = { edgeId: null, timer: null };
+    setHoveredElementEdgeId(null);
+  }, [arrowsHidden]);
   const [selectedCopyOriginalIds, setSelectedCopyOriginalIds] = useState(() => new Set());
   // Contexts are a list of their own; the first one is the Default (it cannot be deleted).
   const [contexts, setContexts] = useState(saved.contexts);
@@ -302,7 +309,7 @@ function Board() {
   );
   const hoveredElementEdge = edges.find((edge) => edge.id === hoveredElementEdgeId);
   const focusedArrow = useMemo(() => {
-    if (!hoveredElementEdge) return null;
+    if (arrowsHidden || !hoveredElementEdge) return null;
     const nodesById = new Map(nodes.map((node) => [node.id, node]));
     const source = nodesById.get(hoveredElementEdge.source);
     const target = nodesById.get(hoveredElementEdge.target);
@@ -326,7 +333,7 @@ function Board() {
         .filter((edge) => belongsToChapter(nodesById.get(edge.source)) && belongsToChapter(nodesById.get(edge.target)))
         .map((edge) => edge.id)),
     };
-  }, [hoveredElementEdge, nodes, edges, hiddenChapters]);
+  }, [arrowsHidden, hoveredElementEdge, nodes, edges, hiddenChapters]);
   const displayNodes = useMemo(
     () =>
       nodes.map((n) => {
@@ -349,8 +356,10 @@ function Board() {
   // to a hidden Chapter or element is hidden too.
   const projectEdges = useMemo(() => createEdgeDisplay(), []);
   const displayEdges = useMemo(
-    () => projectEdges(nodes, edges, hiddenChapters, overview),
-    [projectEdges, nodes, edges, hiddenChapters, overview]
+    () => arrowsHidden
+      ? edges.map((edge) => edge.hidden && !edge.selected ? edge : { ...edge, hidden: true, selected: false })
+      : projectEdges(nodes, edges, hiddenChapters, overview),
+    [arrowsHidden, projectEdges, nodes, edges, hiddenChapters, overview]
   );
   const hoverDisplayEdges = useMemo(() => {
     if (!focusedArrow) return displayEdges;

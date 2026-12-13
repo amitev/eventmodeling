@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { useEdgesStore, useNodesStore, useOptionsStore, useViewportStore } from '@xyflow/react';
 
+export const LOW_ZOOM_THRESHOLD = 0.3;
+
 export function useBoardStore(selector) {
   const domNode = useOptionsStore((s) => s.domNode);
   const viewport = useViewportStore();

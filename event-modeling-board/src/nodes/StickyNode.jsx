@@ -6,7 +6,7 @@ import { ensureFieldIds, trackInheritedFields } from '../../../cli/board/field-i
 import { ScenariosCard } from '../scenarios/Scenarios.jsx';
 import { NotesCard } from './Notes.jsx';
 import { BoardActions, CopySelection } from '../state/BoardActions.js';
-import { useBoardStore } from '../state/flowStore.js';
+import { LOW_ZOOM_THRESHOLD, useBoardStore } from '../state/flowStore.js';
 import { AgentTaskButton, chapterStretchWidths, CopyButton, CopyContextButton, FieldList, FieldsButton, InfoButton, ScreenPreview } from './parts.jsx';
 import { ProcessorIcon } from '../ProcessorIcon.jsx';
 import { defaultScreenView } from '../model/mockup.js';
@@ -47,6 +47,7 @@ export function StickyNode({ id, data, selected }) {
     const compactThreshold = window.innerWidth > 2200 ? 0.7 : 0.6;
     return (compactKind || emptyScreen) && s.transform[2] < compactThreshold;
   });
+  const hideName = useBoardStore((s) => s.transform[2] <= LOW_ZOOM_THRESHOLD);
   // The shown width: Scenarios and Notes stretch to fill the slice when alone in their Cell.
   const width = useBoardStore((s) => {
     const me = s.nodeLookup.get(id);
@@ -117,9 +118,13 @@ export function StickyNode({ id, data, selected }) {
 
   useEffect(() => {
     if (titleEditId !== id) return;
-    setEditingTitle(true);
+    if (!hideName) setEditingTitle(true);
     clearTitleEdit();
-  }, [titleEditId, id, clearTitleEdit]);
+  }, [titleEditId, id, clearTitleEdit, hideName]);
+
+  useLayoutEffect(() => {
+    if (hideName && editingTitle) titleRef.current?.blur();
+  }, [hideName, editingTitle]);
 
   const update = (patch) =>
     setNodes((ns) =>
@@ -312,8 +317,8 @@ export function StickyNode({ id, data, selected }) {
     >
       <div
         className="sticky-header"
-        title={shown.name ? `${shown.name}${shown.kind === 'read_model' && shown.isList ? ' []' : ''}` : undefined}
-        onDoubleClick={isCopy || overview ? undefined : () => setEditingTitle(true)}
+        title={!hideName && shown.name ? `${shown.name}${shown.kind === 'read_model' && shown.isList ? ' []' : ''}` : undefined}
+        onDoubleClick={isCopy || overview || hideName ? undefined : () => setEditingTitle(true)}
       >
         {isCopy && (
           <button
@@ -342,7 +347,7 @@ export function StickyNode({ id, data, selected }) {
               if (e.key === 'Enter' || e.key === 'Escape') e.target.blur();
             }}
           />
-        ) : (
+        ) : hideName ? null : (
           <span className={`title ${shown.name ? '' : 'empty'}`}>
             <span className="title-name">{shown.name || 'Name'}</span>
             {shown.kind === 'read_model' && shown.isList && <span className="title-list">[]</span>}
