@@ -3,13 +3,14 @@ import { createPortal } from 'react-dom';
 import { useReactFlow } from '@xyflow/react';
 import { LANE_WIDTH, LABEL_ZONE, LANE_TYPES, REQUIRED_LANE_TYPES, nextLaneTypes } from '../model/model.js';
 import { BoardActions } from '../state/BoardActions.js';
-import { controlVisibilityZoom, useBoardStore } from '../state/flowStore.js';
+import { LOW_ZOOM_THRESHOLD, controlVisibilityZoom, useBoardStore } from '../state/flowStore.js';
 import { chapterMetadataOf, ColorPicker, InfoButton, useChapterDrag, useDelayedHover } from './parts.jsx';
 
 export function LaneNode({ id, data }) {
   const { setNodes } = useReactFlow();
   const { removeLane, addLaneAfter, overview } = useContext(BoardActions);
   const { hovered, ...hoverHandlers } = useDelayedHover();
+  const lowZoom = useBoardStore((s) => s.transform[2] <= LOW_ZOOM_THRESHOLD);
   const showHoverButtons = useBoardStore((s) => s.transform[2] >= controlVisibilityZoom(window.innerWidth));
   // The last lane of a required type (Actor, Interaction, Event) of a Chapter cannot be removed.
   const canRemove = useBoardStore((s) => {
@@ -65,7 +66,7 @@ export function LaneNode({ id, data }) {
 
   return (
     <div
-      className={`lane color-${data.color}${edges}`}
+      className={`lane color-${data.color}${edges}${lowZoom ? ' low-zoom' : ''}`}
       style={{ width: data.width ?? LANE_WIDTH, height: data.height }}
     >
       {sliceColumns.map(({ id: sliceId, left, width }) => (

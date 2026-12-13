@@ -121,6 +121,11 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .lane[class*="color-"]:not(.color-none) {
   background-image: linear-gradient(rgba(var(--lane-rgb), 0.18), rgba(var(--lane-rgb), 0.18));
 }
+.lane.low-zoom { background: transparent; border-top-color: transparent; }
+.lane.low-zoom[class*="color-"]:not(.color-none) { background-image: none; }
+.lane.low-zoom.first { border-top-color: var(--chapter-border); }
+.lane.low-zoom.last { border-bottom-color: var(--chapter-border); }
+.lane.low-zoom > * { visibility: hidden; }
 .lane-label {
   display: inline-block; margin: 6px 8px;
   font-size: 12px; font-weight: 700; text-transform: uppercase; color: #667;
