@@ -296,8 +296,8 @@ export function StickyNode({ id, data, selected }) {
   // inside the hover zoom (R3.10a) they were measured scaled and the arrows ended at wrong points.
   return (
     <>
-      {!lowZoom && (
-        <>
+      {/* Hidden, not unmounted, at low zoom: React Flow keeps their measured positions. */}
+      <div style={{ display: 'contents', visibility: lowZoom ? 'hidden' : 'visible' }}>
           <Handle id="top-in" type="target" position={Position.Top} />
           <Handle id="top-out" type="source" position={Position.Top} />
           <Handle id="bottom-out" type="source" position={Position.Bottom} />
@@ -310,8 +310,7 @@ export function StickyNode({ id, data, selected }) {
               <Handle id="right-out" type="source" position={Position.Right} />
             </>
           )}
-        </>
-      )}
+      </div>
     <div
       className={`sticky ${data.kind} ${isCopy ? 'copy' : ''} ${selected ? 'selected' : ''}${compact ? ' compact' : ''}${lowZoom && isScreen ? ' low-zoom' : ''}${isOriginalOfSelectedCopy ? ' copy-origin-selected' : ''}${zoomable ? ' zoomable' : ''}${zoomable && grown ? ' grown' : ''}`}
       onPointerEnter={zoomable ? startGrowing : undefined}

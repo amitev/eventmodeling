@@ -41,12 +41,10 @@ export function ChapterNode({ id, data }) {
   return (
     <div style={{ width, height }}>
       <div className="chapter-right-border" />
-      {showConnections && (
-        <>
-          <Handle type="target" position={Position.Left} className="chapter-port" />
-          <Handle type="source" position={Position.Right} className="chapter-port" />
-        </>
-      )}
+      <div style={{ display: 'contents', visibility: showConnections ? 'visible' : 'hidden' }}>
+        <Handle type="target" position={Position.Left} className="chapter-port" />
+        <Handle type="source" position={Position.Right} className="chapter-port" />
+      </div>
       <div className="chapter-title">
         {editing ? (
           <input

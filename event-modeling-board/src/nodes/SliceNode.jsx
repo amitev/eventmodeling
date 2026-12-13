@@ -175,14 +175,14 @@ export function SliceNode({ id, data }) {
       className={`slice${isLast ? ' last' : ''}${data.flowEnd ? ' flow-end' : ''}${lowZoom ? ' low-zoom' : ''}${lift !== null ? ' dragging' : ''}`}
       style={{ width: data.width, height: SLICE_HEADER + lanesHeight, ...(lift !== null ? { transform: `translateX(${lift}px)` } : {}) }}
     >
-      {showConnections && (
+      <div style={{ display: 'contents', visibility: showConnections ? 'visible' : 'hidden' }}>
         <Handle
           type="source"
           position={Position.Bottom}
           className="chapter-port slice-port"
           title="Connect this slice to another Chapter"
         />
-      )}
+      </div>
       <div
         className={`slice-header nodrag nopan${editing ? ' editing' : ''}${hovered ? ' hovered' : ''}`}
         {...hoverHandlers}
