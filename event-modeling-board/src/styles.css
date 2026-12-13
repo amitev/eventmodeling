@@ -130,9 +130,12 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .chat-input { flex: none; padding: 8px 10px; border-top: 1px solid #ddd; background: #fff; }
 .chat-input .modeling-task-command { margin-bottom: 6px; }
 .chat-editor { display: flex; flex-direction: column; height: 130px; overflow: auto; border: 1px solid #ddd; border-radius: 6px; }
-.chat-send { display: flex; justify-content: flex-end; margin-top: 6px; }
+.chat-send { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.chat-send-notices { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.chat-send-notices p { margin: 0; }
+.chat-send-notices .chat-error { padding: 0; }
 .chat-send button {
-  padding: 4px 14px; border: 1px solid #999; border-radius: 4px; background: #fff; color: #222; font-size: 13px; cursor: pointer;
+  flex: none; padding: 4px 14px; border: 1px solid #999; border-radius: 4px; background: #fff; color: #222; font-size: 13px; cursor: pointer;
 }
 .chat-send button.primary { background: #1a73e8; border-color: #1a73e8; color: #fff; }
 .chat-send button:disabled { opacity: 0.5; cursor: default; }

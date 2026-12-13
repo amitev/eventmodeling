@@ -53,7 +53,8 @@ function ChatInput({ task, agents, onReply }) {
   const inFlight = useRef(false);
   const modeler = (agents ?? []).find((agent) => agent.agentType === 'modeler' &&
     agent.name.toLowerCase() === task.modeler.toLowerCase());
-  const blocked = active ? 'Wait for the current reply to finish.'
+  const blocked = active || !modeler;
+  const notice = active ? 'Wait for the current reply to finish.'
     : !modeler ? `Connect modeler "${task.modeler}" to continue this conversation.` : '';
   const send = async () => {
     if (inFlight.current || blocked || !prompt.trim()) return;
@@ -70,14 +71,13 @@ function ChatInput({ task, agents, onReply }) {
       setSending(false);
     }
   };
-  if (active) return <div className="chat-input"><p className="modeling-task-empty">{blocked}</p></div>;
   return (
     <div className="chat-input">
-      <CommandSelect text={prompt} onChange={setPrompt} disabled={!!blocked || sending} showLabel={false} />
-      <div className="chat-editor">
+      {!active && <CommandSelect text={prompt} onChange={setPrompt} disabled={blocked || sending} showLabel={false} />}
+      {!active && <div className="chat-editor">
         <MarkdownEditor
           text={prompt} onChange={setPrompt} active={!blocked && !sending} autoFocus={false}
-          label={`Reply to ${task.label}`} disabled={!!blocked || sending}
+          label={`Reply to ${task.label}`} disabled={blocked || sending}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
             if ((event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) ||
@@ -87,11 +87,13 @@ function ChatInput({ task, agents, onReply }) {
             }
           }}
         />
-      </div>
-      {blocked && <p className="modeling-task-empty">{blocked}</p>}
-      {error && <div className="chat-error" role="alert">{error}</div>}
+      </div>}
       <div className="chat-send">
-        <button type="button" className="primary" title="Send (Enter or Ctrl+S)" disabled={!!blocked || sending || !prompt.trim()} onClick={send}>
+        <div className="chat-send-notices">
+          {notice && <p className="modeling-task-empty">{notice}</p>}
+          {error && <div className="chat-error" role="alert">{error}</div>}
+        </div>
+        <button type="button" className="primary" title="Send (Enter or Ctrl+S)" disabled={blocked || sending || !prompt.trim()} onClick={send}>
           {sending ? 'Sending...' : 'Send'}
         </button>
       </div>
