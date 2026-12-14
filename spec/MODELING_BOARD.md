@@ -63,6 +63,7 @@ Business requirements agreed so far. They describe behaviour, not implementation
   - No saved state or undo step. F11 remains browser-controlled; its separate browser mode cannot be triggered or reliably detected by the button.
 
 - **R1.23** With no Cell, node or arrow selected, unmodified arrow keys pan the view 100 board pixels in their direction, with a minimum of 100 screen pixels per press. Works in high level view. Ignore while typing or while a popup or search is open. Holding a key repeats. No selection, model change or undo step.
+- **R1.24** The minimap resizes by dragging a handle at its top-left corner. Size 100–800px per side, default 200×150. Kept in `localStorage` (`event-model-board-minimap-size`), not in the board.
 
 ## 1a. Multiple Chapters
 

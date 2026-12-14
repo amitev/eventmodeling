@@ -177,6 +177,8 @@ function ZoomControlButtons() {
 
 const FILTER_KEY = 'event-model-board-context-filter';
 const SCREEN_HOVER_ZOOM_KEY = 'event-model-board-screen-hover-zoom';
+const MINIMAP_SIZE_KEY = 'event-model-board-minimap-size';
+const clampMiniMap = (value) => Math.min(800, Math.max(100, Math.round(value)));
 const AGENT_CHAT_KEY = 'event-model-board-agent-chat';
 const DEFAULT_AGENT_CHAT = { open: false, side: 'right', width: 420 };
 const NEW_CONTEXT = '__new-context__';
@@ -235,6 +237,41 @@ function Board() {
       console.warn('Could not save Screen hover zoom preference', error);
     }
   }, [screenHoverZoom]);
+  const [miniMapSize, setMiniMapSize] = useState(() => {
+    try {
+      const size = JSON.parse(localStorage.getItem(MINIMAP_SIZE_KEY) ?? 'null');
+      if (size && Number.isFinite(size.width) && Number.isFinite(size.height)) {
+        return { width: clampMiniMap(size.width), height: clampMiniMap(size.height) };
+      }
+    } catch (error) {
+      console.warn('Could not load minimap size', error);
+    }
+    return { width: 200, height: 150 };
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(MINIMAP_SIZE_KEY, JSON.stringify(miniMapSize));
+    } catch (error) {
+      console.warn('Could not save minimap size', error);
+    }
+  }, [miniMapSize]);
+  const startMiniMapResize = useCallback((event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const start = miniMapSize;
+    const move = (e) => setMiniMapSize({
+      width: clampMiniMap(start.width + startX - e.clientX),
+      height: clampMiniMap(start.height + startY - e.clientY),
+    });
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  }, [miniMapSize]);
   // The Context filter (R1b.7): the id of the only Context whose Chapters show, '' for all.
   // Kept in the browser, not in the board.
   const [contextFilter, setContextFilter] = useState(() => {
@@ -2366,7 +2403,14 @@ function Board() {
               </svg>
             </ControlButton>
           </Controls>
+          <div
+            className="minimap-resize"
+            title="Resize minimap"
+            style={{ right: 7 + miniMapSize.width, bottom: 7 + miniMapSize.height }}
+            onPointerDown={startMiniMapResize}
+          />
           <MiniMap
+            style={miniMapSize}
             pannable
             zoomable
             nodeColor={(n) => (n.type === 'chapter' ? '#1a237e' : 'transparent')}
