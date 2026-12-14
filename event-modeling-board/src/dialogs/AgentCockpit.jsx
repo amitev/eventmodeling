@@ -112,23 +112,27 @@ const LOG_STATUSES = ['done', 'failed', 'blocked', 'changed'];
 
 function SliceTile({ slice, task, selected, logOpen, onSelect, onToggleLog }) {
   const status = task?.status ?? 'none';
+  const informational = slice.informational === true;
   const hasLog = LOG_STATUSES.includes(status);
   return (
     <li
-      className={`cockpit-slice ${status}${selected ? ' selected' : ''}${slice.fieldWarning ? ' has-warning' : ''}${hasLog ? ' has-log' : ''}`}
-      aria-selected={selected}
+      className={`cockpit-slice ${status}${informational ? ' informational' : ''}${selected && !informational ? ' selected' : ''}${slice.fieldWarning ? ' has-warning' : ''}${hasLog ? ' has-log' : ''}`}
+      aria-disabled={informational}
+      aria-selected={selected && !informational}
       onMouseDown={(e) => {
         if (e.shiftKey) e.preventDefault(); // no text selection on Shift+click
       }}
       onClick={(e) => {
-        if (!e.target.closest('button, select')) onSelect(e);
+        if (!informational && !e.target.closest('button, select')) onSelect(e);
       }}
     >
       <div className="cockpit-slice-name">
         {task && <span className="cockpit-agent" title={task.builder}><RobotIcon name={task.builder} /></span>}
         <strong>{slice.name}</strong>
       </div>
-      <div className="cockpit-slice-status">{task ? STATUS[status] : 'Not queued'}</div>
+      <div className="cockpit-slice-status">
+        {informational ? `Informational${task ? ` (${STATUS[status]})` : ''}` : task ? STATUS[status] : 'Not queued'}
+      </div>
       {hasLog && (
         <button
           type="button"
@@ -175,7 +179,7 @@ export function AgentCockpit({ chapters, queue, buttonRef, headerRef, onClose })
   const tasks = new Map(queue.tasks.map((task) => [task.sliceId, task]));
   const allSlices = chapters.flatMap(({ id: chapterId, contextId, slices }) =>
     slices.map((slice) => ({ ...slice, chapterId, contextId }))); // cockpit order = build order (R14.9)
-  const selection = allSlices.filter((slice) => picked.has(slice.id));
+  const selection = allSlices.filter((slice) => picked.has(slice.id) && slice.informational !== true);
   const toBuild = selection.filter((slice) => buildable(tasks.get(slice.id)));
   const toRemove = selection.filter((slice) => removable(tasks.get(slice.id)));
 
@@ -195,7 +199,8 @@ export function AgentCockpit({ chapters, queue, buttonRef, headerRef, onClose })
   };
 
   const select = (chapter, slice, e) => {
-    const ids = chapter.slices.map((s) => s.id);
+    if (slice.informational === true) return;
+    const ids = chapter.slices.filter((s) => s.informational !== true).map((s) => s.id);
     if (e.shiftKey && anchor.current?.chapterId === chapter.id && ids.includes(anchor.current.sliceId)) {
       const [from, to] = [ids.indexOf(anchor.current.sliceId), ids.indexOf(slice.id)].sort((a, b) => a - b);
       setPicked((current) => new Set([...current, ...ids.slice(from, to + 1)]));
@@ -263,7 +268,7 @@ export function AgentCockpit({ chapters, queue, buttonRef, headerRef, onClose })
                       key={slice.id}
                       slice={slice}
                       task={tasks.get(slice.id)}
-                      selected={picked.has(slice.id)}
+                      selected={picked.has(slice.id) && slice.informational !== true}
                       logOpen={logSliceId === slice.id}
                       onSelect={(e) => select(chapter, slice, e)}
                       onToggleLog={() => setLogSliceId((id) => (id === slice.id ? null : slice.id))}

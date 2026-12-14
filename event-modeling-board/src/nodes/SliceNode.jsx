@@ -60,6 +60,15 @@ export function SliceNode({ id, data }) {
       })
     );
 
+  const toggleInformational = () =>
+    setNodes((ns) =>
+      ns.map((n) => {
+        if (n.id !== id) return n;
+        const { informational, ...rest } = n.data;
+        return { ...n, data: informational ? rest : { ...rest, informational: true } };
+      })
+    );
+
   const nameFromElements = () => {
     const ns = getNodes();
     const me = ns.find((n) => n.id === id);
@@ -249,6 +258,21 @@ export function SliceNode({ id, data }) {
           >
             <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" strokeWidth="2.4">
               <path d="M5 1.2V8.8" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className={`slice-add nodrag${data.informational ? ' active' : ''}`}
+            title={data.informational ? 'Informational: remove the mark' : 'Mark as informational'}
+            aria-label="Informational"
+            aria-pressed={!!data.informational}
+            onDoubleClick={(e) => e.stopPropagation()}
+            onClick={toggleInformational}
+          >
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+              <circle cx="5" cy="5" r="4" />
+              <path d="M5 4.5v2.8" />
+              <circle cx="5" cy="2.8" r="0.5" fill="currentColor" stroke="none" />
             </svg>
           </button>
           <button

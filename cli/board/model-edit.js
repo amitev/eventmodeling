@@ -428,6 +428,7 @@ function outline(model, { query }) {
             ...(s.updatedAt === undefined ? {} : { updatedAt: s.updatedAt }),
             type: s.type,
             ...(s.flowEnd ? { flowEnd: true } : {}),
+            ...(s.informational ? { informational: true } : {}),
             width: s.width,
             connectsTo: s.connectsTo,
             elements: s.elements.map((e) => ({
@@ -702,7 +703,7 @@ function createSlice(model, { params, body: b }) {
 }
 
 function patchSlice(model, { params, body: b }) {
-  const p = body(b, ['name', 'info', 'flowEnd', 'width', 'index']);
+  const p = body(b, ['name', 'info', 'flowEnd', 'informational', 'width', 'index']);
   const { chapter, slice } = found(index(model).slices, params.id, 'slice');
   if ('name' in p) slice.name = text(p.name, 'name');
   if ('info' in p) setOptional(slice, 'info', p.info);
@@ -710,6 +711,11 @@ function patchSlice(model, { params, body: b }) {
     if (p.flowEnd === true) slice.flowEnd = true;
     else if (p.flowEnd === false || p.flowEnd === null) delete slice.flowEnd;
     else throw bad('flowEnd must be true, false or null');
+  }
+  if ('informational' in p) {
+    if (p.informational === true) slice.informational = true;
+    else if (p.informational === false || p.informational === null) delete slice.informational;
+    else throw bad('informational must be true, false or null');
   }
   if ('width' in p) {
     const width = sliceWidth(p.width);

@@ -46,7 +46,7 @@ Read the target through the API before editing; you may read surrounding context
 Allowed edits:
 - `context`: its Chapters and contents, not Context metadata or other Contexts.
 - `chapter`: it and its contents, not its Context or other Chapters.
-- `slice`: elements in its lanes; slice name/width; add lanes; Chapter lane names/info/colors (affects all its slices, not their contents). Never remove lanes, change lane types, change this slice's flow-end/info/position/order, or edit other slices' contents/metadata.
+- `slice`: elements in its lanes; slice name/width; add lanes; Chapter lane names/info/colors (affects all its slices, not their contents). Never remove lanes, change lane types, change this slice's flow-end/info/informational mark/position/order, or edit other slices' contents/metadata.
 - `cell`: elements in the `laneId` x `sliceId` Cell only; no lane/slice structure or other Cells. First turn requires an empty Cell; `followUp: true` allows editing its contents.
 - `element`: it and its owned content only, not siblings or shared originals.
 

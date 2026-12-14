@@ -1017,6 +1017,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   position: relative; display: flex; flex-direction: column; gap: 4px; width: 180px; box-sizing: border-box; padding: 8px;
   border: 1px solid #ccd; border-left-width: 6px; border-radius: 4px; background: #f6f6f8; font-size: 12px;
 }
+.cockpit-slice.informational { border-color: #68778a; background: #edf0f4; cursor: default; }
 .cockpit-slice.queued { border-color: #bc8500; background: #fff6df; }
 .cockpit-slice.running { border-color: #1a73e8; background: #e3eeff; }
 .cockpit-slice.done { border-color: #169143; background: #e3f5e9; }

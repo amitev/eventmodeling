@@ -2500,7 +2500,8 @@ function Board() {
                 contextId: context.id,
                 title: filterId ? chapter.data.name : `${context.name} / ${chapter.data.name}`,
                 slices: slices(nodes, chapter.id).map((slice) => ({
-                  id: slice.id, name: slice.data.name, fieldWarning: fieldWarningSlices.has(slice.id),
+                  id: slice.id, name: slice.data.name, informational: slice.data.informational === true,
+                  fieldWarning: fieldWarningSlices.has(slice.id),
                 })),
               })))}
           queue={buildQueue}

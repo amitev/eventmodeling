@@ -46,6 +46,28 @@ async function setup(t) {
   return { root, request, first, second, chapters, original, copy };
 }
 
+test('informational slice state persists through model and board round trips', async (t) => {
+  const { request, chapters } = await setup(t);
+  const chapter = chapters[0];
+  const sliceId = chapter.slices[0].id;
+
+  await request('PATCH', `/slices/${sliceId}`, { informational: true });
+  const detail = await request('GET', `/chapters/${chapter.id}?slice=${sliceId}`);
+  assert.equal(detail.slices[0].informational, true);
+  const outline = await request('GET', '/outline');
+  const outlinedSlice = outline.flatMap((context) => context.chapters)
+    .find((item) => item.id === chapter.id).slices.find((item) => item.id === sliceId);
+  assert.equal(outlinedSlice.informational, true);
+
+  const exported = await request('GET', '');
+  const board = parseBoard(JSON.stringify(exported));
+  assert.deepEqual(serialize(board.nodes, board.edges, board.contexts), exported);
+
+  await request('PATCH', `/slices/${sliceId}`, { informational: false });
+  const cleared = await request('GET', `/chapters/${chapter.id}?slice=${sliceId}`);
+  assert.equal('informational' in cleared.slices[0], false);
+});
+
 test('new Screens start with an empty Default View; copies and edits keep their existing semantics', async (t) => {
   const { request, first, chapters, original } = await setup(t);
   const position = { slice: chapters[0].slices[0].id, lane: chapters[0].lanes.find((lane) => lane.type === 'ACTOR').id };

@@ -101,6 +101,7 @@ export function serialize(nodes, edges, contexts, info = '') {
           ...(sl.data.updatedAt === undefined ? {} : { updatedAt: sl.data.updatedAt }),
           ...(sl.data.info ? { info: sl.data.info } : {}),
           ...(sl.data.flowEnd ? { flowEnd: true } : {}),
+          ...(sl.data.informational ? { informational: true } : {}),
           type: sliceType(bySlice.get(sl.id).map(({ n, lane }) => ({ kind: n.data.kind, lane: lane.data.type }))),
           width: sl.data.width,
           connectsTo: [],
@@ -474,7 +475,7 @@ export function parseBoard(text) {
     let cursor = SLICE_MIN_X;
     c.slices.forEach((sl, si) => {
       const sp = `${cp}.slices[${si}]`;
-      object(sl, ['id', 'name', 'type', 'width', 'connectsTo', 'elements'], sp, ['info', 'flowEnd', 'updatedAt']);
+      object(sl, ['id', 'name', 'type', 'width', 'connectsTo', 'elements'], sp, ['info', 'flowEnd', 'informational', 'updatedAt']);
       claim(sl.id, 'slice', at(sp, 'id'));
       name(sl.name, at(sp, 'name'));
       if (hasKey(sl, 'updatedAt') && (!Number.isSafeInteger(sl.updatedAt) || sl.updatedAt < 0)) {
@@ -488,13 +489,16 @@ export function parseBoard(text) {
       if (hasKey(sl, 'flowEnd') && sl.flowEnd !== true) {
         fail(at(sp, 'flowEnd'), 'must be true, or left out when the slice is not a flow end');
       }
+      if (hasKey(sl, 'informational') && sl.informational !== true) {
+        fail(at(sp, 'informational'), 'must be true, or left out when the slice is not informational');
+      }
       number(sl.width, at(sp, 'width'));
       if (sl.width < SLICE_MIN_WIDTH) fail(at(sp, 'width'), `must be at least ${SLICE_MIN_WIDTH}`);
       list(sl.connectsTo, at(sp, 'connectsTo'));
       links.push({ owner: sl.id, chapter: c.id, kind: 'chapter', path: at(sp, 'connectsTo'), ids: sl.connectsTo });
       list(sl.elements, at(sp, 'elements'));
       const width = sl.width;
-      const sliceNode = makeSlice(sl.id, cursor, width, sl.name, c.id, sl.info, sl.flowEnd);
+      const sliceNode = makeSlice(sl.id, cursor, width, sl.name, c.id, sl.info, sl.flowEnd, sl.informational);
       if (hasKey(sl, 'updatedAt')) sliceNode.data.updatedAt = sl.updatedAt;
       nodes.push(sliceNode);
       const stateRead =

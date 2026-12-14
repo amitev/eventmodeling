@@ -110,7 +110,7 @@ export function readModelEventSources(elements) {
 const KEYS = {
   chapter: ['id', 'name', 'info', 'context', 'x', 'y', 'connectsTo', 'lanes', 'slices'],
   lane: ['id', 'name', 'type', 'info', 'color'],
-  slice: ['id', 'name', 'updatedAt', 'info', 'flowEnd', 'type', 'width', 'connectsTo', 'elements'],
+  slice: ['id', 'name', 'updatedAt', 'info', 'flowEnd', 'informational', 'type', 'width', 'connectsTo', 'elements'],
   element: ['id', 'type', 'lane', 'name', 'info', 'icon', 'isList', 'views', 'selectedView', 'viewHighlights', 'markdown', 'color', 'fields', 'x', 'connectsTo', 'scenarios'],
   copy: ['id', 'type', 'lane', 'copyOf', 'selectedView', 'viewHighlights', 'x', 'connectsTo'],
   scenario: ['id', 'name', 'description', 'given', 'when', 'then', 'error'],
@@ -340,6 +340,7 @@ export function validateModel({ info, contexts, chapters }) {
       if (!isText(s.name)) fail(`${sp}.name`, 'must not be empty');
       if (s.info !== undefined && !isText(s.info)) fail(`${sp}.info`, 'must be left out when empty');
       if (s.flowEnd !== undefined && s.flowEnd !== true) fail(`${sp}.flowEnd`, 'must be true, or left out');
+      if (s.informational !== undefined && s.informational !== true) fail(`${sp}.informational`, 'must be true, or left out');
       if (!isNumber(s.width) || s.width < SLICE_MIN_WIDTH) fail(`${sp}.width`, `must be at least ${SLICE_MIN_WIDTH}`);
       if (!Array.isArray(s.connectsTo)) fail(`${sp}.connectsTo`, 'must be a list');
       links.push({ owner: s.id, chapter: c.id, kind: 'chapter', path: `${sp}.connectsTo`, ids: s.connectsTo });

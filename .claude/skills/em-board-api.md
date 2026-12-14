@@ -40,7 +40,7 @@ After reporting findings, offer Tasks; skip if none.
 | `/revision` | `{ revision }` |
 | `/events` | SSE `data: {"revision":"…"}` on connect/server changes, not manual file edits |
 | `/rules` | `{ elementTypes, laneTypes: [{ type, label, takes }], connections: [{ from, to }], laneColors, noteColors, fieldTypes, fieldFlags }` |
-| `/outline?context=` | Contexts → Chapters `{ id, name, x, y, connectsTo, lanes: [{ id, name, type }], slices: [{ id, name, type, flowEnd?, width, elements: [{ id, type, name, lane, x, copyOf?, connectsTo }] }] }`. Optional Context id filter; excludes `html`, `url`, `fields`, `info`, `markdown`, scenarios; copies use original names |
+| `/outline?context=` | Contexts → Chapters `{ id, name, x, y, connectsTo, lanes: [{ id, name, type }], slices: [{ id, name, type, flowEnd?, informational?, width, elements: [{ id, type, name, lane, x, copyOf?, connectsTo }] }] }`. Optional Context id filter; excludes `html`, `url`, `fields`, `info`, `markdown`, scenarios; copies use original names |
 | `/outline?detail=chapters&context=` | Context `{ id, name, chapters }`; Chapter `{ id, name, x, y }`. Same filter; default `detail=full` |
 | `/search?q=&type=&context=` | `[{ id, type, name, chapterId, sliceId, lane }]`; `q`: case-insensitive name substring; `type`: element type; `context`: Context id |
 | `/chapters/:id?screenContent=&slice=` | No `slice` query: stored Chapter. With `slice=<sliceId>`: `{ chapter, context, globalInfo, slices }`; `chapter` includes lanes, `context` excludes tasks, `globalInfo` = global info (`""` when empty), `slices` contains only requested slice (404 if absent). `screenContent=false` omits Screen `html` |
@@ -69,7 +69,7 @@ Unknown body keys/ids: 400; unknown path ids: 404. Board-pull validation. Return
 | `PATCH /lanes/:id` | `{ name?, info?, color? }` | Cannot change type |
 | `DELETE /lanes/:id` | | Deletes elements; 409 for last Actor, Interaction or Event lane |
 | `POST /chapters/:id/slices` | `{ name?, after?, width? }` | Defaults: "New Slice", after last slice, width 220. Width multiple of 20, ≥ 120 |
-| `PATCH /slices/:id` | `{ name?, info?, flowEnd?, width?, index? }` | `index`: 0-based Chapter position; width must fit elements |
+| `PATCH /slices/:id` | `{ name?, info?, flowEnd?, informational?, width?, index? }` | `informational`: `true` marks; `false`/`null` clears. `index`: 0-based Chapter position; width must fit elements |
 | `DELETE /slices/:id` | | Deletes elements; 409 for last slice |
 | `PUT` / `DELETE /slices/:id/connections/:targetId` | | Slice bottom centre → other Chapter in same Context, never own. Stored in slice `connectsTo`; no field copies |
 | `DELETE /elements/:id` | | Deletes linked copies, arrows, scenarios using it; `{ removed: { elements, scenarios } }` |
