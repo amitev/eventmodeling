@@ -22,7 +22,7 @@ export const LANE_TYPES = {
   SPEC: { label: 'Spec', takes: ['SCENARIOS', 'NOTES'] },
 };
 export const LANE_ORDER = Object.keys(LANE_TYPES);
-export const REQUIRED_LANES = ['ACTOR', 'INTERACTION', 'EVENT'];
+export const REQUIRED_LANES = ['ACTOR', 'INTERACTION'];
 export const NOTE_COLORS = ['red', 'green', 'yellow'];
 export const PROCESSOR_ICONS = ['gear', 'envelope', 'chat', 'bell', 'phone', 'clock', 'calendar', 'credit-card', 'file', 'pdf', 'table', 'printer', 'refresh', 'diamonds', 'cloud', 'bolt', 'truck'];
 export const DEFAULT_PROCESSOR_ICON = 'gear';

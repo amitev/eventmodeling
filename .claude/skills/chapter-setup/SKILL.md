@@ -19,7 +19,7 @@ Read `eventmodeling-core-rules` first; use `model-navigation` for lookups. Do no
 | Context name | File name: nonempty; no `\ / : * ? " < > |`, control characters or trailing dot; not `contexts` or Windows device names (`con`, `prn`, `aux`, `nul`, `com1`-`com9`, `lpt1`-`lpt9`, including extensions). Case-insensitive collisions forbidden. Refused with 400/409; ask, never alter a name to fit |
 | Chapter/slice/lane names | Nonempty; not server-checked file names, but avoid the same characters the board filters |
 | Chapter defaults | Actor, Interaction, Event lanes; one empty "New Slice", width 220. `x`, `y`: multiples of 20, default 0 |
-| Lanes | Actor, Interaction, Event, Integration, Spec order (`GET /rules`: `laneTypes`, `laneColors`); retain at least one Actor, Interaction and Event lane |
+| Lanes | Actor, Interaction, Event, Integration, Spec order (`GET /rules`: `laneTypes`, `laneColors`); retain at least one Actor and Interaction lane; Event lane is optional |
 | Slices | Automatic contiguous left-to-right layout; order + `width`, no `x`. Width multiple of 20, ≥ 120, fits elements + margins. Retain at least one slice |
 | Flow end | `flowEnd: true` marks flow end |
 | Delete | Lane/slice: elements, their arrows/copies and scenarios using them. Chapter: all its elements. Context: Chapters move to Default |
@@ -64,7 +64,7 @@ To populate a new Chapter in the same batch, use its default-lane and first-slic
 - Usually Integration follows last Event lane; Spec follows last Event/Integration lane.
 - **One Integration lane per external system**, named after it; `info` describes how it reaches us (`eventmodeling-core-rules`, External systems). Ask name/details; add further systems after last Integration lane.
 
-`PATCH /lanes/:id` `{ name?, info?, color? }`; type immutable. `DELETE /lanes/:id`: deletes elements; 409 for last Actor/Interaction/Event lane.
+`PATCH /lanes/:id` `{ name?, info?, color? }`; type immutable. `DELETE /lanes/:id`: deletes elements; 409 for last Actor/Interaction lane.
 
 ## Step 5 — Slices
 

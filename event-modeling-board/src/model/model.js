@@ -20,7 +20,7 @@ export const LANE_TYPES = {
 };
 export const LANE_TYPE_ORDER = Object.keys(LANE_TYPES);
 // Every Chapter keeps at least one lane of each of these.
-export const REQUIRED_LANE_TYPES = ['actor', 'interaction', 'event'];
+export const REQUIRED_LANE_TYPES = ['actor', 'interaction'];
 // The lane types of a new Chapter, top to bottom.
 export const LANES = ['actor', 'interaction', 'event'].map((type, i) => ({
   type,

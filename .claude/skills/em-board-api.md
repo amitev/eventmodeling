@@ -67,7 +67,7 @@ Unknown body keys/ids: 400; unknown path ids: 404. Board-pull validation. Return
 | `PUT` / `DELETE /chapters/:id/connections/:targetId` | | Chapter → Chapter arrow |
 | `POST /chapters/:id/lanes` | `{ type, after, name?, color?, info? }` | Below lane `after`; preserve `/rules` lane-type order. Default `color: none` |
 | `PATCH /lanes/:id` | `{ name?, info?, color? }` | Cannot change type |
-| `DELETE /lanes/:id` | | Deletes elements; 409 for last Actor, Interaction or Event lane |
+| `DELETE /lanes/:id` | | Deletes elements; 409 for last Actor or Interaction lane |
 | `POST /chapters/:id/slices` | `{ name?, after?, width? }` | Defaults: "New Slice", after last slice, width 220. Width multiple of 20, ≥ 120 |
 | `PATCH /slices/:id` | `{ name?, info?, flowEnd?, informational?, width?, index? }` | `informational`: `true` marks; `false`/`null` clears. `index`: 0-based Chapter position; width must fit elements |
 | `DELETE /slices/:id` | | Deletes elements; 409 for last slice |

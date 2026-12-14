@@ -12,7 +12,7 @@ export function LaneNode({ id, data }) {
   const { hovered, ...hoverHandlers } = useDelayedHover();
   const lowZoom = useBoardStore((s) => s.transform[2] <= LOW_ZOOM_THRESHOLD);
   const showHoverButtons = useBoardStore((s) => s.transform[2] >= controlVisibilityZoom(window.innerWidth));
-  // The last lane of a required type (Actor, Interaction, Event) of a Chapter cannot be removed.
+  // The last lane of a required type (Actor, Interaction) of a Chapter cannot be removed.
   const canRemove = useBoardStore((s) => {
     const count = chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).laneCounts.get(data.type) ?? 0;
     return !REQUIRED_LANE_TYPES.includes(data.type) || count > 1;
