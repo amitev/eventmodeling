@@ -281,7 +281,8 @@ function Board() {
       return '';
     }
   });
-  const filterId = contexts.some((c) => c.id === contextFilter) ? contextFilter : '';
+  // "All contexts" is hidden in the select; the first Context is the fallback.
+  const filterId = contexts.some((c) => c.id === contextFilter) ? contextFilter : contexts[0]?.id ?? '';
   const openTaskCount = useMemo(() => contexts.reduce((count, context) =>
     filterId && context.id !== filterId ? count : count + (context.tasks ?? []).filter((task) => task.status === 'Open').length,
   0), [contexts, filterId]);
@@ -2101,7 +2102,7 @@ function Board() {
           title="Show only the Chapters of one Context"
           aria-label="Context filter"
         >
-          <option value="">All contexts</option>
+          <option value="" hidden>All contexts</option>
           {contexts.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
