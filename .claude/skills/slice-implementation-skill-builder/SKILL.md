@@ -1,6 +1,6 @@
 ---
 name: slice-implementation-skill-builder
-description: Interview and confirm technology decisions; generate state-change, state-read, automation/translation, and optionally UI implementation skills. Never assume; confirm each answer and every write. Use to set up/revise stack-specific skills, not to implement slices; use generated skills.
+description: Ask which implementation skills are wanted, then interview and confirm technology decisions. Generate UI-only, backend-only or mixed skills. Use to set up/revise skills, not implement slices. Never assume; confirm answers and writes.
 disable-model-invocation: true
 ---
 
@@ -10,7 +10,7 @@ Follow [HTTP request rules](../em-board-api.md#http-requests).
 
 **Builder model access:** API only ([../em-board-api.md](../em-board-api.md)); never read or write local model files. Generated skills read the requested slice definition from `.em/slices/<sliceId>.json`, supplied by the agent, and never write model files.
 
-Generate **three backend-only skills**: state change, state read, automation (includes translation). Offer a **fourth, optional UI skill** for Screens and their Views; it works with any slice type. `reference/` defines technology-neutral scope and API reads; add confirmed technology. Read `eventmodeling-core-rules` first.
+Generate only user-selected skills: state change, state read, automation (includes translation), UI. **UI-only, backend-only and mixed repos are supported; no skill is mandatory.** UI handles Screens/Views regardless of slice type; backend skills exclude UI. References define neutral scope; add confirmed technology.
 
 | File | Holds |
 |---|---|
@@ -29,17 +29,17 @@ Generate **three backend-only skills**: state change, state read, automation (in
 5. **Confirm outside facts:** fetch official API/command docs, show relied-on facts, ask confirmation. Existing code: **ask reading permission**, show findings, confirm convention.
 6. **No writes before final-plan approval** (Step 4). **Ask before overwriting any file.**
 
-## Step 1 — Read the base
+## Step 1 — Select skills and read the base
 
-Read `reference/common.md` for output conventions, only the backend type references for selected backend skills, and `reference/ui-slice.md` when the user selects the UI skill. Read `GET /api/model/rules` for `fieldTypes`/`fieldFlags` when generating backend skills. Look for existing `.claude/skills/implement-*`, `stack-*.md`; ask permission before reading existing project code, show relevant contents/findings, and ask replace/extend/keep. **Change nothing yet.**
+First ask which skills the user wants; confirm selection before stack questions or reference/API reads. Then read `eventmodeling-core-rules` and only selected references: backend skills use `reference/common.md` plus their type files; UI uses `reference/ui-slice.md`. Only backend generation needs `GET /api/model/rules` for `fieldTypes`/`fieldFlags`. Look for existing `.claude/skills/implement-*`, `stack-*.md`; ask permission before reading project code, show relevant findings, and ask replace/extend/keep. **Change nothing yet.**
 
 ## Step 2 — Interview
 
-Cover **every topic for each selected skill**, following up to concrete names/versions/commands/paths; instructions must need no guessing. Do not ask backend-only topics for a UI-only skill.
+Cover every applicable topic for selected skills; get concrete names/versions/commands/paths. Skip unselected skills' topics and dependencies: UI-only never requires backend skills, stack decisions or implementation.
 
 | # | Topic | Find out |
 |---|---|---|
-| 1 | **Scope** | Technology name; backend stack shared or different per slice type. UI skill is a separate, optional output and is slice-type independent; it handles Screens in the requested slice only |
+| 1 | **Scope** | Technology name; shared or separate stacks for selected skills |
 | 2 | **Language and runtime** | Language, version, runtime, package manager, build tool |
 | 3 | **Frameworks** | Web/application framework, DI, serialization, wanted/forbidden frameworks |
 | 4 | **Event store** (backend only) | Store/library; Event names/serialization/versioning; stream identity; optimistic concurrency; model Event → code type mapping |
@@ -57,7 +57,7 @@ Cover **every topic for each selected skill**, following up to concrete names/ve
 | 16 | **Screen Views** (UI skill only) | How each Screen and its ordered Views map to app UI and visual states; how to use View info, HTML, and URLs; how to identify a View's interaction behavior without inventing requirements |
 | 17 | **Design inspection** (UI skill only) | Figma-capable skill/tool to use for Views with `isFigmaDesign: true`; confirm it must inspect that View's URL and missing URL/tool blocks implementation |
 | 18 | **UI integration** (UI skill only) | Existing API/data contracts, loading/error/empty states, auth, shared UI boundaries, and which model facts/scenarios define behavior |
-| 19 | **Output** | **User chooses** selected skills and names (suggest `implement-state-change`, `implement-state-read`, `implement-automation`, optional `implement-ui-slice`; any may be renamed, implementation skill names must not include a technology name), location (suggest `.claude/skills/`), replacements, shared decisions file or not (suggest `.claude/skills/stack-<tech>.md`, link `../stack-<tech>.md`) |
+| 19 | **Output** | Names for selected skills (suggest `implement-state-change`, `implement-state-read`, `implement-automation`, `implement-ui-slice`; user may rename, no technology in names), location (suggest `.claude/skills/`), replacements, shared decisions file or not (suggest `.claude/skills/stack-<tech>.md`, link `../stack-<tech>.md`) |
 
 Answer opens dependency (e.g. library needs database): add topic, ask. **Order flexible, coverage mandatory.**
 

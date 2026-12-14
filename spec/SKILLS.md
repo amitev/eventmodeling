@@ -152,5 +152,6 @@ Requirements and learnings for skills and agent workflows, not board or server b
 - **A18.2** Before writing, the builder interviews and confirms UI technologies, patterns, skills/tools, project structure, data/API conventions, tests and commands, plus existing-code conventions and permissions.
 - **A18.3** Each Screen's ordered Views are visual states of that Screen. For `isFigmaDesign: true`, the generated skill uses that View's URL through the confirmed Figma-capable skill/tool; missing URL/tool blocks implementation.
 - **A18.4** For other Views, use the URL when present; use HTML only when the URL is absent.
+- **A18.5** First ask and confirm which implementation skills to generate: UI-only, backend-only or any mix. No skill is mandatory. Read references, interview and generate only for selected skills; UI-only needs no backend stack or implementation.
 
 Board rules: [Fields](./MODELING_BOARD.md#9-fields). API rules: [Editing API](./SERVER.md#4-editing-api).
