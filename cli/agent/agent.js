@@ -31,13 +31,13 @@ export async function runAgent({ port, name, model, agentType, harness = 'claude
       return;
     } catch (e) {
       console.error(`Agent stream at ${url}: ${e.cause?.message || e.message}`);
-      if (!(e instanceof ConnectionError) || attempts >= 10) {
-        if (attempts >= 10) console.error('Giving up after 10 connection attempts.');
+      if (!(e instanceof ConnectionError) ||       attempts >= 100) {
+              if (attempts >= 100) console.error('Giving up after 100 connection attempts.');
         process.exitCode = 1;
         return;
       }
-      console.error(`Reconnecting in 10 seconds (attempt ${attempts + 1}/10).`);
-      await delay(10000);
+            console.error(`Reconnecting in 5 seconds (attempt ${attempts + 1}/100).`);
+            await delay(5000);
     }
   }
 }
