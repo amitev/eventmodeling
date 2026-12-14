@@ -271,7 +271,7 @@ test('modeling API routes only to selected modelers and expose queued history an
   const scope = { type: 'chapter', chapterId: chapter.id };
   const body = { agentId: modeler.id, prompt: 'Review this Chapter', scope };
   for (const agentType of ['modeler', 'builder']) {
-    const error = await request('GET', `/agent/events?model=test&agentType=${agentType}&harness=copilot`, undefined, 400);
+    const error = await request('GET', `/agent/events?name=Other&model=test&agentType=${agentType}&harness=copilot`, undefined, 400);
     assert.equal(error.error, 'Harness must be claude');
   }
   await request('POST', '/modeling-tasks', { ...body, agentId: builder.id }, 400);

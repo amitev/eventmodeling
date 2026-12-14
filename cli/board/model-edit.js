@@ -506,6 +506,7 @@ function getChapter(model, { params, query }) {
   return {
     chapter: chapterDetails,
     context: { id, name, ...(info === undefined ? {} : { info }) },
+    globalInfo: model.info ?? '',
     slices,
     readModelDependencies: readModelDependencies(ix, slices[0]),
   };
@@ -528,6 +529,12 @@ function patchContext(model, { params, body: b }) {
   if ('name' in p) context.name = text(p.name, 'name');
   if ('info' in p) setOptional(context, 'info', p.info);
   return { ...context };
+}
+
+function patchGlobal(model, { body: b }) {
+  const p = body(b, ['info']);
+  if ('info' in p) setOptional(model, 'info', p.info);
+  return { ...(model.info ? { info: model.info } : {}) };
 }
 
 function deleteContext(model, { params }) {
@@ -1259,6 +1266,8 @@ export const ROUTES = [
   R('DELETE', '/tasks/:id', deleteTask),
   R('GET', '/chapters/:id', getChapter, read),
   R('GET', '/elements/:id', getElement, read),
+  R('GET', '/global', (model) => ({ info: model.info ?? '' }), read),
+  R('PATCH', '/global', patchGlobal),
   R('POST', '/contexts', createContext, created),
   R('PATCH', '/contexts/:id', patchContext),
   R('DELETE', '/contexts/:id', deleteContext),

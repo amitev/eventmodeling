@@ -22,6 +22,7 @@ Follow [HTTP request rules](../em-board-api.md#http-requests).
 |---|---|---|
 | Changes since last read | `/revision` | `{ revision }` + `ETag`; unchanged text = unchanged model |
 | Contexts and Chapter locations only | `/outline?detail=chapters` | IDs, names and Chapter positions; optional `context` id |
+| Global info | `/global` | `{ info }`: Markdown for all Contexts, `""` when empty. Not in the outline; Context `info` is on the Context's own reads |
 | Structure and arrows | `/outline?context=<id>` | Context list with Chapters, lanes, slices, elements; ids, names, types, positions, `copyOf?`, `connectsTo`, slice `width`. No `html`, `fields`, `info`, scenarios. Omit filter for all; unknown Context: 404 |
 | Element by name | `/search?q=<text>&type=<TYPE>&context=<id>` | `[{ id, type, name, chapterId, sliceId, lane }]`; `q`: case-insensitive substring; `type`: uppercase |
 | Element content | `/elements/:id` | Stored element: `fields`, `info`, `isList?`, Screen `views`/`selectedView`/`viewHighlights`, `markdown`, `scenarios`, `connectsTo`, `copyOf` |

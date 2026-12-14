@@ -219,6 +219,8 @@ function Board() {
   }, [arrowsHidden]);
   const [selectedCopyOriginalIds, setSelectedCopyOriginalIds] = useState(() => new Set());
   // Contexts are a list of their own; the first one is the Default (it cannot be deleted).
+  const [globalInfo, setGlobalInfo] = useState(saved.info ?? '');
+  const [globalInfoOpen, setGlobalInfoOpen] = useState(false);
   const [contexts, setContexts] = useState(saved.contexts);
   // The overview (R1f): a read-only, high-level view without slice borders, titles and buttons.
   const [overview, setOverview] = useState(false);
@@ -507,7 +509,7 @@ function Board() {
   // The Chapter whose movie strip is open.
   const [movieId, setMovieId] = useState(null);
   const scenarioOpen = useRef(false);
-  scenarioOpen.current = !!scenarioEdit || !!infoId || !!contextInfoId || !!fieldsId || !!htmlId || !!scenariosViewId || !!movieId;
+  scenarioOpen.current = !!scenarioEdit || !!infoId || !!contextInfoId || globalInfoOpen || !!fieldsId || !!htmlId || !!scenariosViewId || !!movieId;
   // The search box (R1e): whether it is open, and a counter that refocuses it on Ctrl+F.
   const [search, setSearch] = useState({ open: false, tick: 0, copyCell: null });
   const modalOpen = useRef(false);
@@ -785,7 +787,7 @@ function Board() {
       setNodes(snap.nodes.map((n) => (n.selected ? { ...n, selected: false } : n)));
       setEdges(snap.edges.map((e) => (e.selected ? { ...e, selected: false } : e)));
       setContexts(snap.contexts);
-      setSelectedCell(null);
+      setGlobalInfo(snap.info ?? '');
       setSelectedSliceId(null);
     },
     [setNodes, setEdges]
@@ -796,6 +798,7 @@ function Board() {
     nodes,
     edges,
     contexts,
+    info: globalInfo,
     restore,
     blocked: historyBlocked,
   });
@@ -805,14 +808,14 @@ function Board() {
   useEffect(() => {
     if (gesture.current > 0) return;
     try {
-      const text = boardText(nodes, edges, contexts);
+      const text = boardText(nodes, edges, contexts, globalInfo);
       if (text === savedText.current) return;
       localStorage.setItem(STORAGE_KEY, text);
       savedText.current = text;
     } catch {
       // ignore unavailable storage
     }
-  }, [nodes, edges, contexts, gesture, settled]);
+  }, [nodes, edges, contexts, globalInfo, gesture, settled]);
 
   // Scenarios whose Events/Commands were deleted (or left the Chapter) are deleted too. The
   // change is folded into the user's operation (see markSilent).
@@ -1200,6 +1203,10 @@ function Board() {
     setContextInfoId(null);
   };
   const contextInfo = contexts.find((c) => c.id === contextInfoId);
+  const saveGlobalInfo = (text) => {
+    setGlobalInfo(text.trim() ? text : '');
+    setGlobalInfoOpen(false);
+  };
 
   // The Default (first) Context cannot be deleted; its Chapters' Contexts move to it.
   // Deleting the filtered Context clears the filter.
@@ -1472,7 +1479,7 @@ function Board() {
   const serverText = useRef(null);
   const ownRevisions = useRef(new Set());
   const latestBoard = useRef(null);
-  latestBoard.current = { nodes, edges, contexts };
+  latestBoard.current = { nodes, edges, contexts, info: globalInfo };
   const [syncTick, setSyncTick] = useState(0);
 
   const rememberPushes = (revision, pushed) => {
@@ -1484,7 +1491,7 @@ function Board() {
     try {
       const opening = serverRevision.current === null;
       const board = latestBoard.current;
-      const dropsChanges = !opening && boardText(board.nodes, board.edges, board.contexts) !== serverText.current;
+      const dropsChanges = !opening && boardText(board.nodes, board.edges, board.contexts, board.info) !== serverText.current;
       const pulled = await pullBoard();
       // Opening is not an undo step: undo must not bring back the saved board (R10.2).
       if (opening) {
@@ -1497,8 +1504,9 @@ function Board() {
       setNodes(pulled.board.nodes);
       setEdges(pulled.board.edges);
       setContexts(pulled.board.contexts);
+      setGlobalInfo(pulled.board.info ?? '');
       serverRevision.current = pulled.revision;
-      serverText.current = boardText(pulled.board.nodes, pulled.board.edges, pulled.board.contexts);
+      serverText.current = boardText(pulled.board.nodes, pulled.board.edges, pulled.board.contexts, pulled.board.info);
       if (!opening) {
         setNotice(
           dropsChanges
@@ -1520,9 +1528,9 @@ function Board() {
   const pushToServer = (board) => revisionSync.run(async () => {
     if (serverRevision.current === null) return;
     try {
-      const pushed = await pushBoard(board.nodes, board.edges, board.contexts, serverRevision.current);
+      const pushed = await pushBoard(board.nodes, board.edges, board.contexts, serverRevision.current, board.info);
       rememberPushes(pushed.revision, pushed.pushed);
-      serverText.current = boardText(board.nodes, board.edges, board.contexts);
+      serverText.current = boardText(board.nodes, board.edges, board.contexts, board.info);
       setSyncTick((t) => t + 1);
     } catch (err) {
       if (err.pushed) rememberPushes(err.revision, err.pushed);
@@ -1535,12 +1543,12 @@ function Board() {
   // next change.
   useEffect(() => {
     if (serverRevision.current === null) return;
-    if (boardText(nodes, edges, contexts) === serverText.current) return;
-    const timer = setTimeout(() => pushToServer({ nodes, edges, contexts }), PUSH_DELAY_MS);
+    if (boardText(nodes, edges, contexts, globalInfo) === serverText.current) return;
+    const timer = setTimeout(() => pushToServer({ nodes, edges, contexts, info: globalInfo }), PUSH_DELAY_MS);
     return () => clearTimeout(timer);
     // pushToServer only uses refs and state setters
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, edges, contexts, syncTick]);
+  }, [nodes, edges, contexts, globalInfo, syncTick]);
 
   // Open and auto-pull (R10.2, R10.6): the server model replaces the board when it has no known
   // revision (opening, or after a lost connection that never answered) or a revision of someone else.
@@ -1724,7 +1732,7 @@ function Board() {
     if (cellMenu || modelingTarget || infoId || helpOpen || scenarioEdit || fieldsId || htmlId || scenariosViewId || movieId) return;
     const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
     if (step && !selectedCell && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey &&
-        !contextInfoId && !tasksOpen && !buildQueueOpen && !search.open &&
+        !contextInfoId && !globalInfoOpen && !tasksOpen && !buildQueueOpen && !search.open &&
         !getNodes().some((n) => n.selected) && !getEdges().some((edge) => edge.selected)) {
       const t = e.target;
       if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
@@ -2091,6 +2099,18 @@ function Board() {
         <button className="history-button" onClick={redo} disabled={!hist.redo} title="Redo (Ctrl+Y)" aria-label="Redo">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M10 3l4 4-4 4M14 7H7a4 4 0 0 0-4 4v2" />
+          </svg>
+        </button>
+        <button
+          className={`hotkeys-btn search-btn global-info`}
+          onClick={() => setGlobalInfoOpen(true)}
+          title="Global info"
+          aria-label="Global info"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.5" />
+            <ellipse cx="8" cy="8" rx="2.8" ry="6.5" />
+            <path d="M1.5 8h13" />
           </svg>
         </button>
         <select
@@ -2542,6 +2562,15 @@ function Board() {
           initial={contextInfo.info ?? ''}
           onSave={saveContextInfo}
           onCancel={() => setContextInfoId(null)}
+        />
+      )}
+      {globalInfoOpen && (
+        <InfoDialog
+          readOnly={overview}
+          title="Global info"
+          initial={globalInfo}
+          onSave={saveGlobalInfo}
+          onCancel={() => setGlobalInfoOpen(false)}
         />
       )}
       {htmlNode && (

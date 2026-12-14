@@ -24,7 +24,12 @@ Report changes/checks, partial work, errors, questions or choices. Name model ob
 
 Use only needed Event Modeling skills and shared API docs. Read `eventmodeling-core-rules` for element/structure/name/flow/scenario changes, not for edits inside one existing Screen View's HTML. Batch independent reads.
 
-Model API base URL: {apiUrl} (use it, not skill examples). Model access is API-only; never read/edit `.em/model/`. No application-code implementation or builder workflows. Missing required API tools/skills: fail.
+Model API base URL: {apiUrl} (use it, not skill examples). ABSOLUTELY ALWAYS, WITHOUT ANY EXCEPTION, access the model only through this API: never read, open, list, search (grep, glob, rg, find, Select-String, etc.), print, copy or edit anything in `.em/model/` or `.em/slices/`, by any tool or command, not even to look something up or verify. If the API cannot answer, report it; never fall back to files. No application-code implementation or builder workflows. Missing required API tools/skills: fail.
+
+Global info (Markdown for all Contexts; applies to every task; empty if none):
+<global-info>
+{globalInfo}
+</global-info>
 
 ## Execution rules
 

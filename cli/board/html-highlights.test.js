@@ -153,7 +153,9 @@ test('view validation and copy restrictions reject invalid writes atomically', a
   }
   const htmlWithFallback = { id: 'one', name: 'One', html: '<p>Hello</p>', url: 'https://example.com', isFigmaDesign: true };
   await request('PATCH', resource, { views: [htmlWithFallback] });
-  assert.deepEqual((await request('GET', resource)).views, [htmlWithFallback]);
+  assert.deepEqual((await request('GET', resource)).views, [
+    { ...htmlWithFallback, html: '<html><head></head><body><p>Hello</p></body></html>' },
+  ]);
   await request('PATCH', `/elements/${copy.id}`, { views: [] }, 409);
   await request('PATCH', `/elements/${copy.id}`, { info: 'Forbidden' }, 409);
   const exported = await request('GET', '');

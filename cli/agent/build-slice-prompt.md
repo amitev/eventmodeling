@@ -24,7 +24,7 @@ Work on **exactly one slice**: the one in `{definitionPath}`. **NEVER** read, sc
 Implement slice {sliceId} of Chapter {chapterId}, Context {contextId}:
 
 1. Do not read the whole code base; focus on this task.
-2. Read the slice definition from `{definitionPath}`, not from the server.
+2. Read the slice definition from `{definitionPath}`, not from the server. Its `globalInfo` (Markdown, may be empty) holds project-wide information for all Contexts: read it first and follow it.
 3. Read `.em/AGENTS.md` if it exists: learnings from earlier builds.
 4. Determine the slice type; load the matching skill.
 5. Record each reusable learning the moment you have it.

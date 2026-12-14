@@ -218,7 +218,7 @@ async function saveSliceDefinition(url, { contextId, chapterId, sliceId }, signa
   }
   const definition = await response.json();
   if (definition?.chapter?.id !== chapterId || definition.chapter.context !== contextId ||
-      definition.context?.id !== contextId || !Array.isArray(definition.chapter.lanes) ||
+      definition.context?.id !== contextId || typeof definition.globalInfo !== 'string' || !Array.isArray(definition.chapter.lanes) ||
       !Array.isArray(definition.slices) || definition.slices.length !== 1 || definition.slices[0]?.id !== sliceId) {
     throw new Error('Slice definition does not match the build task');
   }
@@ -325,9 +325,9 @@ export function parseModelingResponse(dialect, output) {
   return { status, response, title, cost: parsed.cost, currency: parsed.currency };
 }
 
-export function modelingPrompt(template, apiUrl, target, tempDir) {
-  const values = { apiUrl, scope: JSON.stringify(target), tempDir };
-  return template.replace(/\{(apiUrl|scope|tempDir)\}/g, (_, key) => values[key]);
+export function modelingPrompt(template, apiUrl, target, tempDir, globalInfo = '') {
+  const values = { apiUrl, scope: JSON.stringify(target), tempDir, globalInfo };
+  return template.replace(/\{(apiUrl|scope|tempDir|globalInfo)\}/g, (_, key) => values[key]);
 }
 
 async function modelTask(url, agentId, task, dialect, model, children, signal) {
@@ -362,13 +362,13 @@ async function modelTask(url, agentId, task, dialect, model, children, signal) {
       const detail = await scoped.json();
       throw new Error(detail.error || `Could not resolve modeling scope: HTTP ${scoped.status}`);
     }
-    const { figma, ...target } = await scoped.json();
+    const { figma, globalInfo, ...target } = await scoped.json();
     const template = await readFile(path.join(__dirname, 'modeling-task-prompt.md'), 'utf8');
     const tempRoot = path.join('.em', '.tmp');
     await mkdir(tempRoot, { recursive: true });
     tempDir = await mkdtemp(path.join(tempRoot, 'modeling-'));
     signal.throwIfAborted();
-    const systemPrompt = modelingPrompt(template, new URL('/api/model', url).href, target, tempDir);
+    const systemPrompt = modelingPrompt(template, new URL('/api/model', url).href, target, tempDir, typeof globalInfo === 'string' ? globalInfo : '');
     output = await runHarness(dialect, model, task.prompt, children, task.id, signal, task.turns.length > 1, systemPrompt, figma);
     ({ status, response, cost, currency, title } = parseModelingResponse(dialect, output));
   } catch (e) {

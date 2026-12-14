@@ -38,6 +38,7 @@ Read `eventmodeling-core-rules` first; use `model-navigation` for lookups. Do no
 |---|---|
 | Create | `POST /contexts` `{ name }` |
 | Rename / info | `PATCH /contexts/:id` `{ name?, info? }`; empty info removes it |
+| Global info (all Contexts) | `PATCH /global` `{ info }`; empty removes it |
 | Delete | `DELETE /contexts/:id` → `{ moved }`: Chapter ids moved to Default |
 
 ## Step 3 — Chapters

@@ -15,7 +15,7 @@ Base: `http://localhost:3300/api/model` (`npx em-cli board`, `--port` override).
 ## Agent rules and storage
 
 - **API only. Never read/create/edit/delete `<cwd>/.em/model/` files. Use atomic, board-validated editing endpoints, not whole-Context pushes.**
-- Storage: `contexts.yaml` = ordered `[{ id, name, info?, file }]`; first Context = Default. Each `<file>` = `{ id, name, tasks?, chapters }`, slices inline. Chapter `context` must reference a listed Context id; Tasks live in its file.
+- Storage: `contexts.yaml` = `{ info?, contexts: [{ id, name, info?, file }] }`; top-level `info` = global Markdown for all Contexts; first Context = Default. Each `<file>` = `{ id, name, tasks?, chapters }`, slices inline. Chapter `context` must reference a listed Context id; Tasks live in its file.
 - Every write compacts HTML in Screen Views.
 - Board auto-pulls after in-flight sync; warns when replacing unpushed edits.
 - Revision: opaque text, changes per stored-model change. `GET /`, `GET /revision` and all writes return `ETag`. Pushes require `If-Match: "<revision>"`; editing writes check only if supplied.
@@ -35,14 +35,15 @@ After reporting findings, offer Tasks; skip if none.
 
 | GET path | Result / query |
 |---|---|
-| `/` | Whole model JSON; Contexts in file order, Chapters sorted by `x`, `y`, `id` |
+| `/` | Whole model JSON; `info?` (global), Contexts in file order, Chapters sorted by `x`, `y`, `id` |
+| `/global` | `{ info }`: global info, `""` when empty |
 | `/revision` | `{ revision }` |
 | `/events` | SSE `data: {"revision":"…"}` on connect/server changes, not manual file edits |
 | `/rules` | `{ elementTypes, laneTypes: [{ type, label, takes }], connections: [{ from, to }], laneColors, noteColors, fieldTypes, fieldFlags }` |
 | `/outline?context=` | Contexts → Chapters `{ id, name, x, y, connectsTo, lanes: [{ id, name, type }], slices: [{ id, name, type, flowEnd?, width, elements: [{ id, type, name, lane, x, copyOf?, connectsTo }] }] }`. Optional Context id filter; excludes `html`, `url`, `fields`, `info`, `markdown`, scenarios; copies use original names |
 | `/outline?detail=chapters&context=` | Context `{ id, name, chapters }`; Chapter `{ id, name, x, y }`. Same filter; default `detail=full` |
 | `/search?q=&type=&context=` | `[{ id, type, name, chapterId, sliceId, lane }]`; `q`: case-insensitive name substring; `type`: element type; `context`: Context id |
-| `/chapters/:id?screenContent=&slice=` | No `slice` query: stored Chapter. With `slice=<sliceId>`: `{ chapter, context, slices }`; `chapter` includes lanes, `context` excludes tasks, `slices` contains only requested slice (404 if absent). `screenContent=false` omits Screen `html` |
+| `/chapters/:id?screenContent=&slice=` | No `slice` query: stored Chapter. With `slice=<sliceId>`: `{ chapter, context, globalInfo, slices }`; `chapter` includes lanes, `context` excludes tasks, `globalInfo` = global info (`""` when empty), `slices` contains only requested slice (404 if absent). `screenContent=false` omits Screen `html` |
 | `/elements/:id?only=` | Stored element, copy's own entry. `only`: comma list of element keys (`name`, `info`, `icon`, `isList`, `views`, `views.meta`, `selectedView`, `viewHighlights`, `markdown`, `color`, `fields`, `lane`, `x`, `connectsTo`, `copyOf`, `scenarios`) returns `id`, `type` and those keys; `views.meta` = `views: [{ id, name, hasHtml, hasUrl, url?, isFigmaDesign }]`, no HTML |
 | `/tasks?context=` | `[{ context, id, title, description, status, chapter }]`; omitted filter = all Contexts. Context order, then creation order |
 | `/tasks/:id` | Stored task `{ id, title, description, status, chapter }` |
@@ -56,6 +57,7 @@ Unknown body keys/ids: 400; unknown path ids: 404. Board-pull validation. Return
 
 | Request | Body | Effect / limits / result |
 |---|---|---|
+| `PATCH /global` | `{ info? }` | Global info for all Contexts; `info: null` or empty removes it; `{ info? }` |
 | `POST /contexts` | `{ name, info? }` | File-safe name |
 | `PATCH /contexts/:id` | `{ name?, info? }` | `info: null` or empty removes it |
 | `DELETE /contexts/:id` | | Default: 409; otherwise move Chapters to Default; `{ moved }` |
@@ -126,7 +128,7 @@ Push list, then each Context; pass previous `ETag` as next `If-Match` (required)
 
 | PUT path | Body | Effect / result |
 |---|---|---|
-| `/contexts` | `{ contexts: [{ id, name, info? }] }` | Nonempty, unique ids; replaces `contexts.yaml`, deletes unlisted files; `{ count, removed }` |
+| `/contexts` | `{ info?, contexts: [{ id, name, info? }] }` | Nonempty, unique ids; replaces `contexts.yaml` (global `info` too), deletes unlisted files; `{ count, removed }` |
 | `/contexts/:id` | `{ id, name, tasks?, chapters }`, slices inline | Body id matches path, name matches listed Context. Writes Context file; omitted/empty tasks removes them; `{ path }` |
 
 ## Error statuses

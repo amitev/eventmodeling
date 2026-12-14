@@ -36,8 +36,8 @@ async function request(method, url, body, revision, signal) {
 // with its Chapters, one request each, each with the revision the last answer gave (R10.1).
 // `revision` is the one the board knows (R10.5). Returns the revisions the pushes made (R10.6) and
 // the last one. A failure carries the `revision` and `pushed` of the requests that did succeed.
-export async function pushBoard(nodes, edges, contexts, revision) {
-  const { chapters, contexts: list } = serialize(nodes, edges, contexts);
+export async function pushBoard(nodes, edges, contexts, revision, info = '') {
+  const { chapters, contexts: list } = serialize(nodes, edges, contexts, info);
   const pushed = [];
   let current = revision;
   const send = async (url, body) => {
@@ -46,7 +46,10 @@ export async function pushBoard(nodes, edges, contexts, revision) {
     pushed.push(current);
   };
   try {
-    await send('/api/model/contexts', { contexts: list.map(({ tasks, ...context }) => context) });
+    await send('/api/model/contexts', {
+      ...(info ? { info } : {}),
+      contexts: list.map(({ tasks, ...context }) => context),
+    });
     for (const context of list) {
       await send(`/api/model/contexts/${encodeURIComponent(context.id)}`, {
         ...context,

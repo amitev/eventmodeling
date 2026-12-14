@@ -32,7 +32,7 @@ const sameInputs = (a, b) => a.length === b.length && a.every((value, i) => valu
 // The export file (section 6): the one complete description of the board. Values that follow
 // from the layout rules are left out. Field order is fixed so the same board always gives
 // the same text.
-export function serialize(nodes, edges, contexts) {
+export function serialize(nodes, edges, contexts, info = '') {
   const kindOf = new Map(nodes.map((n) => [n.id, n.type]));
   const targetsOf = new Map();
   for (const e of edges) {
@@ -183,6 +183,7 @@ export function serialize(nodes, edges, contexts) {
   });
   return {
     format: 'event-model',
+    ...(info ? { info } : {}),
     contexts: contexts.map((c) => ({
       id: c.id, name: c.name, ...(c.info ? { info: c.info } : {}),
       ...(c.tasks?.length ? { tasks: c.tasks.map(({ id, title, description, status, chapter }) => ({ id, title, description, status, chapter })) } : {}),
@@ -191,8 +192,8 @@ export function serialize(nodes, edges, contexts) {
   };
 }
 
-export function boardText(nodes, edges, contexts) {
-  const { chapters, ...header } = serialize(nodes, edges, contexts);
+export function boardText(nodes, edges, contexts, info = '') {
+  const { chapters, ...header } = serialize(nodes, edges, contexts, info);
   const texts = chapters.map((ch) => {
     if (!chapterTexts.has(ch)) chapterTexts.set(ch, JSON.stringify(ch));
     return chapterTexts.get(ch);
@@ -241,8 +242,12 @@ export function parseBoard(text) {
   if (isObject(data) && !hasKey(data, 'format')) {
     fail('format', 'is missing');
   }
-  object(data, ['format', 'contexts', 'chapters'], '');
+  object(data, ['format', 'contexts', 'chapters'], '', ['info']);
   if (data.format !== 'event-model') fail('format', 'must be "event-model"');
+  if (hasKey(data, 'info')) {
+    string(data.info, 'info');
+    if (data.info === '') fail('info', 'must be left out when empty');
+  }
   list(data.contexts, 'contexts', true);
   list(data.chapters, 'chapters');
 
@@ -646,7 +651,7 @@ export function parseBoard(text) {
       edges.push(makeEdge(owner, t, kind === 'chapter'));
     });
   }
-  return { nodes: normalize(nodes), edges, contexts };
+  return { nodes: normalize(nodes), edges, contexts, info: data.info ?? '' };
 }
 
 export function load() {

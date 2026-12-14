@@ -191,7 +191,7 @@ function checkContextTasks(doc) {
 }
 
 // The board kept under <root>/.em/model/:
-//   contexts.yaml        the ordered Contexts [{ id, name, file }]
+//   contexts.yaml        { info?, contexts: [{ id, name, file }] }: the global info and the ordered Contexts
 //   <context>.yaml       one Context { id, name, tasks?, chapters: [Chapter] }, slices inline
 // A Context is identified by its id inside the file, so a renamed Context (new `file`) replaces its old file.
 // All operations run one at a time.
@@ -258,8 +258,12 @@ export class ModelStore {
   // The whole stored model { contexts: [{ id, name }], chapters }, checked as the board checks a pull
   // (R7.4); none stored is an empty model.
   async #loadModel() {
-    const stored = await this.#readContexts(true);
-    const model = { contexts: (stored ?? []).map(({ id, name, info }) => ({ id, name, ...(info ? { info } : {}) })), chapters: [] };
+    const stored = await this.#readContextsFile(true);
+    const model = {
+      ...(stored?.info ? { info: stored.info } : {}),
+      contexts: (stored?.contexts ?? []).map(({ id, name, info }) => ({ id, name, ...(info ? { info } : {}) })),
+      chapters: [],
+    };
     for (const entry of await this.#scan()) {
       const doc = await this.#readContextFile(entry.path, true);
       const context = model.contexts.find((c) => c.id === doc.id);
@@ -299,7 +303,7 @@ export class ModelStore {
         chapters: model.chapters.filter((ch) => ch.context === c.id),
       }));
     }
-    await put(CONTEXTS_FILE, yaml(list));
+    await put(CONTEXTS_FILE, yaml({ ...(model.info ? { info: model.info } : {}), contexts: list }));
     const keep = new Map(list.map((c) => [c.id, c.file]));
     for (const entry of await this.#scan()) {
       const doc = await this.#readContextFile(entry.path, false);
@@ -380,20 +384,27 @@ export class ModelStore {
     });
   }
 
-  // The stored Contexts, or null when there are none (or, if not strict, they cannot be read).
-  async #readContexts(strict) {
+  // The stored global info and Contexts { info?, contexts }, or null when there are none (or, if not
+  // strict, they cannot be read).
+  async #readContextsFile(strict) {
     const file = path.join(this.#model, CONTEXTS_FILE);
     try {
       await fs.access(file);
     } catch {
       return null;
     }
-    return this.#read(file, strict, (list) => {
-      if (!Array.isArray(list)) throw new Error('must be a list');
-      if (!list.every((c) => isObject(c) && isText(c.id) && isText(c.name) && validFile(c.file))) {
+    return this.#read(file, strict, (data) => {
+      if (!isObject(data) || !Array.isArray(data.contexts)) throw new Error('must be { info?, contexts: [...] }');
+      if (data.info !== undefined && !isText(data.info)) throw new Error('info must be a non-empty text');
+      if (!data.contexts.every((c) => isObject(c) && isText(c.id) && isText(c.name) && validFile(c.file))) {
         throw new Error('every context needs id, name and file');
       }
     });
+  }
+
+  // The stored Contexts, or null when there are none (or, if not strict, they cannot be read).
+  async #readContexts(strict) {
+    return (await this.#readContextsFile(strict))?.contexts ?? null;
   }
 
   async #write(file, text) {
@@ -404,13 +415,14 @@ export class ModelStore {
 
   // Writes the ordered Contexts, then deletes the files of Contexts no longer listed. A file that
   // cannot be read is left alone.
-  async pushContexts(contexts, ifMatch) {
+  async pushContexts(contexts, ifMatch, info) {
     const valid =
       Array.isArray(contexts) &&
       contexts.length > 0 &&
+      (info === undefined || isText(info)) &&
       contexts.every((c) => isObject(c) && isText(c.id) && isText(c.name) && (c.info === undefined || isText(c.info))) &&
       new Set(contexts.map((c) => c.id)).size === contexts.length;
-    if (!valid) throw new HttpError(400, 'Body must be { contexts: [{ id, name, info? }] }: not empty, unique ids');
+    if (!valid) throw new HttpError(400, 'Body must be { info?, contexts: [{ id, name, info? }] }: not empty, unique ids');
     const list = contexts.map((c) => ({ id: c.id, name: c.name, ...(c.info ? { info: c.info } : {}), file: contextFileName(c.name) }));
     const files = new Set(list.map((c) => c.file.toLowerCase()));
     if (files.size !== list.length) throw new HttpError(409, 'Two contexts have the same file name');
@@ -437,7 +449,7 @@ export class ModelStore {
       );
       updateSliceTimestamps(before, { contexts: list, chapters: retained.flatMap(({ doc }) => doc.chapters) });
       await fs.mkdir(this.#model, { recursive: true });
-      await this.#write(path.join(this.#model, CONTEXTS_FILE), yaml(list));
+      await this.#write(path.join(this.#model, CONTEXTS_FILE), yaml({ ...(info ? { info } : {}), contexts: list }));
       for (const { path: file, doc, text } of retained) {
         if (yaml(doc) !== text) await this.#write(file, yaml(doc));
       }
@@ -532,7 +544,8 @@ export class ModelStore {
   // it, with the revision (S4.1) it was read at.
   async pull() {
     return this.#run(async () => {
-      const contexts = await this.#readContexts(true);
+      const stored = await this.#readContextsFile(true);
+      const contexts = stored?.contexts;
       if (!contexts) throw new HttpError(404, `No model found in ${DATA_DIR}/model`);
       const taskLists = new Map();
       const chapters = [];
@@ -548,6 +561,7 @@ export class ModelStore {
       return {
         data: {
           format: 'event-model',
+          ...(stored.info ? { info: stored.info } : {}),
           contexts: contexts.map(({ id, name, info }) => ({
             id, name, ...(info ? { info } : {}),
             ...(taskLists.has(id) ? { tasks: taskLists.get(id) } : {}),

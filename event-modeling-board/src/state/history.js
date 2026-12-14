@@ -8,14 +8,14 @@ export const MAX_HISTORY = 10;
 // What counts as the board's content: selection, measured sizes and drag flags
 // are deliberately left out, so they never create history entries.
 const dataTexts = new WeakMap();
-export const keyOf = (nodes, edges, contexts) =>
+export const keyOf = (nodes, edges, contexts, info = '') =>
   `[[${
     nodes.map((n) => {
       if (!dataTexts.has(n.data)) dataTexts.set(n.data, JSON.stringify(n.data));
       const location = JSON.stringify([n.id, n.type, n.parentId, n.position.x, n.position.y]);
       return `${location.slice(0, -1)},${dataTexts.get(n.data)}]`;
     }).join(',')
-  }],${JSON.stringify(edges.map((e) => [e.id, e.source, e.target]))},${JSON.stringify(contexts)}]`;
+  }],${JSON.stringify(edges.map((e) => [e.id, e.source, e.target]))},${JSON.stringify(contexts)},${JSON.stringify(info)}]`;
 
 // Undo/redo of the board (in memory only). `restore(snapshot)` puts a snapshot back on the
 // board; `blocked.current` turns the Ctrl+Z / Ctrl+Y hotkeys off (e.g. while a popup is open).
@@ -23,7 +23,7 @@ export const keyOf = (nodes, edges, contexts) =>
 // `markSilent()`: a change made right after it is folded into the user's operation. `gesture` is
 // the ref that is >0 during a drag/resize, and `settled` counts the gesture ends: work that
 // is skipped during a gesture re-runs when `settled` changes.
-export function useHistory({ nodes, edges, contexts, restore, blocked }) {
+export function useHistory({ nodes, edges, contexts, info = '', restore, blocked }) {
   const past = useRef([]);
   const future = useRef([]);
   const present = useRef(null);
@@ -35,9 +35,9 @@ export function useHistory({ nodes, edges, contexts, restore, blocked }) {
 
   useEffect(() => {
     if (gesture.current > 0) return;
-    const key = keyOf(nodes, edges, contexts);
+    const key = keyOf(nodes, edges, contexts, info);
     if (!present.current) {
-      present.current = { nodes, edges, contexts, key };
+      present.current = { nodes, edges, contexts, info, key };
       return;
     }
     if (key === present.current.key) return;
@@ -51,8 +51,8 @@ export function useHistory({ nodes, edges, contexts, restore, blocked }) {
       future.current = [];
       syncHist();
     }
-    present.current = { nodes, edges, contexts, key };
-  }, [nodes, edges, contexts, tick]);
+    present.current = { nodes, edges, contexts, info, key };
+  }, [nodes, edges, contexts, info, tick]);
 
   const api = useMemo(
     () => ({

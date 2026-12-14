@@ -54,7 +54,7 @@ export function modelApi(store, rootDir) {
     res.type('application/yaml').send(await store.pullContext(req.params.id, screenContent === 'true'));
   });
   router.put('/model/contexts', async (req, res) => {
-    const { result, revision } = await store.pushContexts(req.body?.contexts, pushRevision(req));
+    const { result, revision } = await store.pushContexts(req.body?.contexts, pushRevision(req), req.body?.info);
     res.set('ETag', etag(revision)).json(result);
   });
   router.put('/model/contexts/:id', async (req, res) => {

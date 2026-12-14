@@ -563,5 +563,5 @@ export const makeEdge = (source, target, chapterLevel) => ({
 // The starting board (R1.4): only the Default Context, no Chapters.
 export function makeEmptyBoard() {
   const contexts = [{ id: uniqueId(new Set()), name: 'Default' }];
-  return { nodes: [], edges: [], contexts };
+  return { nodes: [], edges: [], contexts, info: '' };
 }

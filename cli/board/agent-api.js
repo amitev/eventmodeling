@@ -220,7 +220,9 @@ export function agentApi(store, rootDir) {
     const turnId = text(req.query.turnId, 'Turn id is required');
     const task = modelingTasks.assigned(req.params.taskId, session.name, turnId);
     const followUp = task.turns.length > 1;
-    const target = await store.read((model) => resolveModelingScope(model, task.scope, { followUp }));
+    const target = await store.read((model) => ({
+      ...resolveModelingScope(model, task.scope, { followUp }), globalInfo: model.info ?? '',
+    }));
     liveModeler(req.params.id);
     modelingTasks.assigned(req.params.taskId, session.name, turnId);
     res.set('Cache-Control', 'no-store').json({ ...target, followUp });

@@ -204,12 +204,13 @@ export function canonical(model) {
   return model;
 }
 
-// Checks `model` ({ contexts, chapters }) as the board checks a file on pull (R7.4), so what the
+// Checks `model` ({ info?, contexts, chapters }) as the board checks a file on pull (R7.4), so what the
 // editing API writes can always be pulled. Throws 400 naming the first problem.
-export function validateModel({ contexts, chapters }) {
+export function validateModel({ info, contexts, chapters }) {
   const fail = (path, message) => {
     throw new HttpError(400, `${path}: ${message}`);
   };
+  if (info !== undefined && !isText(info)) fail('info', 'must be left out when empty');
   const used = new Map();
   const claim = (id, kind, path) => {
     if (!isText(id)) fail(path, 'must be a non-empty text');

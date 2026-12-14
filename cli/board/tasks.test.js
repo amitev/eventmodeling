@@ -453,7 +453,7 @@ test('Tasks persist through CRUD, filtering, board round trips, pushes and Conte
   assert.deepEqual(restarted.contexts[0].tasks, [done, general]);
   const directory = path.join(root, '.em', 'model');
   const metadata = loadYaml(await fs.readFile(path.join(directory, 'contexts.yaml'), 'utf8'));
-  assert.ok(metadata.every((context) => !('tasks' in context)));
+  assert.ok(metadata.contexts.every((context) => !('tasks' in context)));
   const doc = loadYaml(await fs.readFile(path.join(directory, 'renamed.yaml'), 'utf8'));
   assert.deepEqual(doc.tasks, [done, general]);
   await request('DELETE', `/tasks/${task.id}`);
