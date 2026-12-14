@@ -68,7 +68,7 @@ import { AgentCockpit } from './dialogs/AgentCockpit.jsx';
 import { cleanName } from './model/names.js';
 import { readSketch } from './model/sketch.js';
 import { highlightHtml } from '../../cli/board/html-highlights.js';
-import { reconcileScreenViews, screenViewHighlights, screenViewUsesUrl, selectedScreenView } from '../../cli/board/screen-views.js';
+import { reconcileScreenViews, screenViewHighlights, screenViewUsesUrl } from '../../cli/board/screen-views.js';
 import { InfoDialog } from './dialogs/InfoDialog.jsx';
 import { FieldsDialog } from './dialogs/FieldsDialog.jsx';
 import { HtmlDialog } from './dialogs/HtmlDialog.jsx';
@@ -665,14 +665,14 @@ function Board() {
   const htmlNode = htmlCopy ? nodes.find((n) => n.id === htmlTarget.data.copyOf) : htmlTarget;
   const initialHtmlTab = useMemo(() => {
     if (screenInfo) return 'info';
-    const view = htmlNode && selectedScreenView(htmlNode.data, htmlTarget.data);
+    const view = htmlNode?.data.views?.[0];
     return !htmlCopy && !overview && view && !screenViewUsesUrl(view) && readSketch(view.html ?? '').isSketch ? 'sketch' : 'content';
-  }, [screenInfo, htmlCopy, overview, htmlNode, htmlTarget]);
+  }, [screenInfo, htmlCopy, overview, htmlNode]);
   const closeScreen = () => {
     if (screenInfo) setInfoId(null);
     setHtmlId(null);
   };
-  const saveHtml = (views, selectedView, info, viewHighlights, fields, propagate) => {
+  const saveHtml = (views, info, viewHighlights, fields, propagate) => {
     const id = htmlTarget.id;
     const es = getEdges();
     setNodes((ns) => {
@@ -692,7 +692,7 @@ function Board() {
       updated = updated.map((n) => {
         if (n.id !== id) return n;
         const { selectedView: _selection, viewHighlights: _highlights, ...rest } = n.data;
-        const own = { ...rest, ...(selectedView ? { selectedView } : {}), ...(Object.keys(viewHighlights).length ? { viewHighlights } : {}) };
+        const own = { ...rest, ...(Object.keys(viewHighlights).length ? { viewHighlights } : {}) };
         if (htmlCopy) return { ...n, data: own };
         const { views: _views, info: _info, ...content } = own;
         return { ...n, data: { ...content, fields, ...(views.length ? { views } : {}), ...(info.trim() ? { info } : {}) } };
@@ -2568,7 +2568,6 @@ function Board() {
           highlightsReadOnly={overview}
           title={`Screen${htmlNode.data.name ? ` — ${htmlNode.data.name}` : ''}`}
           initialViews={htmlNode.data.views ?? []}
-          initialSelectedView={htmlTarget.data.selectedView}
           initialInfo={htmlNode.data.info ?? ''}
           initialFields={htmlNode.data.fields ?? []}
           parent={parentFields(nodes, edges, htmlNode.id)}

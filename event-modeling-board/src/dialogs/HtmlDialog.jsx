@@ -20,11 +20,12 @@ export const stripScripts = (html) =>
   html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '').replace(/<\/?script\b[^>]*>/gi, '');
 
 // Tab panels stay mounted to keep editor state across the Screen's drafts.
-export function HtmlDialog({ title, initialViews = [], initialSelectedView, initialInfo = '', initialFields = [], parent = [], parentConflicts = [], sourceNames = new Map(), initialViewHighlights = {}, initialTab = 'content', initialReading = false, previewOnly = false, readOnly = false, highlightsReadOnly = readOnly, onSave, onCancel }) {
+export function HtmlDialog({ title, initialViews = [], initialInfo = '', initialFields = [], parent = [], parentConflicts = [], sourceNames = new Map(), initialViewHighlights = {}, initialTab = 'content', initialReading = false, previewOnly = false, readOnly = false, highlightsReadOnly = readOnly, onSave, onCancel }) {
+  const firstViewId = initialViews[0]?.id;
   const [views, setViews] = useState(() => initialViews.map((view) => ({
-    ...view, html: initialTab === 'content' && view.id === (initialSelectedView ?? initialViews[0]?.id) ? beautifyHtml(view.html ?? '') : view.html ?? '', url: view.url ?? '',
+    ...view, html: initialTab === 'content' && view.id === firstViewId ? beautifyHtml(view.html ?? '') : view.html ?? '', url: view.url ?? '',
   })));
-  const [viewId, setViewId] = useState(initialSelectedView ?? initialViews[0]?.id);
+  const [viewId, setViewId] = useState(firstViewId);
   const [viewListOpen, setViewListOpen] = useState(false);
   const [activeViewId, setActiveViewId] = useState(viewId);
   const viewCombo = useRef(null);
@@ -234,7 +235,7 @@ export function HtmlDialog({ title, initialViews = [], initialSelectedView, init
     }
     const savedHighlights = Object.fromEntries(saved.filter((item) => item.html && screenViewHighlights({ viewHighlights }, item.id).length)
       .map((item) => [item.id, screenViewHighlights({ viewHighlights }, item.id)]));
-    onSave(saved, viewId, info, savedHighlights, fields?.fields, fields?.propagate);
+    onSave(saved, info, savedHighlights, fields?.fields, fields?.propagate);
   };
   const saveRef = useRef(save); // the latest save, for the Ctrl+S listener
   saveRef.current = save;
