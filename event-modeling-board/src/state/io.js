@@ -4,8 +4,6 @@ import { FIELD_FLAGS, FIELD_TYPES, OBJECT, hasFields, serializeFields } from '..
 import { isExampleValue } from '../model/examples.js';
 import { validateViews, validateViewState } from '../../../cli/board/screen-views.js';
 
-export const STORAGE_KEY = 'event-model-board';
-
 export const compareIds = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 export const serializeScenario = (s) => {
@@ -654,12 +652,3 @@ export function parseBoard(text) {
   return { nodes: normalize(nodes), edges, contexts, info: data.info ?? '' };
 }
 
-export function load() {
-  try {
-    const text = localStorage.getItem(STORAGE_KEY);
-    if (text) return parseBoard(text);
-  } catch {
-    // missing, corrupt or unavailable storage: the starting board is shown
-  }
-  return null;
-}

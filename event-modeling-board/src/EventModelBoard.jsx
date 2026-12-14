@@ -57,7 +57,7 @@ import {
   canCopyToLane,
   DEFAULT_PROCESSOR_ICON,
 } from './model/model.js';
-import { STORAGE_KEY, boardText, load, compareIds } from './state/io.js';
+import { boardText, compareIds } from './state/io.js';
 import { pushBoard, pullBoard, pullRevision, watchRevision, createRevisionSync, StaleError } from './state/sync.js';
 import { useConnectedAgents } from './state/agents.js';
 import { useBuildQueue } from './state/buildQueue.js';
@@ -205,9 +205,9 @@ const PUSH_DELAY_MS = 1000;
 const KEYBOARD_PAN_STEP = 100;
 
 function Board() {
-  const saved = useMemo(() => load() ?? makeEmptyBoard(), []);
-  const [nodes, setNodes, onNodesChange] = useNodesState(saved.nodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(saved.edges);
+  const startingBoard = useMemo(() => makeEmptyBoard(), []);
+  const [nodes, setNodes, onNodesChange] = useNodesState(startingBoard.nodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(startingBoard.edges);
   const [hoveredElementEdgeId, setHoveredElementEdgeId] = useState(null);
   const arrowsHidden = useBoardStore((s) => s.transform[2] <= LOW_ZOOM_THRESHOLD);
   const edgeHoverTimer = useRef({ edgeId: null, timer: null });
@@ -219,9 +219,9 @@ function Board() {
   }, [arrowsHidden]);
   const [selectedCopyOriginalIds, setSelectedCopyOriginalIds] = useState(() => new Set());
   // Contexts are a list of their own; the first one is the Default (it cannot be deleted).
-  const [globalInfo, setGlobalInfo] = useState(saved.info ?? '');
+  const [globalInfo, setGlobalInfo] = useState(startingBoard.info);
   const [globalInfoOpen, setGlobalInfoOpen] = useState(false);
-  const [contexts, setContexts] = useState(saved.contexts);
+  const [contexts, setContexts] = useState(startingBoard.contexts);
   // The overview (R1f): a read-only, high-level view without slice borders, titles and buttons.
   const [overview, setOverview] = useState(false);
   const [screenHoverZoom, setScreenHoverZoom] = useState(() => {
@@ -802,20 +802,6 @@ function Board() {
     restore,
     blocked: historyBlocked,
   });
-
-  // The board is saved and checked (below) when a drag or resize ends, not on every frame of it.
-  const savedText = useRef(null);
-  useEffect(() => {
-    if (gesture.current > 0) return;
-    try {
-      const text = boardText(nodes, edges, contexts, globalInfo);
-      if (text === savedText.current) return;
-      localStorage.setItem(STORAGE_KEY, text);
-      savedText.current = text;
-    } catch {
-      // ignore unavailable storage
-    }
-  }, [nodes, edges, contexts, globalInfo, gesture, settled]);
 
   // Scenarios whose Events/Commands were deleted (or left the Chapter) are deleted too. The
   // change is folded into the user's operation (see markSilent).
@@ -1493,7 +1479,7 @@ function Board() {
       const board = latestBoard.current;
       const dropsChanges = !opening && boardText(board.nodes, board.edges, board.contexts, board.info) !== serverText.current;
       const pulled = await pullBoard();
-      // Opening is not an undo step: undo must not bring back the saved board (R10.2).
+      // Opening is not an undo step: undo must not bring back the pre-pull board (R10.2).
       if (opening) {
         markSilent();
         openedFitted.current = false;
