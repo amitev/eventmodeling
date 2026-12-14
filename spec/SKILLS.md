@@ -146,4 +146,11 @@ Requirements and learnings for skills and agent workflows, not board or server b
 - **A17.1** `html-screen` detects mobile intent from the request, Screen name/content, existing HTML or source-frame dimensions; ask if unclear.
 - **A17.2** Preserve known mobile source dimensions/aspect; otherwise, center a portrait layout capped at 390px. Never stretch it across the board canvas.
 
+## 18. UI implementation skills
+
+- **A18.1** `slice-implementation-skill-builder` offers an optional UI implementation skill, default name `implement-ui-slice` (user may rename). It is slice-type independent and implements only Screens/Views in the requested slice.
+- **A18.2** Before writing, the builder interviews and confirms UI technologies, patterns, skills/tools, project structure, data/API conventions, tests and commands, plus existing-code conventions and permissions.
+- **A18.3** Each Screen's ordered Views are visual states of that Screen. For `isFigmaDesign: true`, the generated skill uses that View's URL through the confirmed Figma-capable skill/tool; missing URL/tool blocks implementation.
+- **A18.4** For other Views, use the URL when present; use HTML only when the URL is absent.
+
 Board rules: [Fields](./MODELING_BOARD.md#9-fields). API rules: [Editing API](./SERVER.md#4-editing-api).

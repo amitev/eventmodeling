@@ -1,6 +1,6 @@
 ---
 name: slice-implementation-skill-builder
-description: Interview and confirm every technology decision; generate state-change, state-read and automation/translation implementation skills. Never assume; confirm each answer and every write. Use to set up/revise stack-specific skills, not to implement slices; use generated skills.
+description: Interview and confirm technology decisions; generate state-change, state-read, automation/translation, and optionally UI implementation skills. Never assume; confirm each answer and every write. Use to set up/revise stack-specific skills, not to implement slices; use generated skills.
 disable-model-invocation: true
 ---
 
@@ -10,14 +10,15 @@ Follow [HTTP request rules](../em-board-api.md#http-requests).
 
 **Builder model access:** API only ([../em-board-api.md](../em-board-api.md)); never read or write local model files. Generated skills read the requested slice definition from `.em/slices/<sliceId>.json`, supplied by the agent, and never write model files.
 
-Generate **three backend-only skills**: state change, state read, automation (includes translation). **No UI/Screen/view/form/mockup code.** `reference/` defines technology-neutral slice meaning and API reads; add confirmed technology. Read `eventmodeling-core-rules` first.
+Generate **three backend-only skills**: state change, state read, automation (includes translation). Offer a **fourth, optional UI skill** for Screens and their Views; it works with any slice type. `reference/` defines technology-neutral scope and API reads; add confirmed technology. Read `eventmodeling-core-rules` first.
 
 | File | Holds |
 |---|---|
-| [reference/common.md](reference/common.md) | frontmatter, find/read slice definition, report |
+| [reference/common.md](reference/common.md) | backend skill frontmatter, find/read slice definition, report |
 | [reference/state-change.md](reference/state-change.md) | Screen → Command → Event: what to read, what to implement |
 | [reference/state-read.md](reference/state-read.md) | Event(s) → Read Model → Screen: what to read, what to implement |
-| [reference/automation.md](reference/automation.md) | Event → Read Model → Processor → Command → Event, and translation: what to read, what to implement |
+| [reference/automation.md](reference/automation.md) | Event → Read Model → Processor → Command → Event, and translation |
+| [reference/ui-slice.md](reference/ui-slice.md) | any slice type: Screens and their Views |
 
 ## Rules (no exceptions)
 
@@ -30,28 +31,33 @@ Generate **three backend-only skills**: state change, state read, automation (in
 
 ## Step 1 — Read the base
 
-Read all four `reference/` files; `GET /api/model/rules` for `fieldTypes`/`fieldFlags`. Look for existing `.claude/skills/implement-*`, `stack-*.md`; show contents and ask replace/extend/keep. **Change nothing yet.**
+Read `reference/common.md` for output conventions, only the backend type references for selected backend skills, and `reference/ui-slice.md` when the user selects the UI skill. Read `GET /api/model/rules` for `fieldTypes`/`fieldFlags` when generating backend skills. Look for existing `.claude/skills/implement-*`, `stack-*.md`; ask permission before reading existing project code, show relevant contents/findings, and ask replace/extend/keep. **Change nothing yet.**
 
 ## Step 2 — Interview
 
-Cover **every topic**, following up to concrete names/versions/commands/paths; instructions must need no guessing.
+Cover **every topic for each selected skill**, following up to concrete names/versions/commands/paths; instructions must need no guessing. Do not ask backend-only topics for a UI-only skill.
 
 | # | Topic | Find out |
 |---|---|---|
-| 1 | **Scope** | Technology name; one stack or different stacks per slice type. **Backend only/no UI is fixed; do not ask** |
+| 1 | **Scope** | Technology name; backend stack shared or different per slice type. UI skill is a separate, optional output and is slice-type independent; it handles Screens in the requested slice only |
 | 2 | **Language and runtime** | Language, version, runtime, package manager, build tool |
 | 3 | **Frameworks** | Web/application framework, DI, serialization, wanted/forbidden frameworks |
-| 4 | **Event store** | Store/library; Event names/serialization/versioning; stream identity; optimistic concurrency; model Event → code type mapping |
-| 5 | **Command handling** | Style (function/aggregate/decider/handler); entry (HTTP/message/other); validation; refusal format mapping to `error` scenarios; idempotency; generated time/user/ids |
-| 6 | **Read models** | Storage; inline/async/catch-up/rebuild projections; exposure; keys; map element `isList` (default `false`) to list/single query results, separate from item fields; confirm conflicts with documented query behavior |
-| 7 | **Automation and translation** | Processor trigger (subscription/polling/schedule/bus); retry/idempotency; todo-list storage; external arrival (webhook/queue/polling/other); external → internal mapping location |
-| 8 | **Project layout** | Existing/new project, root; suggest `<context name>/<chapter name>/<slice name>/`, one folder/slice, model-named Context/Chapter folders; **user confirms/changes**. File names/casing, model → code names/suffixes, shared-code location |
-| 9 | **Field types** | Exact stack mapping/handling for **every** model type/flag (`list` for collection-valued attributes, `generated`, `pii`, `object`, ...), including PII treatment |
+| 4 | **Event store** (backend only) | Store/library; Event names/serialization/versioning; stream identity; optimistic concurrency; model Event → code type mapping |
+| 5 | **Command handling** (backend only) | Style (function/aggregate/decider/handler); entry (HTTP/message/other); validation; refusal format mapping to `error` scenarios; idempotency; generated time/user/ids |
+| 6 | **Read models** (backend only) | Storage; inline/async/catch-up/rebuild projections; exposure; keys; map element `isList` (default `false`) to list/single query results, separate from item fields; confirm conflicts with documented query behavior |
+| 7 | **Automation and translation** (backend only) | Processor trigger (subscription/polling/schedule/bus); retry/idempotency; todo-list storage; external arrival (webhook/queue/polling/other); external → internal mapping location |
+| 8 | **Project layout** | Existing/new project, root; backend layout as applicable; UI component/screen/view roots when generating UI; file names/casing, model → code names/suffixes, shared-code and asset locations; user confirms/changes |
+| 9 | **Field types** (backend only) | Exact stack mapping/handling for **every** model type/flag (`list` for collection-valued attributes, `generated`, `pii`, `object`, ...), including PII treatment |
 | 10 | **Tests** | Framework, scenario description + GWT → test mapping when scenarios exist; fallback tests for slices without scenarios; unit/integration levels, location, example test data |
 | 11 | **Commands to run** | Exact build/test/lint/run verification commands, or none |
 | 12 | **Cross-cutting** | Logging, configuration, authn/authz, time source, other shared rules |
 | 13 | **Existing code** (existing project only) | Path, read permission, conventions to follow (**user confirms findings**) |
-| 14 | **Output** | **User chooses** skill names (suggest `implement-state-change`, `implement-state-read`, `implement-automation`; implementation skill names must not include a technology name), location (suggest `.claude/skills/`), replacements, shared decisions file or not (suggest `.claude/skills/stack-<tech>.md`, link `../stack-<tech>.md`) |
+| 14 | **UI stack** (UI skill only) | UI language/runtime/version, framework, component and design-system libraries, styling method, routing, state/data binding, browser support |
+| 15 | **UI patterns** (UI skill only) | Component and page structure, naming, reusable components, assets, forms, navigation, responsive layout, accessibility, localization, interaction conventions, and skills/tools to use or avoid |
+| 16 | **Screen Views** (UI skill only) | How each Screen and its ordered Views map to app UI and visual states; how to use View info, HTML, and URLs; how to identify a View's interaction behavior without inventing requirements |
+| 17 | **Design inspection** (UI skill only) | Figma-capable skill/tool to use for Views with `isFigmaDesign: true`; confirm it must inspect that View's URL and missing URL/tool blocks implementation |
+| 18 | **UI integration** (UI skill only) | Existing API/data contracts, loading/error/empty states, auth, shared UI boundaries, and which model facts/scenarios define behavior |
+| 19 | **Output** | **User chooses** selected skills and names (suggest `implement-state-change`, `implement-state-read`, `implement-automation`, optional `implement-ui-slice`; any may be renamed, implementation skill names must not include a technology name), location (suggest `.claude/skills/`), replacements, shared decisions file or not (suggest `.claude/skills/stack-<tech>.md`, link `../stack-<tech>.md`) |
 
 Answer opens dependency (e.g. library needs database): add topic, ask. **Order flexible, coverage mandatory.**
 
@@ -63,20 +69,20 @@ Show confirmed answers by topic, "not needed" and open topics. Ask approval/corr
 
 Each generated skill has **five steps**. Present per-skill plan, **confirm before writing**:
 - Full paths of files created/replaced.
-- Steps 1/2/3/5 (identify/read/analyze/report) from `reference/common.md` + type file; adjust only stack-dependent reporting; **Step 1.3 names confirmed stack**.
+- Backend Steps 1/2/3/5 from `reference/common.md` + type file; **Step 1.3 names confirmed stack**. UI Steps 1/2/3/5 follow `reference/ui-slice.md`; do not impose a backend slice-type check.
 - Step 4 "Implement": concrete files/locations/names/contents, short templates/examples from confirmed decisions only, commands.
 
 ## Step 5 — Write
 
-Generate skills/shared decisions if chosen from `reference/`; follow `reference/common.md` frontmatter: `name` = folder and does not include a technology name; description is technology-neutral, matches broad slice-building prompts, and includes "Use for ..." / "Not for ..." with excluded slice types (not sibling skill names). **Copy needed content; never link generated skill to builder's references.**
+Generate selected skills/shared decisions if chosen from `reference/`; backend skills follow `reference/common.md` frontmatter. For the UI skill, use the user-chosen name (default `implement-ui-slice`) and copy its scope, Screen/View and Figma rules from `reference/ui-slice.md`. Skill names must not include a technology name. **Copy needed content; never link generated skill to builder's references.**
 - Technology statements trace to confirmed answers/docs; no invented API/option/command. Unknown at implementation time → skill stops with an error naming the missing information; it does not ask the user.
-- Generated skills must say explicitly that `INTEGRATION`-lane Events and Read Models belong to an external system, not the current Context. Follow `eventmodeling-core-rules` for translation and internal Read Model inputs.
+- Backend generated skills must say explicitly that `INTEGRATION`-lane Events and Read Models belong to an external system, not the current Context. Follow `eventmodeling-core-rules` for translation and internal Read Model inputs.
 - Generated skills read and apply `info` on every element type that supports it, not only translation elements.
 - Scenarios and `info` are optional inputs, not implementation prerequisites. Generated skills must never stop solely because either is absent. Use them when present; otherwise implement behavior supported by the remaining model (structure, fields, connections) and confirmed stack conventions, without inventing business rules. If a necessary decision cannot be derived, report that specific gap and continue with independent implementable behavior.
-- Copy the common scenario-test rule into every generated skill: when scenarios exist, descriptions guide test setup and assertions alongside GWT/example data, not just test names. When scenarios are absent, add focused tests with synthetic, type-correct values for behavior explicitly defined by the model, including a basic success path when the Command/Event structure determines one; do not present those tests as modeled scenarios.
+- Copy the common scenario-test rule into every backend skill. UI skills follow the UI reference: use only relevant, explicit scenario requirements to test UI behavior; never infer business behavior from a scenario unrelated to the Screen.
 - Business rules come only from explicit model facts, including fields, connections, `info`, and scenarios; stack decides how, never what.
 - Neutral examples (Place Order), user's naming, **never real project data**.
-- **No UI or Screen HTML/URL use**; Screen only supplies fields entering Command/leaving Read Model.
+- Backend skills: **no UI or Screen HTML/URL use**; Screen only supplies fields entering Command/leaving Read Model.
 - Short skills; shared facts once in decisions file, referenced by each.
 
 ## Step 6 — Verify and report
