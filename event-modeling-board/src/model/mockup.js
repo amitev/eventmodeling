@@ -2,7 +2,7 @@
 
 export { isWebUrl } from '../../../cli/board/screen-views.js';
 
-export const defaultScreenView = (source) => source.views?.find((view) => view.name === 'Default');
+export const defaultScreenView = (source) => source.views?.[0];
 
 // Ordinary editor HTML previews get no permissions; URL pages keep scripts and origin (R3.9).
 export const HTML_SANDBOX = '';

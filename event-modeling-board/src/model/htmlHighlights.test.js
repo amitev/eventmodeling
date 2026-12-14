@@ -27,20 +27,11 @@ test('Figma design state is included in Screen view summaries', () => {
   });
 });
 
-test('board Screen preview uses named Default regardless of order or editor selection', () => {
+test('board Screen preview uses the first View regardless of name or editor selection', () => {
   const popup = { id: 'popup', name: 'Popup open', html: '<dialog open>Popup</dialog>' };
-  for (const content of [{ html: '<main>Default</main>' }, { url: 'https://example.com' }]) {
-    const view = { id: 'base', name: 'Default', ...content };
-    assert.equal(defaultScreenView({ views: [popup, view], selectedView: 'popup' }), view);
-    assert.equal(defaultScreenView({ views: [view, popup], selectedView: 'popup' }), view);
-  }
-});
-
-test('board Screen preview never falls back to another View when Default is missing or empty', () => {
-  const popup = { id: 'popup', name: 'Popup open', html: '<dialog open>Popup</dialog>' };
-  const empty = { id: 'base', name: 'Default' };
-  assert.equal(defaultScreenView({ views: [popup, empty], selectedView: 'popup' }), empty);
-  assert.equal(defaultScreenView({ views: [popup], selectedView: 'popup' }), undefined);
+  const base = { id: 'base', name: 'Default', html: '<main>Default</main>' };
+  assert.equal(defaultScreenView({ views: [popup, base], selectedView: 'base' }), popup);
+  assert.equal(defaultScreenView({ views: [base, popup], selectedView: 'popup' }), base);
   assert.equal(defaultScreenView({}), undefined);
 });
 
