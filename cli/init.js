@@ -125,13 +125,12 @@ export function installSkills({ cwd = process.cwd(), sourceDir = SKILLS_DIR } = 
   }
   fs.writeFileSync(manifestFile, `${JSON.stringify({ version: VERSION, entries, skills }, null, 2)}\n`);
 
-  const linkType = process.platform === 'win32' ? 'junction' : 'dir';
   for (const name of skills) {
     const link = path.join(linkDir, name);
     const target = process.platform === 'win32'
       ? path.join(dir, name)
       : path.relative(linkDir, path.join(dir, name));
-    fs.symlinkSync(target, link, linkType);
+    fs.symlinkSync(target, link, 'dir');
   }
   fs.copyFileSync(path.join(dir, API_REFERENCE), apiDestination);
 
