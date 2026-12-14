@@ -25,10 +25,12 @@ HTTP server that hosts the built board ([MODELING_BOARD.md](./MODELING_BOARD.md)
 - **S2.9** `--dev`: serve only `/api` (S1.1 and S1.3 do not apply); skip the build check (S2.6). The board comes from the Vite dev server.
 S2.10–S2.13 moved to [CLI.md](./CLI.md); IDs unchanged.
 
-- **S2.14** Options follow their command: `board` takes S2.2, S2.3 and S2.9; `init` takes S2.12; `agent` options: [AGENT.md](./AGENT.md#cli-and-sessions). All take S2.4. Reject `--init`, commandless server options and options from another command.
+- **S2.14** Options follow their command: `board` takes S2.2, S2.3, S2.9 and S2.26; `init` takes S2.12; `agent` options: [AGENT.md](./AGENT.md#cli-and-sessions). All take S2.4. Reject `--init`, commandless server options and options from another command.
 - **S2.15** Once listening, `board` tries to open the default browser at its HTTP URL; skip with `--dev`. Use the actual port, `localhost` for wildcard hosts `0.0.0.0` and `::`, and brackets around IPv6 hosts. Browser-launch failures stay silent and do not stop the server.
 
 S2.16–S2.25 moved to [AGENT.md](./AGENT.md#cli-and-sessions); IDs unchanged.
+
+- **S2.26** `board -v`, `--verbose`: log each incoming request's full URL (scheme, host, port if present, path and unchanged query string) to stdout before routing, including static files, errors and `--dev` requests. Off by default.
 
 ## 2a. Development
 

@@ -81,6 +81,7 @@ Use `em-cli --help` for commands or `em-cli <command> --help` for command option
 |---|---|---|---|
 | `board` | `-p`, `--port <port>` | `PORT` env, else `3300` | Port to listen on |
 | `board` | `--host <host>` | `localhost` | Host to bind to |
+| `board` | `-v`, `--verbose` | Off | Log every incoming request's full URL, including query parameters |
 | `board` | `--dev` | | API only, no build needed (used by `npm run dev`) |
 | `init` | — | — | Store skills in `.em/.skills`; link them into `.claude/skills` |
 | `agent` | `--name <name>` | Required | Display name on the board |

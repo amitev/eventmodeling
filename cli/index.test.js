@@ -12,6 +12,48 @@ import { createServer } from './board/app.js';
 
 const entry = fileURLToPath(new URL('./index.js', import.meta.url));
 
+test('board logs full request URLs only with -v or --verbose', { timeout: 10000 }, async (t) => {
+  for (const flags of [[], ['-v'], ['--verbose']]) {
+    await t.test(flags[0] ?? 'default', async (t) => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'em-board-verbose-'));
+      const child = spawn(process.execPath, [
+        entry, 'board', '--dev', '--host', '127.0.0.1', '--port', '0', ...flags,
+      ], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+      const closed = once(child, 'close');
+      t.after(async () => {
+        if (child.exitCode === null && child.signalCode === null) child.kill();
+        await closed;
+        fs.rmSync(root, { recursive: true, force: true });
+      });
+      let stdout = '';
+      let stderr = '';
+      child.stderr.setEncoding('utf8').on('data', (chunk) => { stderr += chunk; });
+      const base = await new Promise((resolve, reject) => {
+        child.once('error', reject);
+        child.once('exit', (code) => reject(new Error(`Board exited (${code}): ${stderr}`)));
+        child.stdout.setEncoding('utf8').on('data', (chunk) => {
+          stdout += chunk;
+          const match = stdout.match(/Event Modeling Board: (http:\/\/127\.0\.0\.1:\d+)/);
+          if (match) resolve(match[1]);
+        });
+      });
+      const requests = [
+        ['/api/missing?name=Alice%20Smith&tag=a&tag=b&value=%26%3D', 'GET'],
+        ['/missing.css?version=1', 'HEAD'],
+        ['/api/missing?mode=write', 'POST'],
+      ];
+      for (const [url, method] of requests) {
+        const response = await fetch(`${base}${url}`, { method });
+        await response.arrayBuffer();
+      }
+      child.kill();
+      await closed;
+      const urls = stdout.split(/\r?\n/).filter((line) => line.startsWith('http://'));
+      assert.deepEqual(urls, flags.length ? requests.map(([url]) => `${base}${url}`) : []);
+    });
+  }
+});
+
 function writeSkillSource(sourceDir, skillText = 'sample skill') {
   const skillDir = path.join(sourceDir, 'sample-skill');
   fs.mkdirSync(skillDir, { recursive: true });

@@ -27,6 +27,7 @@ Options:
   -p, --port <port>  Port to listen on (default: PORT environment variable, else 3300)
       --host <host>  Host to bind to (default localhost)
       --dev          Serve only /api; the board comes from the Vite dev server
+  -v, --verbose      Log every incoming request's full URL, including query parameters
   -h, --help         Show this help
 `;
 
@@ -82,6 +83,7 @@ try {
       ...(command === 'board' ? {
         host: { type: 'string', default: 'localhost' },
         dev: { type: 'boolean', default: false },
+        verbose: { type: 'boolean', short: 'v', default: false },
       } : {}),
       ...(command === 'agent' ? {
         name: { type: 'string' },
@@ -139,7 +141,7 @@ function startBoard() {
     fail('Board build not found. Run "npm run build" first.');
   }
 
-  const server = createServer({ publicDir: values.dev ? null : PUBLIC_DIR });
+  const server = createServer({ publicDir: values.dev ? null : PUBLIC_DIR, verbose: values.verbose });
   server.on('error', (e) => {
     console.error(e.code === 'EADDRINUSE' ? `Port ${port} is already in use.` : e.message);
     process.exit(1);
