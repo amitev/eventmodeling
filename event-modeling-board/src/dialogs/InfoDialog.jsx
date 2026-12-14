@@ -91,12 +91,14 @@ const insertTable = ({ value, start, end }) => {
   return { value: value.slice(0, start) + ins + value.slice(end), start: at, end: at };
 };
 
-const toCode = (state) => {
-  const { value, start, end } = state;
-  const sel = value.slice(start, end);
-  if (!sel.includes('\n')) return wrapSelection('`', '`', 'code')(state);
-  const ins = `\`\`\`\n${sel}\n\`\`\``;
-  return { value: value.slice(0, start) + ins + value.slice(end), start, end: start + ins.length };
+const toCode = ({ value, start, end }) => {
+  const sel = value.slice(start, end) || 'code';
+  const lead = start === 0 || value[start - 1] === '\n' ? '' : '\n';
+  const trail = end >= value.length || value[end] === '\n' ? '' : '\n';
+  const open = `${lead}\`\`\`\n`;
+  const ins = `${open}${sel}\n\`\`\`${trail}`;
+  const from = start + open.length;
+  return { value: value.slice(0, start) + ins + value.slice(end), start: from, end: from + sel.length };
 };
 
 const toLink = ({ value, start, end }) => {
@@ -136,7 +138,7 @@ const MARKDOWN_TOOLS = [
     ),
     edit: insertTable,
   },
-  { title: 'Code', label: <span className="info-code">&lt;/&gt;</span>, edit: toCode },
+  { title: 'Code block', label: <span className="info-code">&lt;/&gt;</span>, edit: toCode },
   {
     title: 'Link',
     key: 'l',
