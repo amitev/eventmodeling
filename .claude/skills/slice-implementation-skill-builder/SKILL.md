@@ -54,7 +54,7 @@ Cover every applicable topic for selected skills; get concrete names/versions/co
 | 13 | **Existing code** (existing project only) | Path, read permission, conventions to follow (**user confirms findings**) |
 | 14 | **UI stack** (UI skill only) | UI language/runtime/version, framework, component and design-system libraries, styling method, routing, state/data binding, browser support |
 | 15 | **UI patterns** (UI skill only) | Component and page structure, naming, reusable components, assets, forms, navigation, responsive layout, accessibility, localization, interaction conventions, and skills/tools to use or avoid |
-| 16 | **Screen Views** (UI skill only) | How each Screen and its ordered Views map to app UI and visual states; how to use View info, HTML, and URLs; how to identify a View's interaction behavior without inventing requirements |
+| 16 | **Screen Views** (UI skill only) | How the app should represent each Screen's Views; suggest distinct aspects/states of one screen (e.g. before/after a selection), but ask and confirm. Don't assume one route/component per View. How to use View info, HTML and URLs; how to identify interaction behavior without inventing requirements |
 | 17 | **Design inspection** (UI skill only) | Figma-capable skill/tool to use for Views with `isFigmaDesign: true`; confirm it must inspect that View's URL and missing URL/tool blocks implementation |
 | 18 | **UI integration** (UI skill only) | Existing API/data contracts, loading/error/empty states, auth, shared UI boundaries, and which model facts/scenarios define behavior |
 | 19 | **Output** | Names for selected skills (suggest `implement-state-change`, `implement-state-read`, `implement-automation`, `implement-ui-slice`; user may rename, no technology in names), location (suggest `.claude/skills/`), replacements, shared decisions file or not (suggest `.claude/skills/stack-<tech>.md`, link `../stack-<tech>.md`) |
@@ -74,7 +74,7 @@ Each generated skill has **five steps**. Present per-skill plan, **confirm befor
 
 ## Step 5 — Write
 
-Generate selected skills/shared decisions if chosen from `reference/`; backend skills follow `reference/common.md` frontmatter. For the UI skill, use the user-chosen name (default `implement-ui-slice`) and copy its scope, Screen/View and Figma rules from `reference/ui-slice.md`. Skill names must not include a technology name. **Copy needed content; never link generated skill to builder's references.**
+Generate selected skills/shared decisions if chosen from `reference/`; backend skills follow `reference/common.md` frontmatter. For the UI skill, use the user-chosen name (default `implement-ui-slice`) and copy its scope, confirmed View handling, and Figma rules from `reference/ui-slice.md`. Skill names must not include a technology name. **Copy needed content; never link generated skill to builder's references.**
 - Technology statements trace to confirmed answers/docs; no invented API/option/command. Unknown at implementation time → skill stops with an error naming the missing information; it does not ask the user.
 - Backend generated skills must say explicitly that `INTEGRATION`-lane Events and Read Models belong to an external system, not the current Context. Follow `eventmodeling-core-rules` for translation and internal Read Model inputs.
 - Generated skills read and apply `info` on every element type that supports it, not only translation elements.
