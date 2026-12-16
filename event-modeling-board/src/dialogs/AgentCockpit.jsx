@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { RobotIcon } from '../AgentIcons.jsx';
 import { useBelowHeader, useModalFocus, useOutsideClose } from './popup.js';
 import { CloseButton } from './CloseButton.jsx';
-import { McpCheckbox } from './ModelingTasks.jsx';
+import { McpCheckbox, useMcpFlag } from './ModelingTasks.jsx';
 
 const STATUS = { queued: 'Queued', running: 'In progress', done: 'Done', failed: 'Failed', blocked: 'Blocked', changed: 'Changed' };
 const buildable = (task) => !task || ['done', 'failed', 'changed'].includes(task.status);
@@ -169,13 +169,13 @@ function SliceTile({ slice, task, selected, logOpen, onSelect, onToggleLog }) {
 }
 
 // chapters: [{ id, contextId, title, slices: [{ id, name, fieldWarning }] }] in board order.
-export function AgentCockpit({ chapters, queue, buttonRef, headerRef, onClose }) {
+export function AgentCockpit({ chapters, queue, alwaysMcp, buttonRef, headerRef, onClose }) {
   const popup = useModalFocus();
   useOutsideClose(popup, onClose, buttonRef);
   const top = useBelowHeader(headerRef);
   const [error, setError] = useState('');
   const [picked, setPicked] = useState(() => new Set());
-  const [mcp, setMcp] = useState(false);
+  const [mcp, setMcp] = useMcpFlag(alwaysMcp);
   const [logSliceId, setLogSliceId] = useState(null);
   const anchor = useRef(null); // { chapterId, sliceId } of the last click without Shift
   const tasks = new Map(queue.tasks.map((task) => [task.sliceId, task]));

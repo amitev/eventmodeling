@@ -983,6 +983,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .tasks-editor label { display: flex; flex-direction: column; gap: 4px; }
 .tasks-editor textarea { resize: vertical; min-height: 80px; }
 .tasks-error { padding: 8px 14px; color: #b71c1c; }
+.tasks-dialog.board-settings { width: min(360px, 94vw); left: auto; right: 12px; margin: 0; max-height: none; }
 .tasks-dialog.agent-cockpit { width: 98vw; max-height: none; }
 @media (min-width: 2400px) {
   .tasks-dialog.agent-cockpit { width: 80vw; }

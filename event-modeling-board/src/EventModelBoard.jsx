@@ -65,6 +65,8 @@ import { useModelingTasks } from './state/modelingTasks.js';
 import { ModelingTaskComposer } from './dialogs/ModelingTasks.jsx';
 import { AgentChatPanel, clampChatWidth } from './dialogs/AgentChatPanel.jsx';
 import { AgentCockpit } from './dialogs/AgentCockpit.jsx';
+import { SettingsDialog } from './dialogs/SettingsDialog.jsx';
+import { useBoardSettings } from './state/settings.js';
 import { cleanName } from './model/names.js';
 import { readSketch } from './model/sketch.js';
 import { highlightHtml } from '../../cli/board/html-highlights.js';
@@ -479,6 +481,9 @@ function Board() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [tasksOpen, setTasksOpen] = useState(false);
   const [buildQueueOpen, setBuildQueueOpen] = useState(false);
+  const [settings, updateSettings] = useBoardSettings();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsButtonRef = useRef(null);
   const fieldWarningSlices = useMemo(() => {
     if (!buildQueueOpen) return new Set();
     const incomplete = incompleteFieldTargets(nodes, edges);
@@ -2251,6 +2256,21 @@ function Board() {
             <path d="M10 10L14.5 14.5" />
           </svg>
         </button>
+        <button
+          ref={settingsButtonRef}
+          className={`hotkeys-btn keep${settingsOpen ? ' pressed' : ''}`}
+          onClick={() => setSettingsOpen((open) => !open)}
+          title="Settings"
+          aria-label="Settings"
+          aria-haspopup="dialog"
+          aria-expanded={settingsOpen}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+            <path d="M2 4.5h7M12.5 4.5H14M2 11.5h1.5M7 11.5h7" />
+            <circle cx="10.75" cy="4.5" r="1.75" />
+            <circle cx="5.25" cy="11.5" r="1.75" />
+          </svg>
+        </button>
         <button className="hotkeys-btn keep" onClick={() => setHelpOpen(true)} title="Hotkeys" aria-label="Hotkeys">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
             <rect x="1" y="3" width="14" height="10" rx="1.5" />
@@ -2437,7 +2457,7 @@ function Board() {
       </div>
       {agentChat.open && (
         <AgentChatPanel
-          queue={modelingTasks} agents={agents} side={agentChat.side} width={agentChat.width}
+          queue={modelingTasks} agents={agents} alwaysMcp={settings.alwaysMcp} side={agentChat.side} width={agentChat.width}
           onGoTo={goToModelingScope}
           onSide={(side) => setAgentChat((chat) => ({ ...chat, side }))}
           onWidth={(width) => setAgentChat((chat) => ({ ...chat, width }))}
@@ -2474,12 +2494,21 @@ function Board() {
       )}
       {modelingTarget && (
         <ModelingTaskComposer
-          target={modelingTarget} agents={agents}
+          target={modelingTarget} agents={agents} alwaysMcp={settings.alwaysMcp}
           onSend={async (task) => { await modelingTasks.add(task); }}
           onClose={() => setModelingTarget(null)}
         />
       )}
       {helpOpen && <HotkeysDialog onClose={() => setHelpOpen(false)} />}
+      {settingsOpen && (
+        <SettingsDialog
+          settings={settings}
+          onChange={updateSettings}
+          buttonRef={settingsButtonRef}
+          headerRef={headerRef}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
       {tasksOpen && (
         <TasksDialog
           contexts={contexts}
@@ -2509,6 +2538,7 @@ function Board() {
                 })),
               })))}
           queue={buildQueue}
+          alwaysMcp={settings.alwaysMcp}
           buttonRef={buildQueueButtonRef}
           headerRef={headerRef}
           onClose={() => setBuildQueueOpen(false)}

@@ -86,6 +86,15 @@ export function CommandSelect({ text, onChange, disabled, showLabel = true }) {
   );
 }
 
+// The "Use MCP" state of a task turn or build. Starts as the global setting and turns on with it (R16.2).
+export function useMcpFlag(alwaysMcp) {
+  const [mcp, setMcp] = useState(alwaysMcp);
+  useEffect(() => {
+    if (alwaysMcp) setMcp(true);
+  }, [alwaysMcp]);
+  return [mcp, setMcp];
+}
+
 export function McpCheckbox({ checked, onChange, disabled }) {
   return (
     <label className="mcp-check" title="Load MCP tools for this run. Off saves tokens.">
@@ -201,14 +210,14 @@ function ModelingAgentSelect({ agents, selected, onSelect, disabled }) {
   );
 }
 
-export function ModelingTaskComposer({ target, agents, onSend, onClose }) {
+export function ModelingTaskComposer({ target, agents, alwaysMcp, onSend, onClose }) {
   const popup = useModalFocus();
   const backdrop = useBackdropClose(onClose);
   const [prompt, setPrompt] = useState('');
   const editor = useRef(null);
   const [agentId, setAgentId] = useState('');
   const [sending, setSending] = useState(false);
-  const [mcp, setMcp] = useState(false);
+  const [mcp, setMcp] = useMcpFlag(alwaysMcp);
   const inFlight = useRef(false);
   const [error, setError] = useState('');
   const modelers = (agents ?? []).filter((agent) => agent.agentType === 'modeler');

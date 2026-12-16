@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { renderMarkdown, ScaleButtons } from './InfoDialog.jsx';
-import { CommandSelect, formatCost, formatDuration, formatTotalCost, McpCheckbox, TaskStatusIcon } from './ModelingTasks.jsx';
+import { CommandSelect, formatCost, formatDuration, formatTotalCost, McpCheckbox, TaskStatusIcon, useMcpFlag } from './ModelingTasks.jsx';
 import { SpeechInput, useTextEdit } from './SpeechInput.jsx';
 
 export const CHAT_MIN_WIDTH = 300;
@@ -46,12 +46,12 @@ function ChatMessages({ task }) {
   );
 }
 
-function ChatInput({ task, agents, onReply }) {
+function ChatInput({ task, agents, alwaysMcp, onReply }) {
   const active = task.status === 'queued' || task.status === 'running';
   const [prompt, setPrompt] = useState('');
   const { input, apply } = useTextEdit(prompt, setPrompt);
   const [sending, setSending] = useState(false);
-  const [mcp, setMcp] = useState(false);
+  const [mcp, setMcp] = useMcpFlag(alwaysMcp);
   const [error, setError] = useState('');
   const inFlight = useRef(false);
   const modeler = (agents ?? []).find((agent) => agent.agentType === 'modeler' &&
@@ -110,7 +110,7 @@ function ChatInput({ task, agents, onReply }) {
 }
 
 // The Agent Tasks as chats, docked left or right of the board. One task is one chat. Esc never closes it.
-export function AgentChatPanel({ queue, agents, side, width, onSide, onWidth, onGoTo, onClose }) {
+export function AgentChatPanel({ queue, agents, alwaysMcp, side, width, onSide, onWidth, onGoTo, onClose }) {
   const [selectedId, setSelectedId] = useState(null);
   const [showList, setShowList] = useState(false);
   const [error, setError] = useState('');
@@ -212,7 +212,7 @@ export function AgentChatPanel({ queue, agents, side, width, onSide, onWidth, on
       {openTask ? (
         <>
           <ChatMessages task={task} />
-          <ChatInput key={task.id} task={task} agents={agents} onReply={queue.reply} />
+          <ChatInput key={task.id} task={task} agents={agents} alwaysMcp={alwaysMcp} onReply={queue.reply} />
         </>
       ) : queue.tasks.length ? (
         <nav className="agent-chat-list" aria-label="Chats">
