@@ -256,7 +256,7 @@ export function AgentCockpit({ chapters, queue, alwaysMcp, buttonRef, headerRef,
           <div className="cockpit-bulk">
             <BuildControl builders={queue.builders} label="Build selected slices" count={toBuild.length} onBuild={(builder) => build(toBuild, builder)} />
             <McpCheckbox checked={mcp} onChange={setMcp} />
-            <button type="button" disabled={!toRemove.length} onClick={() => remove(toRemove)}>{`Remove (${toRemove.length})`}</button>
+            <button type="button" disabled={!toRemove.length} onClick={() => remove(toRemove)}>{`Unqueue (${toRemove.length})`}</button>
             <button type="button" disabled={!selection.length} onClick={() => setPicked(new Set())}>Clear</button>
             <span className="cockpit-count">{selection.length} selected</span>
           </div>
