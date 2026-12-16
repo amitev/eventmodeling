@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compactHtml } from '../../../cli/board/html-compact.js';
 import { extractHighlights, highlightHtml, highlightProblem, htmlStructure, inspectHtml, retainHighlights, toggleHighlight } from '../../../cli/board/html-highlights.js';
-import { isFigmaDesignUrl, reconcileScreenViews, screenViewHighlights, screenViewUsesUrl, viewSummary } from '../../../cli/board/screen-views.js';
+import { isFigmaDesignUrl, reconcileScreenViews, screenViewHighlights, screenViewMovieStripExclusion, screenViewUsesUrl, viewSummary } from '../../../cli/board/screen-views.js';
 import { defaultScreenView } from './mockup.js';
 
 test('Screen view URL is only used when HTML is blank', () => {
@@ -33,6 +33,17 @@ test('board Screen preview uses the first View regardless of name or editor sele
   assert.equal(defaultScreenView({ views: [popup, base], selectedView: 'base' }), popup);
   assert.equal(defaultScreenView({ views: [base, popup], selectedView: 'popup' }), base);
   assert.equal(defaultScreenView({}), undefined);
+});
+
+test('movie-strip inclusion uses only each instance exclusion and excludes only true', () => {
+  const views = ['default', 'popup', 'empty', 'unset'].map((id) => ({ id }));
+  const original = { views, viewMovieStripExclusions: { default: true, popup: false, empty: null } };
+  const copy = { copyOf: 'original', viewMovieStripExclusions: { default: false, popup: true, empty: null } };
+  const included = (instance) => views.filter((view) => screenViewMovieStripExclusion(instance, view.id) !== true).map((view) => view.id);
+  assert.deepEqual(included(original), ['popup', 'empty', 'unset']);
+  assert.deepEqual(included(copy), ['default', 'empty', 'unset']);
+  assert.deepEqual(included({ copyOf: 'original' }), ['default', 'popup', 'empty', 'unset']);
+  assert.equal(screenViewMovieStripExclusion(copy, 'unset'), null);
 });
 
 test('independent highlights survive compaction without changing shared HTML', () => {

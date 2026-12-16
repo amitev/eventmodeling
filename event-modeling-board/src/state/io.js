@@ -124,6 +124,7 @@ export function serialize(nodes, edges, contexts, info = '') {
                   copyOf: n.data.copyOf,
                   ...(n.data.kind === 'screen' && n.data.selectedView ? { selectedView: n.data.selectedView } : {}),
                   ...(n.data.kind === 'screen' && n.data.viewHighlights ? { viewHighlights: n.data.viewHighlights } : {}),
+                  ...(n.data.kind === 'screen' && n.data.viewMovieStripExclusions ? { viewMovieStripExclusions: n.data.viewMovieStripExclusions } : {}),
                   x: n.position.x - sl.position.x,
                   connectsTo: links,
                 };
@@ -142,6 +143,7 @@ export function serialize(nodes, edges, contexts, info = '') {
                 ...(n.data.kind === 'screen' && n.data.views?.length ? { views: n.data.views } : {}),
                 ...(n.data.kind === 'screen' && n.data.selectedView ? { selectedView: n.data.selectedView } : {}),
                 ...(n.data.kind === 'screen' && n.data.viewHighlights ? { viewHighlights: n.data.viewHighlights } : {}),
+                ...(n.data.kind === 'screen' && n.data.viewMovieStripExclusions ? { viewMovieStripExclusions: n.data.viewMovieStripExclusions } : {}),
                 ...(n.data.fields?.length ? { fields: serializeFields(n.data.fields) } : {}),
                 x: n.position.x - sl.position.x,
                 connectsTo: links,
@@ -515,7 +517,7 @@ export function parseBoard(text) {
           el,
           ['id', 'type', 'lane', isCopy ? 'copyOf' : 'name', 'x', 'connectsTo', ...(isScenarios ? ['scenarios'] : [])],
           ep,
-          isCopy ? ['selectedView', 'viewHighlights'] : ['views', 'selectedView', 'viewHighlights', 'markdown', 'color', 'info', 'icon', 'isList', 'fields']
+          isCopy ? ['selectedView', 'viewHighlights', 'viewMovieStripExclusions'] : ['views', 'selectedView', 'viewHighlights', 'viewMovieStripExclusions', 'markdown', 'color', 'info', 'icon', 'isList', 'fields']
         );
         claim(el.id, 'element', at(ep, 'id'));
         if (typeof el.type !== 'string' || !hasKey(KINDS, el.type)) {
@@ -547,7 +549,7 @@ export function parseBoard(text) {
         if (hasKey(el, 'isList') && (el.type !== 'read_model' || el.isList !== true)) {
           fail(at(ep, 'isList'), 'must be true for a read model, or left out');
         }
-        for (const key of ['views', 'selectedView', 'viewHighlights']) {
+        for (const key of ['views', 'selectedView', 'viewHighlights', 'viewMovieStripExclusions']) {
           if (hasKey(el, key) && el.type !== 'screen') fail(at(ep, key), 'only a Screen has views');
         }
         if (hasKey(el, 'views')) validateViews(el.views, fail, at(ep, 'views'));
@@ -593,6 +595,7 @@ export function parseBoard(text) {
             ...(el.views?.length ? { views: el.views } : {}),
             ...(hasKey(el, 'selectedView') ? { selectedView: el.selectedView } : {}),
             ...(hasKey(el, 'viewHighlights') ? { viewHighlights: el.viewHighlights } : {}),
+            ...(hasKey(el, 'viewMovieStripExclusions') ? { viewMovieStripExclusions: el.viewMovieStripExclusions } : {}),
             ...(el.markdown ? { markdown: el.markdown } : {}),
             ...(el.color ? { color: el.color } : {}),
             ...(el.info ? { info: el.info } : {}),

@@ -53,6 +53,17 @@ export function validateViewState(element, source, fail, path = 'screen') {
   if (element.selectedView !== undefined && !views.some((view) => view.id === element.selectedView)) {
     fail(`${path}.selectedView`, 'must name an existing view');
   }
+  if (element.viewMovieStripExclusions !== undefined) {
+    const exclusions = element.viewMovieStripExclusions;
+    if (!object(exclusions) || !Object.keys(exclusions).length) {
+      return fail(`${path}.viewMovieStripExclusions`, 'must be a non-empty object; omit when empty');
+    }
+    for (const [id, value] of Object.entries(exclusions)) {
+      const at = `${path}.viewMovieStripExclusions.${id}`;
+      if (!views.some((view) => view.id === id)) fail(at, 'must name an existing view');
+      if (value !== null && typeof value !== 'boolean') fail(at, 'must be true, false or null');
+    }
+  }
   if (element.viewHighlights === undefined) return;
   if (!object(element.viewHighlights) || !Object.keys(element.viewHighlights).length) {
     return fail(`${path}.viewHighlights`, 'must be a non-empty object; omit when empty');
@@ -73,6 +84,9 @@ export const selectedScreenView = (source, instance = source) =>
 export const screenViewHighlights = (instance, viewId) =>
   instance.viewHighlights && Object.hasOwn(instance.viewHighlights, viewId) ? instance.viewHighlights[viewId] : [];
 
+export const screenViewMovieStripExclusion = (instance, viewId) =>
+  instance.viewMovieStripExclusions && Object.hasOwn(instance.viewMovieStripExclusions, viewId) ? instance.viewMovieStripExclusions[viewId] : null;
+
 export const viewSummary = (source, { withUrl = false } = {}) => ({
   views: (source.views ?? []).map(({ id, name, html, url, isFigmaDesign }) => ({
     id, name, hasHtml: !!html, hasUrl: !!url, ...(withUrl && url ? { url } : {}), isFigmaDesign: isFigmaDesign === true,
@@ -85,6 +99,9 @@ export function reconcileScreenViews(elements, originalId, before, after) {
   for (const element of elements) {
     if (element.id !== originalId && element.copyOf !== originalId) continue;
     if (element.selectedView !== undefined && !after.some((view) => view.id === element.selectedView)) delete element.selectedView;
+    const exclusions = Object.entries(element.viewMovieStripExclusions ?? {}).filter(([id]) => after.some((view) => view.id === id));
+    if (exclusions.length) element.viewMovieStripExclusions = Object.fromEntries(exclusions);
+    else delete element.viewMovieStripExclusions;
     const kept = [];
     let changed = false;
     for (const [id, highlights] of Object.entries(element.viewHighlights ?? {})) {

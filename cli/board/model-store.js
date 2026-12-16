@@ -661,11 +661,12 @@ export class ModelStore {
           ...ModelStore.#summary(s, s.source),
           ...viewSummary(s.source),
           ...(s.element.selectedView ? { selectedView: s.element.selectedView } : {}),
+          ...(s.element.viewMovieStripExclusions ? { viewMovieStripExclusions: s.element.viewMovieStripExclusions } : {}),
         }));
     });
   }
 
-  // Copies share content, not highlights (S3.14).
+  // Copies share content, not instance state (S3.14).
   async getScreen(contextId, screenId) {
     return this.read((model) => {
       if (!model.contexts.some((context) => context.id === contextId)) throw new HttpError(404, `Unknown context "${contextId}"`);
@@ -680,6 +681,7 @@ export class ModelStore {
         views: source.views ?? [],
         ...(screen.element.selectedView ? { selectedView: screen.element.selectedView } : {}),
         ...(screen.element.viewHighlights ? { viewHighlights: screen.element.viewHighlights } : {}),
+        ...(screen.element.viewMovieStripExclusions ? { viewMovieStripExclusions: screen.element.viewMovieStripExclusions } : {}),
       };
     });
   }

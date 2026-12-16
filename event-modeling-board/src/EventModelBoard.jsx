@@ -68,7 +68,7 @@ import { AgentCockpit } from './dialogs/AgentCockpit.jsx';
 import { cleanName } from './model/names.js';
 import { readSketch } from './model/sketch.js';
 import { highlightHtml } from '../../cli/board/html-highlights.js';
-import { reconcileScreenViews, screenViewHighlights, screenViewUsesUrl } from '../../cli/board/screen-views.js';
+import { reconcileScreenViews, screenViewHighlights, screenViewMovieStripExclusion, screenViewUsesUrl } from '../../cli/board/screen-views.js';
 import { InfoDialog } from './dialogs/InfoDialog.jsx';
 import { FieldsDialog } from './dialogs/FieldsDialog.jsx';
 import { HtmlDialog } from './dialogs/HtmlDialog.jsx';
@@ -672,7 +672,7 @@ function Board() {
     if (screenInfo) setInfoId(null);
     setHtmlId(null);
   };
-  const saveHtml = (views, info, viewHighlights, fields, propagate) => {
+  const saveHtml = (views, info, viewHighlights, fields, propagate, viewMovieStripExclusions) => {
     const id = htmlTarget.id;
     const es = getEdges();
     setNodes((ns) => {
@@ -691,8 +691,12 @@ function Board() {
       }
       updated = updated.map((n) => {
         if (n.id !== id) return n;
-        const { selectedView: _selection, viewHighlights: _highlights, ...rest } = n.data;
-        const own = { ...rest, ...(Object.keys(viewHighlights).length ? { viewHighlights } : {}) };
+        const { selectedView: _selection, viewHighlights: _highlights, viewMovieStripExclusions: _exclusions, ...rest } = n.data;
+        const own = {
+          ...rest,
+          ...(Object.keys(viewHighlights).length ? { viewHighlights } : {}),
+          ...(Object.keys(viewMovieStripExclusions).length ? { viewMovieStripExclusions } : {}),
+        };
         if (htmlCopy) return { ...n, data: own };
         const { views: _views, info: _info, ...content } = own;
         return { ...n, data: { ...content, fields, ...(views.length ? { views } : {}), ...(info.trim() ? { info } : {}) } };
@@ -1394,7 +1398,7 @@ function Board() {
       .sort((a, b) => a.slice - b.slice || a.n.position.x - b.n.position.x || a.n.position.y - b.n.position.y || compareIds(a.n.id, b.n.id))
       .flatMap(({ n }) => {
         const shown = n.data.copyOf ? byId.get(n.data.copyOf)?.data ?? {} : n.data;
-        return (shown.views?.length ? shown.views : [{}]).map((view) => ({
+        return (shown.views?.length ? shown.views : [{}]).filter((view) => screenViewMovieStripExclusion(n.data, view.id) !== true).map((view) => ({
           id: `${n.id}:${view.id ?? ''}`, name: [shown.name?.trim(), view.name].filter(Boolean).join(' — '),
           html: view.html ? highlightHtml(view.html, screenViewHighlights(n.data, view.id)) : undefined, url: view.url, isFigmaDesign: view.isFigmaDesign,
         }));
@@ -2567,6 +2571,7 @@ function Board() {
           previewOnly={overview}
           readOnly={htmlCopy || overview}
           highlightsReadOnly={overview}
+          exclusionsReadOnly={overview}
           title={`Screen${htmlNode.data.name ? ` — ${htmlNode.data.name}` : ''}`}
           initialViews={htmlNode.data.views ?? []}
           initialInfo={htmlNode.data.info ?? ''}
@@ -2575,6 +2580,7 @@ function Board() {
           parentConflicts={parentFieldConflicts(nodes, edges, htmlNode.id)}
           sourceNames={fieldSourceNames}
           initialViewHighlights={htmlTarget.data.viewHighlights ?? {}}
+          initialViewMovieStripExclusions={htmlTarget.data.viewMovieStripExclusions ?? {}}
           initialTab={initialHtmlTab}
           onSave={saveHtml}
           onCancel={closeScreen}
@@ -2610,7 +2616,7 @@ function Board() {
           onClose={() => setScenarioEdit(null)}
         />
       )}
-      {movieId && movieScreens.length > 0 && (
+      {movieId && (
         <MovieStrip key={movieId} screens={movieScreens} onClose={() => setMovieId(null)} />
       )}
       {notice && (

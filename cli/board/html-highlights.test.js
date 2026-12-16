@@ -152,6 +152,63 @@ test('View Info stays separate, shared with copies and persistent through board 
   assert.equal((await request('GET', `/elements/${original.id}`)).info, 'Screen notes');
 });
 
+test('movie-strip exclusions are independent on originals and copies and survive persistence', async (t) => {
+  const { root, request, first, second, original, copy, chapters } = await setup(t);
+  const views = [0, 1, 2, 3].map((i) => ({ id: `view${i}`, name: `View ${i}` }));
+  const originalExclusions = { view0: true, view1: false, view2: null };
+  const copyExclusions = { view0: false, view1: true, view2: null };
+  await request('PATCH', `/elements/${original.id}`, { views, viewMovieStripExclusions: originalExclusions });
+  assert.equal('viewMovieStripExclusions' in await request('GET', `/elements/${copy.id}`), false);
+  await request('PATCH', `/elements/${copy.id}`, { viewMovieStripExclusions: copyExclusions });
+  assert.deepEqual((await request('GET', `/elements/${original.id}`)).viewMovieStripExclusions, originalExclusions);
+  const anotherCopy = await request('POST', '/elements', {
+    slice: chapters[1].slices[0].id, lane: chapters[1].lanes.find((lane) => lane.type === 'ACTOR').id,
+    copyOf: original.id, viewMovieStripExclusions: { view3: true },
+  }, 201);
+  assert.deepEqual(anotherCopy.viewMovieStripExclusions, { view3: true });
+  const shown = await request('GET', `/contexts/${second.id}/screens/${copy.id}`);
+  assert.deepEqual(shown.views, views);
+  assert.deepEqual(shown.viewMovieStripExclusions, copyExclusions);
+  const listing = await request('GET', `/contexts/${second.id}/screens`);
+  assert.deepEqual(listing.find((item) => item.id === copy.id).viewMovieStripExclusions, copyExclusions);
+  assert.deepEqual(await request('GET', `/elements/${copy.id}?only=viewMovieStripExclusions`), {
+    id: copy.id, type: 'SCREEN', viewMovieStripExclusions: copyExclusions,
+  });
+  const exported = await request('GET', '');
+  const board = parseBoard(JSON.stringify(exported));
+  assert.deepEqual(serialize(board.nodes, board.edges, board.contexts), exported);
+  for (const context of [first, second]) {
+    await request('PUT', `/contexts/${context.id}`, {
+      ...context, chapters: exported.chapters.filter((chapter) => chapter.context === context.id),
+    });
+  }
+  assert.deepEqual(await new ModelStore(root).getScreen(second.id, copy.id), shown);
+  await request('PATCH', `/elements/${original.id}`, { views: views.slice(1) });
+  assert.deepEqual((await request('GET', `/elements/${original.id}`)).viewMovieStripExclusions, { view1: false, view2: null });
+  assert.deepEqual((await request('GET', `/elements/${copy.id}`)).viewMovieStripExclusions, { view1: true, view2: null });
+  for (const viewMovieStripExclusions of [{}, null]) {
+    await request('PATCH', `/elements/${copy.id}`, { viewMovieStripExclusions });
+    assert.equal('viewMovieStripExclusions' in await request('GET', `/elements/${copy.id}`), false);
+  }
+  await request('PATCH', `/elements/${original.id}`, { views: [] });
+  assert.equal('viewMovieStripExclusions' in await request('GET', `/elements/${anotherCopy.id}`), false);
+});
+
+test('invalid movie-strip exclusion state is rejected on originals, copies and board imports', async (t) => {
+  const { request, original, copy } = await setup(t);
+  const invalid = ['wrong', [], { missing: true }, ...['true', 0, {}, []].map((value) => ({ default: value }))];
+  for (const viewMovieStripExclusions of invalid) {
+    for (const screen of [original, copy]) {
+      await request('PATCH', `/elements/${screen.id}`, { viewMovieStripExclusions }, 400);
+      assert.deepEqual(await request('GET', `/elements/${screen.id}`), screen);
+    }
+    const exported = await request('GET', '');
+    const screen = exported.chapters.flatMap((chapter) => chapter.slices).flatMap((slice) => slice.elements).find((element) => element.id === copy.id);
+    screen.viewMovieStripExclusions = viewMovieStripExclusions;
+    assert.throws(() => parseBoard(JSON.stringify(exported)), /viewMovieStripExclusions/);
+  }
+});
+
 test('view validation and copy restrictions reject invalid writes atomically', async (t) => {
   const { request, original, copy } = await setup(t);
   const resource = `/elements/${original.id}`;

@@ -1173,6 +1173,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .movie-buttons button:hover:not(:disabled) { background: #265bb8; }
 .movie-buttons button:disabled { opacity: 0.4; cursor: default; }
 .movie-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.movie-empty { height: 100%; display: grid; place-items: center; color: #6b7280; }
 .movie-track {
   position: absolute; top: 0; bottom: 0; left: 50%; display: flex; align-items: center;
   transition: transform 0.25s ease;
@@ -1212,6 +1213,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 }
 .screen-views-bar button:hover:not(:disabled) { background: #ececf2; }
 .screen-views-bar button:disabled { opacity: 0.5; cursor: default; }
+.screen-views-bar .screen-view-movie-toggle[aria-pressed="true"] { border-color: #b6cef5; background: #e8f0fe; color: #174ea6; }
 .screen-views-bar .screen-view-figma-toggle { width: 28px; height: 28px; }
 .screen-views-bar .screen-view-figma-toggle[aria-pressed="true"] {
   border-color: #a259ff;

@@ -824,9 +824,16 @@ function applyContent(el, p) {
     else if (Object.keys(p.viewHighlights).length) el.viewHighlights = p.viewHighlights;
     else delete el.viewHighlights;
   }
+  if ('viewMovieStripExclusions' in p) {
+    only('viewMovieStripExclusions', ['SCREEN']);
+    if (p.viewMovieStripExclusions === null) delete el.viewMovieStripExclusions;
+    else if (!isObject(p.viewMovieStripExclusions)) throw bad('viewMovieStripExclusions must be an object or null');
+    else if (Object.keys(p.viewMovieStripExclusions).length) el.viewMovieStripExclusions = p.viewMovieStripExclusions;
+    else delete el.viewMovieStripExclusions;
+  }
 }
 
-const INSTANCE_CONTENT = ['selectedView', 'viewHighlights'];
+const INSTANCE_CONTENT = ['selectedView', 'viewHighlights', 'viewMovieStripExclusions'];
 const CONTENT = ['name', 'info', 'icon', 'isList', 'views', ...INSTANCE_CONTENT, 'markdown', 'color', 'fields'];
 
 function laneOf(chapter, id, type) {
@@ -845,7 +852,7 @@ function createElement(model, { body: b }) {
   if (p.autoConnect !== undefined && typeof p.autoConnect !== 'boolean') throw bad('autoConnect must be true or false');
   let el;
   if (p.copyOf !== undefined) {
-    if (p.type !== undefined || CONTENT.some((k) => !INSTANCE_CONTENT.includes(k) && k in p)) throw bad('A linked copy takes only slice, lane, copyOf, selectedView, viewHighlights, x and autoConnect (R3.22)');
+    if (p.type !== undefined || CONTENT.some((k) => !INSTANCE_CONTENT.includes(k) && k in p)) throw bad('A linked copy takes only slice, lane, copyOf, selectedView, viewHighlights, viewMovieStripExclusions, x and autoConnect (R3.22)');
     const original = referenced(ix.elements, p.copyOf, 'element').element;
     if (original.copyOf) throw bad(`"${p.copyOf}" is itself a copy: copy its original "${original.copyOf}"`);
     if (UNCONNECTABLE.includes(original.type)) throw bad(`A ${original.type} element cannot be copied (R3.22)`);
@@ -1238,7 +1245,7 @@ function ops(model, { body: b }) {
   return { results, slices: ids.map((id) => sliceSummary(ix, id)) };
 }
 
-const ELEMENT_KEYS = ['name', 'info', 'icon', 'isList', 'views', 'views.meta', 'selectedView', 'viewHighlights',
+const ELEMENT_KEYS = ['name', 'info', 'icon', 'isList', 'views', 'views.meta', 'selectedView', 'viewHighlights', 'viewMovieStripExclusions',
   'markdown', 'color', 'fields', 'lane', 'x', 'connectsTo', 'copyOf', 'scenarios'];
 
 // `only` lists element keys to return, with `id` and `type` always; `views.meta` is `views` without HTML.

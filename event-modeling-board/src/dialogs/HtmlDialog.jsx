@@ -12,7 +12,7 @@ import { FieldsEditor, useFieldsDraft } from './FieldsDialog.jsx';
 import { SketchEditor } from './SketchEditor.jsx';
 import { sketchHtml } from '../model/sketch.js';
 import { randomId } from '../model/model.js';
-import { isFigmaDesignUrl, screenViewHighlights, screenViewUsesUrl, validateViews } from '../../../cli/board/screen-views.js';
+import { isFigmaDesignUrl, screenViewHighlights, screenViewMovieStripExclusion, screenViewUsesUrl, validateViews } from '../../../cli/board/screen-views.js';
 
 // Pasted HTML loses its <script> tags (and their code): the preview is sandboxed anyway, but a
 // mockup has no use for scripts (R3.7).
@@ -20,7 +20,7 @@ export const stripScripts = (html) =>
   html.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '').replace(/<\/?script\b[^>]*>/gi, '');
 
 // Tab panels stay mounted to keep editor state across the Screen's drafts.
-export function HtmlDialog({ title, initialViews = [], initialInfo = '', initialFields = [], parent = [], parentConflicts = [], sourceNames = new Map(), initialViewHighlights = {}, initialTab = 'content', initialReading = false, previewOnly = false, readOnly = false, highlightsReadOnly = readOnly, onSave, onCancel }) {
+export function HtmlDialog({ title, initialViews = [], initialInfo = '', initialFields = [], parent = [], parentConflicts = [], sourceNames = new Map(), initialViewHighlights = {}, initialViewMovieStripExclusions = {}, initialTab = 'content', initialReading = false, previewOnly = false, readOnly = false, highlightsReadOnly = readOnly, exclusionsReadOnly = readOnly, onSave, onCancel }) {
   const firstViewId = initialViews[0]?.id;
   const [views, setViews] = useState(() => initialViews.map((view) => ({
     ...view, html: initialTab === 'content' && view.id === firstViewId ? beautifyHtml(view.html ?? '') : view.html ?? '', url: view.url ?? '',
@@ -41,11 +41,13 @@ export function HtmlDialog({ title, initialViews = [], initialInfo = '', initial
     if (viewListOpen) viewCombo.current?.querySelector('[role="option"].active')?.scrollIntoView({ block: 'nearest' });
   }, [viewListOpen, activeViewId]);
   const [viewHighlights, setViewHighlights] = useState(initialViewHighlights);
+  const [viewMovieStripExclusions, setViewMovieStripExclusions] = useState(initialViewMovieStripExclusions);
   const view = views.find((item) => item.id === viewId);
   const text = view?.html ?? '';
   const url = view?.url ?? '';
   const usingUrl = screenViewUsesUrl(view);
   const highlights = screenViewHighlights({ viewHighlights }, viewId);
+  const excludedFromMovieStrip = screenViewMovieStripExclusion({ viewMovieStripExclusions }, viewId) === true;
   const updateView = (patch) => setViews((items) => items.map((item) => item.id === viewId ? { ...item, ...patch } : item));
   const setText = (html) => updateView({ html });
   const setUrl = (url) => updateView({ url, isFigmaDesign: isFigmaDesignUrl(url) });
@@ -77,7 +79,7 @@ export function HtmlDialog({ title, initialViews = [], initialInfo = '', initial
   const validUrl = isWebUrl(url.trim()) ? url.trim() : null;
   const highlightModel = useMemo(() => inspectHtml(text, highlights), [text, highlights]);
   const picking = highlighting && !highlightsReadOnly && !reading && tab === 'content' && !usingUrl;
-  const canSave = !readOnly || !highlightsReadOnly;
+  const canSave = !readOnly || !highlightsReadOnly || !exclusionsReadOnly;
   const selectView = (id) => {
     setViewId(id);
     setViewListOpen(false);
@@ -128,6 +130,9 @@ export function HtmlDialog({ title, initialViews = [], initialInfo = '', initial
     const base = name;
     while (views.some((item) => item.name.trim().toLowerCase() === name.toLowerCase())) name = `${base} ${number++}`;
     setViews((items) => [...items, duplicate ? { ...view, id, name } : { id, name, html: '', url: '' }]);
+    if (duplicate && Object.hasOwn(viewMovieStripExclusions, viewId)) {
+      setViewMovieStripExclusions((items) => ({ ...items, [id]: items[viewId] }));
+    }
     if (duplicate && highlights.length) setViewHighlights((items) => ({ ...items, [id]: [...highlights] }));
     selectView(id);
   };
@@ -139,10 +144,11 @@ export function HtmlDialog({ title, initialViews = [], initialInfo = '', initial
     return next;
   });
   const deleteView = () => {
-    if (!window.confirm(`Delete view "${view.name}" and its highlights, including those on linked copies?`)) return;
+    if (!window.confirm(`Delete view "${view.name}", its highlights and movie-strip exclusions, including those on linked copies?`)) return;
     const next = views.filter((item) => item.id !== viewId);
     setViews(next);
     setHighlights([]);
+    setViewMovieStripExclusions((items) => Object.fromEntries(Object.entries(items).filter(([id]) => id !== viewId)));
     selectView(next[0]?.id);
   };
   const tabs = readOnly ? ['content'] : ['content', 'sketch', 'info', 'fields'];
@@ -235,7 +241,8 @@ export function HtmlDialog({ title, initialViews = [], initialInfo = '', initial
     }
     const savedHighlights = Object.fromEntries(saved.filter((item) => item.html && screenViewHighlights({ viewHighlights }, item.id).length)
       .map((item) => [item.id, screenViewHighlights({ viewHighlights }, item.id)]));
-    onSave(saved, info, savedHighlights, fields?.fields, fields?.propagate);
+    const savedExclusions = Object.fromEntries(Object.entries(viewMovieStripExclusions).filter(([id]) => saved.some((item) => item.id === id)));
+    onSave(saved, info, savedHighlights, fields?.fields, fields?.propagate, savedExclusions);
   };
   const saveRef = useRef(save); // the latest save, for the Ctrl+S listener
   saveRef.current = save;
@@ -432,6 +439,21 @@ export function HtmlDialog({ title, initialViews = [], initialInfo = '', initial
               <path d="M8 7v5M8 4v1" />
             </svg>
           </button>
+          <button
+            type="button"
+            className="screen-view-movie-toggle"
+            title={excludedFromMovieStrip ? 'Include view in movie strip' : 'Exclude view from movie strip'}
+            aria-label="Exclude view from movie strip"
+            aria-pressed={excludedFromMovieStrip}
+            disabled={!view || exclusionsReadOnly}
+            onClick={() => setViewMovieStripExclusions((items) => ({ ...items, [viewId]: !excludedFromMovieStrip }))}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <rect x="2" y="3" width="12" height="10" rx="1" />
+              <path d="M5 3v10M11 3v10M2 6h3M2 10h3M11 6h3M11 10h3" />
+              {excludedFromMovieStrip && <path d="M1 1l14 14" />}
+            </svg>
+          </button>
           {!readOnly && (
             <button type="button" title="Delete view" aria-label="Delete view" disabled={!view} onClick={deleteView}>
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -513,7 +535,7 @@ export function HtmlDialog({ title, initialViews = [], initialInfo = '', initial
             >
               {readOnly && (
                 <div className="html-blocked-hint">
-                  Shared content is read-only.{!highlightsReadOnly && " Save changes only this Screen's highlights."}
+                  Shared content is read-only.{(!highlightsReadOnly || !exclusionsReadOnly) && " Save changes only this Screen's highlights and movie-strip exclusions."}
                 </div>
               )}
               <textarea

@@ -111,8 +111,8 @@ const KEYS = {
   chapter: ['id', 'name', 'info', 'context', 'x', 'y', 'connectsTo', 'lanes', 'slices'],
   lane: ['id', 'name', 'type', 'info', 'color'],
   slice: ['id', 'name', 'updatedAt', 'info', 'flowEnd', 'informational', 'type', 'width', 'connectsTo', 'elements'],
-  element: ['id', 'type', 'lane', 'name', 'info', 'icon', 'isList', 'views', 'selectedView', 'viewHighlights', 'markdown', 'color', 'fields', 'x', 'connectsTo', 'scenarios'],
-  copy: ['id', 'type', 'lane', 'copyOf', 'selectedView', 'viewHighlights', 'x', 'connectsTo'],
+  element: ['id', 'type', 'lane', 'name', 'info', 'icon', 'isList', 'views', 'selectedView', 'viewHighlights', 'viewMovieStripExclusions', 'markdown', 'color', 'fields', 'x', 'connectsTo', 'scenarios'],
+  copy: ['id', 'type', 'lane', 'copyOf', 'selectedView', 'viewHighlights', 'viewMovieStripExclusions', 'x', 'connectsTo'],
   scenario: ['id', 'name', 'description', 'given', 'when', 'then', 'error'],
   field: ['name', 'type', 'list', 'id', ...FIELD_FLAGS, 'inheritedFrom', 'fields'],
 };
@@ -383,7 +383,7 @@ export function validateModel({ info, contexts, chapters }) {
         for (const key of ['html', 'url', 'highlights']) {
           if (e[key] !== undefined) fail(`${ep}.${key}`, 'removed; use views and viewHighlights');
         }
-        for (const key of ['views', 'selectedView', 'viewHighlights']) {
+        for (const key of ['views', 'selectedView', 'viewHighlights', 'viewMovieStripExclusions']) {
           if (e[key] !== undefined && e.type !== 'SCREEN') fail(`${ep}.${key}`, 'only a Screen has views');
         }
         if (e.views !== undefined) validateViews(e.views, fail, `${ep}.views`);

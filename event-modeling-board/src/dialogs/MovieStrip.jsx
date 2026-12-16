@@ -86,11 +86,12 @@ export function MovieStrip({ screens, onClose }) {
     return () => observer.disconnect();
   }, []);
 
-  const last = screens.length - 1;
+  const last = Math.max(0, screens.length - 1);
+  const currentIndex = Math.min(index, last);
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowLeft') setIndex((i) => Math.max(0, i - 1));
+      else if (e.key === 'ArrowLeft') setIndex((i) => Math.max(0, Math.min(i, last) - 1));
       else if (e.key === 'ArrowRight') setIndex((i) => Math.min(last, i + 1));
       else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key === 'Enter') setMaximized((v) => !v);
       else return;
@@ -112,9 +113,9 @@ export function MovieStrip({ screens, onClose }) {
 
   const fit = Math.max(120, Math.min(size.w * 0.7, ((size.h - CAPTION_H - 2 * MARGIN) * MOCKUP_W) / MOCKUP_H));
   const currentW = fit * ZOOMS[zoom];
-  const widthOf = (i) => (i === index ? currentW : currentW * NEIGHBOUR);
+  const widthOf = (i) => (i === currentIndex ? currentW : currentW * NEIGHBOUR);
   let before = 0;
-  for (let i = 0; i < index; i++) before += widthOf(i) + GAP;
+  for (let i = 0; i < currentIndex; i++) before += widthOf(i) + GAP;
 
   return createPortal(
     <div className="info-backdrop" {...backdrop}>
@@ -123,7 +124,7 @@ export function MovieStrip({ screens, onClose }) {
         <div className="movie-head">
           <div className="movie-title">Screens</div>
           <div className="movie-count">
-            View {index + 1} of {screens.length}
+            View {screens.length ? currentIndex + 1 : 0} of {screens.length}
           </div>
           <div className="movie-buttons">
             <button title="Smaller" aria-label="Smaller" disabled={zoom === 0} onClick={() => setZoom((z) => Math.max(0, z - 1))}>
@@ -161,9 +162,10 @@ export function MovieStrip({ screens, onClose }) {
           </div>
         </div>
         <div ref={stage} className="movie-stage">
+          {!screens.length && <div className="movie-empty" role="status">No views to show</div>}
           <div className="movie-track" style={{ gap: GAP, transform: `translateX(${-(before + currentW / 2)}px)` }}>
             {screens.map((s, i) => (
-              <Card key={s.id} screen={s} width={widthOf(i)} state={i - index} live={Math.abs(i - index) <= 1} onClick={() => setIndex(i)} />
+              <Card key={s.id} screen={s} width={widthOf(i)} state={i - currentIndex} live={Math.abs(i - currentIndex) <= 1} onClick={() => setIndex(i)} />
             ))}
           </div>
         </div>
