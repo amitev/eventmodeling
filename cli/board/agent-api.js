@@ -29,8 +29,8 @@ export function agentApi(store, rootDir) {
     const session = liveBuilder(name);
     const task = session && queue.next(session.name);
     if (!task) return;
-    const { id, contextId, chapterId, sliceId, sliceName } = task;
-    session.res.write(`event: build\ndata: ${JSON.stringify({ id, contextId, chapterId, sliceId, sliceName })}\n\n`);
+    const { id, contextId, chapterId, sliceId, sliceName, mcp } = task;
+    session.res.write(`event: build\ndata: ${JSON.stringify({ id, contextId, chapterId, sliceId, sliceName, mcp })}\n\n`);
   }
 
   function modelerByName(name) {
@@ -54,6 +54,11 @@ export function agentApi(store, rootDir) {
   function text(value, message) {
     if (typeof value !== 'string' || !value.trim()) throw new HttpError(400, message);
     return value.trim();
+  }
+
+  function flag(value) {
+    if (value !== undefined && typeof value !== 'boolean') throw new HttpError(400, 'mcp must be a boolean');
+    return value === true;
   }
 
   router.head('/agent/events', (req, res) => res.set('Allow', 'GET').sendStatus(405));
@@ -170,8 +175,9 @@ export function agentApi(store, rootDir) {
     const sliceId = text(req.body?.sliceId, 'Slice id is required');
     const sliceName = text(req.body?.sliceName, 'Slice name is required');
     const builder = liveBuilder(text(req.body?.builder, 'Builder name is required'));
+    const mcp = flag(req.body?.mcp);
     if (!builder) throw new HttpError(404, 'Builder not connected');
-    const task = queue.add({ contextId, chapterId, sliceId, sliceName, builder: builder.name });
+    const task = queue.add({ contextId, chapterId, sliceId, sliceName, builder: builder.name, mcp });
     res.status(201).json(task);
     dispatch(builder.name);
   });
@@ -188,9 +194,10 @@ export function agentApi(store, rootDir) {
   router.post('/modeling-tasks', async (req, res) => {
     const agentId = text(req.body?.agentId, 'Modeling agent id is required');
     const prompt = text(req.body?.prompt, 'Task prompt is required');
+    const mcp = flag(req.body?.mcp);
     const target = await store.read((model) => resolveModelingScope(model, req.body?.scope));
     const session = liveModeler(agentId);
-    const task = modelingTasks.add({ ...target, prompt, modeler: session.name, harness: session.harness, model: session.model });
+    const task = modelingTasks.add({ ...target, prompt, modeler: session.name, harness: session.harness, model: session.model, mcp });
     res.status(201).json(task);
     dispatchModeling(session.name);
   });
@@ -202,6 +209,7 @@ export function agentApi(store, rootDir) {
 
   router.post('/modeling-tasks/:taskId/messages', async (req, res) => {
     const prompt = text(req.body?.prompt, 'Message is required');
+    const mcp = flag(req.body?.mcp);
     const task = modelingTasks.get(req.params.taskId);
     if (!['done', 'failed', 'needs-information', 'decision-required'].includes(task.status)) {
       throw new HttpError(409, 'Wait for the current reply to finish');
@@ -210,7 +218,7 @@ export function agentApi(store, rootDir) {
     if (!session) throw new HttpError(409, `Modeler "${task.modeler}" must be connected`);
     await store.read((model) => resolveModelingScope(model, task.scope, { followUp: true }));
     if (modelerByName(task.modeler) !== session) throw new HttpError(409, 'Original modeler disconnected');
-    const updated = modelingTasks.reply(task.id, prompt, session.model);
+    const updated = modelingTasks.reply(task.id, prompt, session.model, mcp);
     res.status(201).json(updated);
     dispatchModeling(session.name);
   });

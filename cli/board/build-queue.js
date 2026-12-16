@@ -23,13 +23,13 @@ export function createBuildQueue() {
     }),
 
     // A done or failed task is replaced: the slice is built again, at the end of the queue.
-    add({ contextId, chapterId, sliceId, sliceName, builder }) {
+    add({ contextId, chapterId, sliceId, sliceName, builder, mcp = false }) {
       const existing = tasks.find((task) => task.sliceId === sliceId);
       if (existing && !['done', 'failed'].includes(existing.status)) {
         throw new HttpError(409, `Slice "${sliceName}" is already in the build queue`);
       }
       if (existing) tasks.splice(tasks.indexOf(existing), 1);
-      const task = { id: randomUUID(), contextId, chapterId, sliceId, sliceName, builder, status: 'queued', error: null, response: null, startedAt: null, completedAt: null, cost: null, currency: null, sliceUpdatedAt: null };
+      const task = { id: randomUUID(), contextId, chapterId, sliceId, sliceName, builder, mcp, status: 'queued', error: null, response: null, startedAt: null, completedAt: null, cost: null, currency: null, sliceUpdatedAt: null };
       tasks.push(task);
       return copy(task);
     },

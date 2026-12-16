@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { renderMarkdown, ScaleButtons } from './InfoDialog.jsx';
-import { CommandSelect, formatCost, formatDuration, formatTotalCost, TaskStatusIcon } from './ModelingTasks.jsx';
+import { CommandSelect, formatCost, formatDuration, formatTotalCost, McpCheckbox, TaskStatusIcon } from './ModelingTasks.jsx';
 import { SpeechInput, useTextEdit } from './SpeechInput.jsx';
 
 export const CHAT_MIN_WIDTH = 300;
@@ -51,6 +51,7 @@ function ChatInput({ task, agents, onReply }) {
   const [prompt, setPrompt] = useState('');
   const { input, apply } = useTextEdit(prompt, setPrompt);
   const [sending, setSending] = useState(false);
+  const [mcp, setMcp] = useState(false);
   const [error, setError] = useState('');
   const inFlight = useRef(false);
   const modeler = (agents ?? []).find((agent) => agent.agentType === 'modeler' &&
@@ -64,7 +65,7 @@ function ChatInput({ task, agents, onReply }) {
     setSending(true);
     setError('');
     try {
-      await onReply(task.id, prompt);
+      await onReply(task.id, prompt, mcp);
       setPrompt('');
     } catch (err) {
       setError(`Could not send message: ${err.message}`);
@@ -99,6 +100,7 @@ function ChatInput({ task, agents, onReply }) {
           {notice && <p className="modeling-task-empty">{notice}</p>}
           {error && <div className="chat-error" role="alert">{error}</div>}
         </div>
+        {!active && <McpCheckbox checked={mcp} onChange={setMcp} disabled={blocked || sending} />}
         <button type="button" className="primary" title="Send (Enter or Ctrl+S)" disabled={blocked || sending || !prompt.trim()} onClick={send}>
           {sending ? 'Sending...' : 'Send'}
         </button>

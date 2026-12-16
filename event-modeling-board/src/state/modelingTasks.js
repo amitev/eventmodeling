@@ -45,8 +45,8 @@ export function useModelingTasks() {
     return detail;
   }, []);
   const add = useCallback((task) => send('/api/modeling-tasks', task), [send]);
-  const reply = useCallback((id, prompt) =>
-    send(`/api/modeling-tasks/${encodeURIComponent(id)}/messages`, { prompt }), [send]);
+  const reply = useCallback((id, prompt, mcp) =>
+    send(`/api/modeling-tasks/${encodeURIComponent(id)}/messages`, { prompt, mcp }), [send]);
   const remove = useCallback(async (id) => {
     const response = await fetch(`/api/modeling-tasks/${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (!response.ok) {

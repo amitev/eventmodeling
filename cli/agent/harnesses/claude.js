@@ -97,9 +97,9 @@ export const claude = {
   label: 'Claude',
   command: 'claude',
   parseResponse,
-  args: async (model, prompt, taskId, requireResume = false, systemPrompt, figma = false) => [
+  args: async (model, prompt, taskId, requireResume = false, systemPrompt, mcp = false) => [
     '-p', prompt, '--model', model, '--output-format', 'json',
-    ...(figma ? [] : ['--strict-mcp-config']),
+    ...(mcp ? [] : ['--strict-mcp-config']),
     ...(systemPrompt ? ['--append-system-prompt', systemPrompt] : []),
     ...await sessionArgs(taskId, requireResume),
   ],

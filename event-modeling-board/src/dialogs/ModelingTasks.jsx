@@ -86,6 +86,15 @@ export function CommandSelect({ text, onChange, disabled, showLabel = true }) {
   );
 }
 
+export function McpCheckbox({ checked, onChange, disabled }) {
+  return (
+    <label className="mcp-check" title="Load MCP tools for this run. Off saves tokens.">
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+      <span>Use MCP</span>
+    </label>
+  );
+}
+
 export function TaskStatusIcon({ status }) {
   const label = STATUS[status] ?? status;
   return (
@@ -199,6 +208,7 @@ export function ModelingTaskComposer({ target, agents, onSend, onClose }) {
   const editor = useRef(null);
   const [agentId, setAgentId] = useState('');
   const [sending, setSending] = useState(false);
+  const [mcp, setMcp] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState('');
   const modelers = (agents ?? []).filter((agent) => agent.agentType === 'modeler');
@@ -213,7 +223,7 @@ export function ModelingTaskComposer({ target, agents, onSend, onClose }) {
     setSending(true);
     setError('');
     try {
-      await onSend({ scope: target.scope, prompt, agentId });
+      await onSend({ scope: target.scope, prompt, agentId, mcp });
       onClose();
     } catch (err) {
       setError(`Could not send task: ${err.message}`);
@@ -252,6 +262,7 @@ export function ModelingTaskComposer({ target, agents, onSend, onClose }) {
             <CommandSelect text={prompt} onChange={setPrompt} disabled={sending} />
             <SpeechInput onInsert={(edit) => editor.current(edit)} disabled={sending} />
           </div>
+          <McpCheckbox checked={mcp} onChange={setMcp} disabled={sending} />
         </div>
         <div className="modeling-task-editor">
           <MarkdownEditor

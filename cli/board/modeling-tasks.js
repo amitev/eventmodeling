@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { HttpError } from './http-error.js';
-import { usesFigmaDesign } from './screen-views.js';
 
 const RESULT_STATUSES = ['done', 'failed', 'needs-information', 'decision-required'];
 const completed = (task) => RESULT_STATUSES.includes(task.status);
@@ -10,7 +9,7 @@ const timestamp = (value) => typeof value === 'string' && Number.isFinite(Date.p
 const current = (task) => task.turns.at(-1);
 const validTurn = (turn) => turn && typeof turn.id === 'string' &&
   Number.isSafeInteger(turn.sequence) && turn.sequence > 0 &&
-  typeof turn.prompt === 'string' && turn.prompt.trim() &&
+  typeof turn.prompt === 'string' && turn.prompt.trim() && (turn.mcp === undefined || typeof turn.mcp === 'boolean') &&
   ['queued', 'running', ...RESULT_STATUSES].includes(turn.status) && timestamp(turn.createdAt) &&
   (turn.startedAt === null || timestamp(turn.startedAt)) &&
   (turn.response === null || typeof turn.response === 'string') &&
@@ -94,12 +93,11 @@ export function resolveModelingScope(model, scope, { followUp = false } = {}) {
   if (!chapter) throw new HttpError(404, 'Scope Chapter not found');
   const context = model.contexts.find((item) => item.id === chapter.context);
   let label = `${context.name} / ${chapter.name}`;
-  let figma = false;
   if (scope.type !== 'chapter') {
     const slice = chapter.slices.find((item) => item.id === scope.sliceId);
     if (!slice) throw new HttpError(404, 'Scope slice not found');
     label += ` / ${slice.name}`;
-    if (scope.type === 'slice') return { scope: normalized, contextId: context.id, label, figma: usesFigmaDesign(slice.elements) };
+    if (scope.type === 'slice') return { scope: normalized, contextId: context.id, label };
     const lane = chapter.lanes.find((item) => item.id === scope.laneId);
     if (!lane) throw new HttpError(404, 'Scope Cell not found');
     if (scope.type === 'cell' && !followUp && slice.elements.some((item) => item.lane === lane.id)) {
@@ -110,10 +108,9 @@ export function resolveModelingScope(model, scope, { followUp = false } = {}) {
       const element = slice.elements.find((item) => item.id === scope.elementId && item.lane === lane.id);
       if (!element) throw new HttpError(404, 'Scope element not found in Cell');
       label += ` / ${element.name || element.type}`;
-      figma = usesFigmaDesign([element]);
     }
   }
-  return { scope: normalized, contextId: context.id, label, figma };
+  return { scope: normalized, contextId: context.id, label };
 }
 
 export function createModelingTasks(rootDir) {
@@ -122,8 +119,8 @@ export function createModelingTasks(rootDir) {
   let tasks = readTasks(file);
   let sequence = tasks.reduce((maximum, task) =>
     task.turns.reduce((value, turn) => Math.max(value, turn.sequence), maximum), 0);
-  const newTurn = (id, prompt) => ({
-    id, prompt, sequence: ++sequence, createdAt: new Date().toISOString(),
+  const newTurn = (id, prompt, mcp) => ({
+    id, prompt, mcp, sequence: ++sequence, createdAt: new Date().toISOString(),
     status: 'queued', response: null, error: null, startedAt: null, completedAt: null, cost: null, currency: null,
   });
   const commit = (next) => {
@@ -163,9 +160,9 @@ export function createModelingTasks(rootDir) {
       const task = running(name);
       return task ? task.label : null;
     },
-    add({ scope, contextId, label, prompt, modeler, harness = 'claude', model = null }) {
+    add({ scope, contextId, label, prompt, modeler, harness = 'claude', model = null, mcp = false }) {
       const id = randomUUID();
-      const turn = newTurn(id, prompt);
+      const turn = newTurn(id, prompt, mcp);
       const task = {
         id, scope: { ...scope }, contextId, label, modeler, harness, model,
         createdAt: turn.createdAt, turns: [turn],
@@ -173,10 +170,10 @@ export function createModelingTasks(rootDir) {
       commit([task, ...tasks]);
       return copy(task);
     },
-    reply(id, prompt, model) {
+    reply(id, prompt, model, mcp = false) {
       const task = find(id);
       if (!completed(current(task))) throw new HttpError(409, 'Wait for the current reply to finish');
-      const updated = { ...task, harness: 'claude', model: model ?? task.model ?? null, turns: [...task.turns, newTurn(randomUUID(), prompt)] };
+      const updated = { ...task, harness: 'claude', model: model ?? task.model ?? null, turns: [...task.turns, newTurn(randomUUID(), prompt, mcp)] };
       commit(tasks.map((item) => item.id === id ? updated : item));
       return copy(updated);
     },

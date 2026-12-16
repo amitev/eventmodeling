@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { RobotIcon } from '../AgentIcons.jsx';
 import { useBelowHeader, useModalFocus, useOutsideClose } from './popup.js';
 import { CloseButton } from './CloseButton.jsx';
+import { McpCheckbox } from './ModelingTasks.jsx';
 
 const STATUS = { queued: 'Queued', running: 'In progress', done: 'Done', failed: 'Failed', blocked: 'Blocked', changed: 'Changed' };
 const buildable = (task) => !task || ['done', 'failed', 'changed'].includes(task.status);
@@ -174,6 +175,7 @@ export function AgentCockpit({ chapters, queue, buttonRef, headerRef, onClose })
   const top = useBelowHeader(headerRef);
   const [error, setError] = useState('');
   const [picked, setPicked] = useState(() => new Set());
+  const [mcp, setMcp] = useState(false);
   const [logSliceId, setLogSliceId] = useState(null);
   const anchor = useRef(null); // { chapterId, sliceId } of the last click without Shift
   const tasks = new Map(queue.tasks.map((task) => [task.sliceId, task]));
@@ -229,7 +231,7 @@ export function AgentCockpit({ chapters, queue, buttonRef, headerRef, onClose })
   };
   const build = async (list, builder) => {
     await each('build', list, ({ contextId, chapterId, id, name }) =>
-      queue.add({ contextId, chapterId, sliceId: id, sliceName: name, builder }));
+      queue.add({ contextId, chapterId, sliceId: id, sliceName: name, builder, mcp }));
     setPicked(new Set());
   };
   const remove = (list) => each('remove', list, (slice) => queue.remove(tasks.get(slice.id).id));
@@ -253,6 +255,7 @@ export function AgentCockpit({ chapters, queue, buttonRef, headerRef, onClose })
           <div className="info-title tasks-title"><span>Agent cockpit</span><CloseButton onClose={onClose} /></div>
           <div className="cockpit-bulk">
             <BuildControl builders={queue.builders} label="Build selected slices" count={toBuild.length} onBuild={(builder) => build(toBuild, builder)} />
+            <McpCheckbox checked={mcp} onChange={setMcp} />
             <button type="button" disabled={!toRemove.length} onClick={() => remove(toRemove)}>{`Remove (${toRemove.length})`}</button>
             <button type="button" disabled={!selection.length} onClick={() => setPicked(new Set())}>Clear</button>
             <span className="cockpit-count">{selection.length} selected</span>

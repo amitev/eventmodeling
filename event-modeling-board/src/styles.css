@@ -130,6 +130,8 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .chat-empty { margin: 0; padding: 16px; color: #667; }
 .chat-input { flex: none; padding: 8px 10px; border-top: 1px solid #ddd; background: #fff; }
 .chat-input .modeling-task-skills { margin-bottom: 6px; }
+.mcp-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; cursor: pointer; }
+.modeling-task-composer .mcp-check { margin-top: 8px; }
 .chat-editor { display: flex; flex-direction: column; height: 93px; overflow: auto; border: 1px solid #ddd; border-radius: 6px; }
 .chat-send { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .chat-send-notices { flex: 1; min-width: 0; overflow-wrap: anywhere; }
