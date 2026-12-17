@@ -154,5 +154,6 @@ Requirements and learnings for skills and agent workflows, not board or server b
 - **A18.4** For other Views, use the URL when present; use HTML only when the URL is absent.
 - **A18.5** First ask and confirm which implementation skills to generate: UI-only, backend-only or any mix. No skill is mandatory. Read references, interview and generate only for selected skills; UI-only needs no backend stack or implementation.
 - **A18.6** When generating a UI skill, ask how the app represents each Screen's Views. Suggest distinct aspects/states of one screen (e.g. before/after a selection), but confirm the convention; the generated skill follows it.
+- **A18.7** If a Screen's title clearly matches an existing UI implementation, generated UI skills update/extend it from the current slice's Screen content instead of replacing or duplicating it. Never inspect other slices to find matches; unclear identity blocks implementation.
 
 Board rules: [Fields](./MODELING_BOARD.md#9-fields). API rules: [Editing API](./SERVER.md#4-editing-api).

@@ -23,6 +23,7 @@ Read the slice, Chapter/Context, lanes, Notes and relevant `info` only. For each
 ### 3. Analyze
 
 - Include every Screen and apply the confirmed app mapping for its ordered Views. Suggest distinct aspects/states of one screen (e.g. before/after a selection), but confirm the convention; do not assume one route/component per View. Preserve View ids/order in app mappings.
+- Check approved project UI code for an existing implementation with a similar title (e.g. "Planned vacations" and "Planned vacations - add vacation period"). If it clearly represents the same Screen, update/extend it using the current Screen's modeled content instead of creating a duplicate. Use only the supplied slice to identify the Screen; never inspect other slices. If identity is unclear, report a blocker and make no code changes.
 - `isFigmaDesign: true`: use that View's exact URL via the confirmed Figma-capable skill/tool, even if HTML exists. Missing URL/tool blocks; never fall back to HTML or another View.
 - Other Views: URL takes precedence; use HTML only when URL is absent. If both are absent, report the missing design source.
 - Use `info`, fields, arrows and relevant scenarios for presentation/interactions; never invent business rules. Missing scenarios/`info` alone is not a blocker; report any necessary unresolved requirement.
