@@ -1,13 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { renderMarkdown, ScaleButtons } from './InfoDialog.jsx';
+import { renderMarkdown } from './InfoDialog.jsx';
+import { DockControls, DockPanel } from './DockPanel.jsx';
 import { CommandSelect, formatCost, formatDuration, formatTotalCost, McpCheckbox, TaskStatusIcon, useMcpFlag } from './ModelingTasks.jsx';
 import { SpeechInput, useTextEdit } from './SpeechInput.jsx';
-
-export const CHAT_MIN_WIDTH = 300;
-const CHAT_MAX_SHARE = 0.7;
-
-const maxWidth = () => Math.max(CHAT_MIN_WIDTH, Math.floor(window.innerWidth * CHAT_MAX_SHARE));
-export const clampChatWidth = (width) => Math.min(maxWidth(), Math.max(CHAT_MIN_WIDTH, Math.round(width)));
 
 function Bubble({ own, author, children }) {
   return (
@@ -110,7 +105,7 @@ function ChatInput({ task, agents, alwaysMcp, onReply }) {
 }
 
 // The Agent Tasks as chats, docked left or right of the board. One task is one chat. Esc never closes it.
-export function AgentChatPanel({ queue, agents, alwaysMcp, side, width, onSide, onWidth, onGoTo, onClose }) {
+export function AgentChatPanel({ queue, agents, alwaysMcp, side, width, onSide, onWidth, onGoTo, onClose, hidden = false }) {
   const [selectedId, setSelectedId] = useState(null);
   const [showList, setShowList] = useState(false);
   const [error, setError] = useState('');
@@ -126,21 +121,6 @@ export function AgentChatPanel({ queue, agents, alwaysMcp, side, width, onSide, 
   const task = queue.tasks.find((item) => item.id === selectedId);
   const openTask = showList ? null : task;
 
-  const startResize = (event) => {
-    event.preventDefault();
-    const handle = event.currentTarget;
-    handle.setPointerCapture(event.pointerId);
-    const move = (e) => onWidth(clampChatWidth(side === 'right' ? window.innerWidth - e.clientX : e.clientX));
-    const stop = () => {
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', stop);
-      handle.removeEventListener('pointercancel', stop);
-    };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', stop);
-    handle.addEventListener('pointercancel', stop);
-  };
-
   const remove = async (item) => {
     if (item.status === 'queued' || item.status === 'running' || !window.confirm(`Delete task "${item.title || item.label}"?`)) return;
     try {
@@ -151,14 +131,7 @@ export function AgentChatPanel({ queue, agents, alwaysMcp, side, width, onSide, 
   };
 
   return (
-    <aside
-      className={`agent-chat ${side}`} style={{ width }} aria-label="Agent Chat"
-      onKeyDown={(e) => e.stopPropagation()}
-    >
-      <div
-        className="agent-chat-resize" role="separator" aria-orientation="vertical" aria-label="Resize Agent Chat"
-        onPointerDown={startResize}
-      />
+    <DockPanel label="Agent Chat" side={side} width={width} onWidth={onWidth} hidden={hidden}>
       <div className="agent-chat-header">
         {openTask && (
           <button
@@ -173,7 +146,7 @@ export function AgentChatPanel({ queue, agents, alwaysMcp, side, width, onSide, 
         {openTask && <TaskStatusIcon status={openTask.status} />}
         <div className="agent-chat-heading">
           <span className="agent-chat-title" title={openTask?.label}>{openTask ? openTask.title || openTask.label : 'Agent Chat'}</span>
-          <div className="agent-chat-controls">
+          <DockControls side={side} onSide={onSide} onClose={onClose}>
             {openTask && openTask.scope.type !== 'context' && (
               <button
                 type="button" className="agent-chat-button" title="Go to target on the board"
@@ -186,24 +159,7 @@ export function AgentChatPanel({ queue, agents, alwaysMcp, side, width, onSide, 
                 </svg>
               </button>
             )}
-            <ScaleButtons />
-            <button
-              type="button" className="agent-chat-button"
-              title={side === 'right' ? 'Pin to the left' : 'Pin to the right'}
-              aria-label={side === 'right' ? 'Pin to the left' : 'Pin to the right'}
-              onClick={() => onSide(side === 'right' ? 'left' : 'right')}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5" />
-                <path d={side === 'right' ? 'M5.5 2.75v10.5' : 'M10.5 2.75v10.5'} />
-              </svg>
-            </button>
-            <button type="button" className="agent-chat-button" title="Close" aria-label="Close" onClick={onClose}>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
-              </svg>
-            </button>
-          </div>
+          </DockControls>
         </div>
         {openTask && <span className="chat-cost">{formatTotalCost(openTask.turns)}</span>}
       </div>
@@ -245,6 +201,6 @@ export function AgentChatPanel({ queue, agents, alwaysMcp, side, width, onSide, 
           })}
         </nav>
       ) : <p className="chat-empty">No agent tasks.</p>}
-    </aside>
+    </DockPanel>
   );
 }

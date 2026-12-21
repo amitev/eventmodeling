@@ -63,7 +63,9 @@ import { useConnectedAgents } from './state/agents.js';
 import { useBuildQueue } from './state/buildQueue.js';
 import { useModelingTasks } from './state/modelingTasks.js';
 import { ModelingTaskComposer } from './dialogs/ModelingTasks.jsx';
-import { AgentChatPanel, clampChatWidth } from './dialogs/AgentChatPanel.jsx';
+import { AgentChatPanel } from './dialogs/AgentChatPanel.jsx';
+import { clampDockWidth } from './dialogs/DockPanel.jsx';
+import { ElementInfoPanel } from './dialogs/ElementInfoPanel.jsx';
 import { AgentCockpit } from './dialogs/AgentCockpit.jsx';
 import { SettingsDialog } from './dialogs/SettingsDialog.jsx';
 import { useBoardSettings } from './state/settings.js';
@@ -179,6 +181,7 @@ function ZoomControlButtons() {
 
 const FILTER_KEY = 'event-model-board-context-filter';
 const SCREEN_HOVER_ZOOM_KEY = 'event-model-board-screen-hover-zoom';
+const ELEMENT_INFO_KEY = 'event-model-board-element-info';
 const MINIMAP_SIZE_KEY = 'event-model-board-minimap-size';
 const clampMiniMap = (value) => Math.min(800, Math.max(100, Math.round(value)));
 const AGENT_CHAT_KEY = 'event-model-board-agent-chat';
@@ -193,7 +196,7 @@ function loadAgentChat() {
     return {
       open: saved.open === true,
       side: saved.side === 'left' ? 'left' : 'right',
-      width: Number.isFinite(saved.width) ? clampChatWidth(saved.width) : DEFAULT_AGENT_CHAT.width,
+      width: Number.isFinite(saved.width) ? clampDockWidth(saved.width) : DEFAULT_AGENT_CHAT.width,
     };
   } catch {
     return DEFAULT_AGENT_CHAT;
@@ -448,6 +451,28 @@ function Board() {
   const [modelingTarget, setModelingTarget] = useState(null);
   // The docked Agent Tasks chat panel (R15.17): kept in the browser, not in the board.
   const [agentChat, setAgentChat] = useState(loadAgentChat);
+  const [elementInfoEnabled, setElementInfoEnabled] = useState(() => {
+    try {
+      return localStorage.getItem(ELEMENT_INFO_KEY) !== 'false';
+    } catch (error) {
+      console.warn('Could not load Element Info preference', error);
+      return true;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(ELEMENT_INFO_KEY, String(elementInfoEnabled));
+    } catch (error) {
+      console.warn('Could not save Element Info preference', error);
+    }
+  }, [elementInfoEnabled]);
+  const selectedInfoNodes = displayNodes.filter((node) => node.selected);
+  const selectedInfoElement = selectedInfoNodes.length === 1 && selectedInfoNodes[0].type === 'sticky' &&
+    !selectedInfoNodes[0].hidden && !displayEdges.some((edge) => edge.selected)
+    ? selectedInfoNodes[0] : null;
+  const [dismissedInfoId, setDismissedInfoId] = useState(null);
+  useEffect(() => setDismissedInfoId(null), [selectedInfoElement?.id]);
+  const dockInfoElement = elementInfoEnabled && selectedInfoElement?.id !== dismissedInfoId ? selectedInfoElement : null;
   useEffect(() => {
     try {
       localStorage.setItem(AGENT_CHAT_KEY, JSON.stringify(agentChat));
@@ -2220,10 +2245,15 @@ function Board() {
         </button>
         <button
           className="tasks-button keep"
-          onClick={() => setAgentChat((chat) => ({ ...chat, open: !chat.open }))}
+          onClick={() => {
+            if (dockInfoElement) {
+              setDismissedInfoId(dockInfoElement.id);
+              setAgentChat((chat) => ({ ...chat, open: true }));
+            } else setAgentChat((chat) => ({ ...chat, open: !chat.open }));
+          }}
           title={`Agent Chat (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''})`}
           aria-label={`Agent Chat (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''})`}
-          aria-expanded={agentChat.open}
+          aria-expanded={agentChat.open && !dockInfoElement}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
             <path d="M2.5 2.5h11v8h-6l-3.5 3v-3H2.5z" />
@@ -2433,6 +2463,21 @@ function Board() {
                 <path d="M10 10l4 4M6.5 4v5M4 6.5h5" />
               </svg>
             </ControlButton>
+            <ControlButton
+              className="element-info-toggle"
+              title="Disable Element Info Panel"
+              aria-label="Disable Element Info Panel"
+              aria-pressed={!elementInfoEnabled}
+              onClick={() => {
+                setElementInfoEnabled((enabled) => !enabled);
+                setDismissedInfoId(null);
+              }}
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+                <path d="M9.5 2.5v11M12 9v2M12 6.5v.5" />
+              </svg>
+            </ControlButton>
           </Controls>
           <div
             className="minimap-resize"
@@ -2457,11 +2502,23 @@ function Board() {
       </div>
       {agentChat.open && (
         <AgentChatPanel
+          hidden={!!dockInfoElement}
           queue={modelingTasks} agents={agents} alwaysMcp={settings.alwaysMcp} side={agentChat.side} width={agentChat.width}
           onGoTo={goToModelingScope}
           onSide={(side) => setAgentChat((chat) => ({ ...chat, side }))}
           onWidth={(width) => setAgentChat((chat) => ({ ...chat, width }))}
           onClose={() => setAgentChat((chat) => ({ ...chat, open: false }))}
+        />
+      )}
+      {dockInfoElement && (
+        <ElementInfoPanel
+          key={dockInfoElement.id}
+          element={dockInfoElement}
+          original={nodes.find((node) => node.id === dockInfoElement.data.copyOf)}
+          side={agentChat.side} width={agentChat.width}
+          onSide={(side) => setAgentChat((chat) => ({ ...chat, side }))}
+          onWidth={(width) => setAgentChat((chat) => ({ ...chat, width }))}
+          onClose={() => setDismissedInfoId(dockInfoElement.id)}
         />
       )}
       </div>

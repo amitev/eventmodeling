@@ -64,13 +64,15 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .spacer { flex: 1; min-width: 0; }
 .app-body { display: flex; flex: 1; min-height: 0; }
 .canvas { flex: 1; min-width: 0; min-height: 0; }
-/* The docked Agent Tasks chat (R15.17). */
+/* Shared dock for Agent Chat and Element Info (R15.17, R1c.8). */
 .agent-chat {
   position: relative; flex: none; display: flex; flex-direction: column; min-width: 0; min-height: 0;
   box-sizing: border-box; background: #fff; border-left: 1px solid #ddd;
   font-size: calc(clamp(13px, 1vw, 24px) * var(--md-scale, 1));
 }
 .agent-chat.left { order: -1; border-left: 0; border-right: 1px solid #ddd; }
+.agent-chat[hidden] { display: none; }
+.element-info-content { flex: 1; min-height: 0; overflow-wrap: anywhere; }
 .agent-chat-resize { position: absolute; z-index: 5; top: 0; bottom: 0; width: 6px; cursor: col-resize; touch-action: none; }
 .agent-chat.right .agent-chat-resize { left: -3px; }
 .agent-chat.left .agent-chat-resize { right: -3px; }
@@ -147,8 +149,8 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .react-flow__controls-button.board-zoom-out { order: -1; }
 .minimap-resize { position: absolute; z-index: 10; width: 14px; height: 14px; cursor: nwse-resize; touch-action: none; }
 .minimap-resize::before { content: ''; position: absolute; left: 7px; top: 7px; width: 7px; height: 7px; border-left: 2px solid #ddd; border-top: 2px solid #ddd; }
-.react-flow__controls-button.screen-hover-zoom-toggle[aria-pressed="true"] { background: #dceaff; color: #1a73e8; }
-.react-flow__controls-button.screen-hover-zoom-toggle svg { fill: none; }
+.react-flow__controls-button:is(.screen-hover-zoom-toggle, .element-info-toggle)[aria-pressed="true"] { background: #dceaff; color: #1a73e8; }
+.react-flow__controls-button:is(.screen-hover-zoom-toggle, .element-info-toggle) svg { fill: none; }
 .cell-menu {
   position: fixed; z-index: 1250; box-sizing: border-box;
   width: min(240px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto;
