@@ -127,9 +127,7 @@ export function installSkills({ cwd = process.cwd(), sourceDir = SKILLS_DIR } = 
 
   for (const name of skills) {
     const link = path.join(linkDir, name);
-    const target = process.platform === 'win32'
-      ? path.join(dir, name)
-      : path.relative(linkDir, path.join(dir, name));
+    const target = path.relative(linkDir, path.join(dir, name));
     fs.symlinkSync(target, link, 'dir');
   }
   fs.copyFileSync(path.join(dir, API_REFERENCE), apiDestination);

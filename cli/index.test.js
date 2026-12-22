@@ -87,6 +87,7 @@ test('init ignores temporary folders without overwriting or duplicating existing
     assert.equal(installed.linkDir, path.join(cwd, '.claude', 'skills'));
     const skillLink = path.join(installed.linkDir, 'sample-skill');
     assert.ok(fs.lstatSync(skillLink).isSymbolicLink());
+    assert.ok(!path.isAbsolute(fs.readlinkSync(skillLink)));
     assert.equal(fs.readFileSync(path.join(skillLink, 'SKILL.md'), 'utf8'), 'sample skill');
     assert.equal(
       fs.readFileSync(path.join(installed.linkDir, 'em-board-api.md'), 'utf8'),

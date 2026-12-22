@@ -26,6 +26,8 @@ npx em-cli board
 
 ### Run a modeler agent
 
+**Note:** Claude Code should be run at least once in the directory where the agent is started so that it's allowed to access the directory. 
+
 ```sh
 npx em-cli agent --type=modeler --name <agent name> --model claude-haiku-5-5
 ```
