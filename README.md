@@ -1,5 +1,55 @@
 # Event Modeling Board
 
+## Most important commands
+
+### Install the CLI
+
+```sh
+npm install && npm run build && npm link --force
+```
+
+### Init SKILLs and agent settings
+
+Go in the project directory and run:
+
+```sh
+npx em-cli init
+```
+
+### Run the board
+
+Run it in the directory where the event model is stored.
+
+```sh
+npx em-cli board
+```
+
+### Run a modeler agent
+
+```sh
+npx em-cli agent --type=modeler --name <agent name> --model claude-haiku-5-5
+```
+
+### Run a builder agent
+
+```sh
+npx em-cli agent --type=builder --name <agent name> --model claude-haiku-5-5
+```
+
+### Run an agent with verbose logging
+
+```sh
+npx em-cli agent --type=modeler --name <agent name> --model claude-haiku-5-5 -v
+```
+
+### Run an agent with an even verboser logging
+
+```sh
+npx em-cli agent --type=modeler --name <agent name> --model claude-haiku-5-5 -v
+```
+
+## Overall info
+
 A browser-based Event Modeling board (React + React Flow), served by a small HTTP server.
 
 - Board requirements: [spec/MODELING_BOARD.md](spec/MODELING_BOARD.md)
