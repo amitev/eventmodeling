@@ -25,6 +25,8 @@ export const BoardActions = createContext({
   addSliceAfter: () => {},
   removeSlice: () => {},
   selectCell: () => {},
+  selectSlice: () => {},
+  headerSliceId: null,
   removeLane: () => {},
   addLaneAfter: () => {},
   removeChapter: () => {},

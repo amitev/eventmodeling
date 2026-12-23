@@ -7,7 +7,7 @@ export function ElementInfoPanel({ element, original, side, width, onSide, onWid
   const source = element.data.copyOf ? original : element;
   const text = source?.data.kind === 'notes' ? source.data.markdown : source?.data.info;
   const html = useMemo(() => renderMarkdown(text ?? ''), [text]);
-  const title = `${KINDS[element.data.kind].label}${source?.data.name ? ` - ${source.data.name}` : ''}`;
+  const title = `${element.type === 'slice' ? 'Slice' : KINDS[element.data.kind].label}${source?.data.name ? ` - ${source.data.name}` : ''}`;
 
   return (
     <DockPanel label="Element Info" side={side} width={width} onWidth={onWidth}>

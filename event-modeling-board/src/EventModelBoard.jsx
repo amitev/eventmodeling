@@ -470,9 +470,17 @@ function Board() {
   const selectedInfoElement = selectedInfoNodes.length === 1 && selectedInfoNodes[0].type === 'sticky' &&
     !selectedInfoNodes[0].hidden && !displayEdges.some((edge) => edge.selected)
     ? selectedInfoNodes[0] : null;
+  // A slice selected by its header (not a Cell): its info shows in the dock.
+  const [headerSliceId, setHeaderSliceId] = useState(null);
+  useEffect(() => {
+    if (selectedCell || selectedInfoNodes.length) setHeaderSliceId(null);
+  }, [selectedCell, selectedInfoNodes.length]);
+  const headerSlice = headerSliceId
+    ? displayNodes.find((node) => node.id === headerSliceId && node.type === 'slice' && !node.hidden) ?? null : null;
+  const dockSource = selectedInfoElement ?? headerSlice;
   const [dismissedInfoId, setDismissedInfoId] = useState(null);
-  useEffect(() => setDismissedInfoId(null), [selectedInfoElement?.id]);
-  const dockInfoElement = elementInfoEnabled && selectedInfoElement?.id !== dismissedInfoId ? selectedInfoElement : null;
+  useEffect(() => setDismissedInfoId(null), [dockSource?.id]);
+  const dockInfoElement = elementInfoEnabled && dockSource?.id !== dismissedInfoId ? dockSource : null;
   useEffect(() => {
     try {
       localStorage.setItem(AGENT_CHAT_KEY, JSON.stringify(agentChat));
@@ -1387,6 +1395,14 @@ function Board() {
       clearCell: () => {
         setSelectedSliceId(null);
         setSelectedCell(null);
+        setHeaderSliceId(null);
+      },
+      selectSlice: (id, chapterId) => {
+        setSelectedSliceId(null);
+        setSelectedCell(null);
+        setNodes((ns) => selectOnly(ns, null));
+        setHeaderSliceId(id);
+        setActiveId(chapterId);
       },
       addSliceAfter: (...args) => latest.current.addSliceAfter(...args),
       removeSlice: (...args) => latest.current.removeSlice(...args),
@@ -1400,8 +1416,9 @@ function Board() {
       removeChapter: (...args) => latest.current.removeChapter(...args),
       compactChapter,
       activeId: activeChapterId,
+      headerSliceId,
     }),
-    [compactChapter, activeChapterId, contexts, rememberCopy, copyContext, titleEditId, overview, screenHoverZoom]
+    [compactChapter, activeChapterId, headerSliceId, contexts, rememberCopy, copyContext, titleEditId, overview, screenHoverZoom]
   );
 
   const scenariosViewNode = scenariosViewId && nodes.find((n) => n.id === scenariosViewId);
@@ -2007,6 +2024,7 @@ function Board() {
     } else {
       setSelectedCell(null);
       setSelectedSliceId(null);
+      setHeaderSliceId(null);
     }
   };
 
@@ -2374,6 +2392,7 @@ function Board() {
               else {
                 setSelectedSliceId(null);
                 setSelectedCell(null);
+                setHeaderSliceId(null);
               }
               focusChapter(node);
             }

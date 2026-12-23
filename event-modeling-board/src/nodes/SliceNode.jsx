@@ -21,8 +21,9 @@ import { BoardActions } from '../state/BoardActions.js';
 import { LOW_ZOOM_THRESHOLD, controlVisibilityZoom, useBoardStore } from '../state/flowStore.js';
 import { AgentTaskButton, chapterMetadataOf, CopyContextButton, InfoButton, useChapterDrag, useDelayedHover, useHorizontalDrag } from './parts.jsx';
 
-// A slice is a vertical band across all lanes: one end-to-end piece of behavior. It is not
-// selectable; its header is used to move the Chapter, rename the slice or reorder it.
+// A slice is a vertical band across all lanes: one end-to-end piece of behavior. Clicking its
+// header selects it (its info shows in the dock); dragging the header moves the Chapter,
+// double-clicking renames it, and the grip reorders it.
 export function SliceNode({ id, data }) {
   const { setNodes, getNodes } = useReactFlow();
   const startDrag = useHorizontalDrag();
@@ -109,7 +110,8 @@ export function SliceNode({ id, data }) {
   const startChapterDrag = useChapterDrag(id, () => editing);
   const history = useContext(HistoryContext);
   const [lift, setLift] = useState(null); // while dragging: how far the header is from its place, in px
-  const { addSliceAfter, removeSlice, activate, compactChapter } = useContext(BoardActions);
+  const { addSliceAfter, removeSlice, activate, compactChapter, selectSlice, headerSliceId, overview } = useContext(BoardActions);
+  const pressAt = useRef(null);
   const showHoverButtons = zoom >= controlVisibilityZoom(window.innerWidth);
 
   const startReorder = (e) => {
@@ -193,11 +195,18 @@ export function SliceNode({ id, data }) {
         />
       </div>
       <div
-        className={`slice-header nodrag nopan${editing ? ' editing' : ''}${hovered ? ' hovered' : ''}`}
+        className={`slice-header nodrag nopan${editing ? ' editing' : ''}${hovered ? ' hovered' : ''}${headerSliceId === id ? ' selected' : ''}`}
         {...hoverHandlers}
         title={data.name}
         onPointerDown={(e) => {
+          pressAt.current = { x: e.clientX, y: e.clientY };
           startChapterDrag(e);
+        }}
+        onClick={(e) => {
+          const press = pressAt.current;
+          if (overview || editing || e.target.closest('button, input')) return;
+          if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) >= 4) return; // a Chapter drag
+          selectSlice(id, getNodes().find((n) => n.id === id)?.parentId);
         }}
         onDoubleClick={() => setEditing(true)}
       >

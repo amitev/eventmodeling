@@ -303,6 +303,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   cursor: grab; user-select: none; touch-action: none;
 }
 .slice-header:active { cursor: grabbing; }
+.slice-header.selected { outline: 1px solid #1a73e8; outline-offset: -1px; }
 .slice-header input { cursor: text; user-select: text; }
 .slice-add {
   display: grid; place-items: center; flex: none; width: 18px; height: 18px; padding: 0;
