@@ -2538,6 +2538,11 @@ function Board() {
           onSide={(side) => setAgentChat((chat) => ({ ...chat, side }))}
           onWidth={(width) => setAgentChat((chat) => ({ ...chat, width }))}
           onClose={() => setDismissedInfoId(dockInfoElement.id)}
+          onEdit={() => {
+            if (overview) return;
+            setInfoReading(false);
+            setInfoId(dockInfoElement.id);
+          }}
         />
       )}
       </div>
