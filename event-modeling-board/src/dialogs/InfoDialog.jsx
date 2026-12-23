@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
@@ -7,9 +7,9 @@ import { CloseButton } from './CloseButton.jsx';
 
 // Font scale shared by scalable Markdown editors and previews (CSS variable --md-scale), kept in localStorage.
 const SCALE_KEY = 'eventModelingMarkdownScale';
-const SCALE_MIN = 0.6;
-const SCALE_MAX = 2.4;
-const SCALE_STEP = 0.1;
+export const SCALE_MIN = 0.6;
+export const SCALE_MAX = 2.4;
+export const SCALE_STEP = 0.1;
 const scaleListeners = new Set();
 const loadScale = () => {
   try {
@@ -22,7 +22,7 @@ const loadScale = () => {
 let markdownScale = loadScale();
 const applyScale = () => document.documentElement.style.setProperty('--md-scale', String(markdownScale));
 applyScale();
-const setMarkdownScale = (value) => {
+export const setMarkdownScale = (value) => {
   markdownScale = Math.round(Math.min(SCALE_MAX, Math.max(SCALE_MIN, value)) * 100) / 100;
   applyScale();
   try {
@@ -31,7 +31,7 @@ const setMarkdownScale = (value) => {
   } catch { /* storage unavailable: the scale lasts for this page only */ }
   scaleListeners.forEach((listener) => listener());
 };
-const useMarkdownScale = () => useSyncExternalStore(
+export const useMarkdownScale = () => useSyncExternalStore(
   (listener) => { scaleListeners.add(listener); return () => scaleListeners.delete(listener); },
   () => markdownScale
 );
@@ -57,262 +57,21 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 // Markdown to safe HTML (marked does not sanitise, so its HTML always goes through DOMPurify).
 export const renderMarkdown = (text) => DOMPurify.sanitize(marked.parse(text, { async: false }));
 
-// Edits behind the helper buttons: ({ value, start, end }) -> the new text and selection.
-const wrapSelection = (before, after, placeholder) => ({ value, start, end }) => {
-  const sel = value.slice(start, end) || placeholder;
-  const from = start + before.length;
-  return {
-    value: value.slice(0, start) + before + sel + after + value.slice(end),
-    start: from,
-    end: from + sel.length,
-  };
-};
+// Draftly and CodeMirror are a separate chunk, fetched when an editor first shows. A failed fetch
+// must not throw: that would blank the whole board.
+const LazyEditor = lazy(() => import('./MarkdownEditor.jsx').catch(() => ({
+  default: () => <div className="info-editor" role="alert">The editor failed to load. Reload the page.</div>,
+})));
 
-const toggleTasks = ({ value, start, end }) => {
-  if (start === end) {
-    const atLineStart = start === 0 || value[start - 1] === '\n';
-    const ins = `${atLineStart ? '' : '\n'}- [ ] Task\n- [x] Resolved task\n`;
-    const at = start + ins.length;
-    return { value: value.slice(0, start) + ins + value.slice(end), start: at, end: at };
-  }
-  const from = start === 0 ? 0 : value.lastIndexOf('\n', start - 1) + 1;
-  const nl = value.indexOf('\n', end);
-  const to = nl === -1 ? value.length : nl;
-  const lines = value.slice(from, to).split('\n');
-  const on = lines.every((l) => l.startsWith('- [ ] '));
-  const next = lines.map((l) => (on ? l.slice(6) : `- [ ] ${l}`)).join('\n');
-  return { value: value.slice(0, from) + next + value.slice(to), start: from, end: from + next.length };
-};
-
-const insertTable = ({ value, start, end }) => {
-  const atLineStart = start === 0 || value[start - 1] === '\n';
-  const ins = `${atLineStart ? '' : '\n'}| Column 1 | Column 2 |\n| --- | --- |\n| Cell | Cell |\n`;
-  const at = start + ins.length;
-  return { value: value.slice(0, start) + ins + value.slice(end), start: at, end: at };
-};
-
-const toCode = ({ value, start, end }) => {
-  const sel = value.slice(start, end) || 'code';
-  const lead = start === 0 || value[start - 1] === '\n' ? '' : '\n';
-  const trail = end >= value.length || value[end] === '\n' ? '' : '\n';
-  const open = `${lead}\`\`\`\n`;
-  const ins = `${open}${sel}\n\`\`\`${trail}`;
-  const from = start + open.length;
-  return { value: value.slice(0, start) + ins + value.slice(end), start: from, end: from + sel.length };
-};
-
-const toLink = ({ value, start, end }) => {
-  const text = value.slice(start, end) || 'text';
-  const from = start + text.length + 3;
-  return {
-    value: `${value.slice(0, start)}[${text}](url)${value.slice(end)}`,
-    start: from,
-    end: from + 3,
-  };
-};
-
-const svgProps = { width: 14, height: 14, viewBox: '0 0 14 14', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4 };
-
-const MARKDOWN_TOOLS = [
-  { title: 'Bold', key: 'b', label: <b>B</b>, edit: wrapSelection('**', '**', 'bold') },
-  { title: 'Italic', key: 'i', label: <i className="info-italic">I</i>, edit: wrapSelection('*', '*', 'italic') },
-  { title: 'Strikethrough', label: <s>S</s>, edit: wrapSelection('~~', '~~', 'text') },
-  null,
-  {
-    title: 'Task list',
-    label: (
-      <svg {...svgProps}>
-        <rect x="1.5" y="1.5" width="11" height="11" rx="2" fill="currentColor" />
-        <path d="M4 7.2L6.2 9.4L10 4.8" stroke="#fff" />
-      </svg>
-    ),
-    edit: toggleTasks,
-  },
-  {
-    title: 'Table',
-    label: (
-      <svg {...svgProps}>
-        <rect x="1.5" y="1.5" width="11" height="11" rx="1.5" />
-        <path d="M1.5 5.2H12.5M1.5 8.8H12.5M7 1.5V12.5" />
-      </svg>
-    ),
-    edit: insertTable,
-  },
-  { title: 'Code block', label: <span className="info-code">&lt;/&gt;</span>, edit: toCode },
-  {
-    title: 'Link',
-    key: 'l',
-    label: (
-      <svg {...svgProps}>
-        <path d="M6 8L8 6M5.6 5.2L4.4 6.4A2.2 2.2 0 0 0 7.6 9.6L8.4 8.8M8.4 8.8L9.6 7.6A2.2 2.2 0 0 0 6.4 4.4L5.6 5.2" />
-      </svg>
-    ),
-    edit: toLink,
-  },
-];
-
-export function MarkdownEditor({ text, onChange, active = true, autoFocus = true, label = 'Info Markdown', onKeyDown, disabled = false, showScale = true, editRef }) {
-  const area = useRef(null);
-  const scale = useMarkdownScale();
-  const pending = useRef(null); // selection to restore after a helper button changed the text
-
-  const apply = (edit) => {
-    const el = area.current;
-    const next = edit({ value: text, start: el.selectionStart, end: el.selectionEnd });
-    if (next.value === text) {
-      el.focus();
-      el.setSelectionRange(next.start, next.end);
-      return;
-    }
-    pending.current = next;
-    change(next.value, false);
-  };
-  const applyRef = useRef(apply); // the latest apply, for the hotkey listener
-  applyRef.current = apply;
-  useImperativeHandle(editRef, () => apply);
-
-  // The editor's own undo/redo (the browser's cannot follow the toolbar's edits). Snapshots hold
-  // the text and the selection; typing in one burst (pauses under a second) is one step.
-  const history = useRef({ past: [], future: [], typingAt: 0 });
-  const selection = useRef({ start: 0, end: 0 });
-  const snapshot = () => ({ value: text, ...selection.current });
-  const change = (value, typing) => {
-    const h = history.current;
-    const now = Date.now();
-    if (!(typing && h.typingAt && now - h.typingAt < 1000 && h.past.length)) h.past.push(snapshot());
-    h.typingAt = typing ? now : 0;
-    h.future = [];
-    onChange(value);
-  };
-  const travel = (from, to) => {
-    const h = history.current;
-    const target = h[from].pop();
-    if (!target) return;
-    h[to].push(snapshot());
-    h.typingAt = 0;
-    pending.current = target;
-    onChange(target.value);
-  };
-  const undo = () => travel('past', 'future');
-  const redo = () => travel('future', 'past');
-  const historyRef = useRef({ undo, redo });
-  historyRef.current = { undo, redo };
-
-  useLayoutEffect(() => {
-    const p = pending.current;
-    if (!p || !area.current) return;
-    pending.current = null;
-    area.current.focus();
-    area.current.setSelectionRange(p.start, p.end);
-  }, [text]);
-
-  useLayoutEffect(() => {
-    if (active && autoFocus) area.current?.focus({ preventScroll: true });
-  }, [active, autoFocus]);
-
-  useEffect(() => {
-    if (!active) return;
-    const onKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && area.current && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) historyRef.current.redo();
-        else historyRef.current.undo();
-      } else if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && area.current && e.key.toLowerCase() === 'y') {
-        e.preventDefault();
-        historyRef.current.redo();
-      } else if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && area.current) {
-        const tool = MARKDOWN_TOOLS.find((t) => t?.key === e.key.toLowerCase());
-        if (tool) {
-          e.preventDefault();
-          applyRef.current(tool.edit);
-        }
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [active]);
-
+export function MarkdownEditor(props) {
   return (
-    <>
-      <div className="info-toolbar">
-        <button
-          title="Undo (Ctrl+Z)"
-          aria-label="Undo"
-          disabled={disabled || !history.current.past.length}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={undo}
-        >
-          ↶
-        </button>
-        <button
-          title="Redo (Ctrl+Y)"
-          aria-label="Redo"
-          disabled={disabled || !history.current.future.length}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={redo}
-        >
-          ↷
-        </button>
-        <span className="info-sep" />
-        {MARKDOWN_TOOLS.map((tool, i) =>
-          tool ? (
-            <button
-              key={tool.title}
-              title={tool.key ? `${tool.title} (Ctrl+${tool.key.toUpperCase()})` : tool.title}
-              aria-label={tool.title}
-              disabled={disabled}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => apply(tool.edit)}
-            >
-              {tool.label}
-            </button>
-          ) : (
-            <span key={i} className="info-sep" />
-          )
-        )}
-        {showScale && (
-          <>
-            <span className="info-sep" />
-            <button
-              title="Smaller text"
-              aria-label="Smaller text"
-              disabled={scale <= SCALE_MIN}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => setMarkdownScale(scale - SCALE_STEP)}
-            >
-              A−
-            </button>
-            <button
-              title="Larger text"
-              aria-label="Larger text"
-              disabled={scale >= SCALE_MAX}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => setMarkdownScale(scale + SCALE_STEP)}
-            >
-              A+
-            </button>
-          </>
-        )}
-      </div>
-      <textarea
-        ref={area}
-        className="info-editor"
-        spellCheck={false}
-        aria-label={label}
-        onKeyDown={onKeyDown}
-        disabled={disabled}
-        placeholder="Markdown"
-        value={text}
-        onChange={(e) => change(e.target.value, true)}
-        onSelect={(e) => {
-          selection.current = { start: e.target.selectionStart, end: e.target.selectionEnd };
-        }}
-      />
-    </>
+    <Suspense fallback={<div className="info-editor" role="status">Loading editor…</div>}>
+      <LazyEditor {...props} />
+    </Suspense>
   );
 }
 
-// Screen info shares Markdown controls with the other info and Notes popups.
+// Info and Notes use the shared Draftly Markdown editor.
 export function InfoDialog({ title, initial, initialReading = false, readOnly = false, onSave, onCancel }) {
   const [text, setText] = useState(initial);
   const textRef = useRef(initial);
@@ -320,7 +79,7 @@ export function InfoDialog({ title, initial, initialReading = false, readOnly = 
   const [reading, setReading] = useState(initialReading || readOnly);
   const backdrop = useBackdropClose(onCancel);
   const modal = useModalFocus();
-  const html = useMemo(() => renderMarkdown(text), [text]);
+  const html = useMemo(() => (reading ? renderMarkdown(text) : ''), [reading, text]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -342,7 +101,7 @@ export function InfoDialog({ title, initial, initialReading = false, readOnly = 
           {!readOnly && (
           <button
             className="info-mode"
-            title={reading ? 'Write mode: show the editor' : 'Read mode: show only the preview'}
+            title={reading ? 'Write mode: show the editor' : 'Read mode: show the preview'}
             aria-label={reading ? 'Write mode' : 'Read mode'}
             onClick={() => setReading((v) => !v)}
           >
@@ -360,11 +119,11 @@ export function InfoDialog({ title, initial, initialReading = false, readOnly = 
           )}
           <CloseButton onClose={onCancel} />
         </div>
-        <div className={`info-panes${reading ? ' reading' : ''}`}>
+        <div className="info-panes single">
           <div className="info-left" hidden={reading}>
-            <MarkdownEditor text={text} onChange={setText} active={!reading} />
+            {!readOnly && <MarkdownEditor text={text} onChange={setText} active={!reading} />}
           </div>
-          <div className="info-preview" dangerouslySetInnerHTML={{ __html: html }} />
+          {reading && <div className="info-preview" dangerouslySetInnerHTML={{ __html: html }} />}
         </div>
         <div className="info-actions">
           {!readOnly && <button className="primary" onClick={() => onSave(text)} title="Save (Ctrl+S)">Save</button>}

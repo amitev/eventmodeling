@@ -269,7 +269,7 @@ export function ModelingTaskComposer({ target, agents, alwaysMcp, onSend, onClos
         <div className="modeling-task-agent">
           <div className="modeling-task-skills">
             <CommandSelect text={prompt} onChange={setPrompt} disabled={sending} />
-            <SpeechInput onInsert={(edit) => editor.current(edit)} disabled={sending} />
+            <SpeechInput onInsert={(edit) => editor.current?.(edit)} disabled={sending} />
           </div>
           <McpCheckbox checked={mcp} onChange={setMcp} disabled={sending} />
         </div>

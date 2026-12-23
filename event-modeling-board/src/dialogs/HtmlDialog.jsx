@@ -194,7 +194,8 @@ export function HtmlDialog({ title, initialViews = [], initialInfo = '', initial
   };
   useLayoutEffect(() => {
     if (!reading) {
-      const field = tab === 'fields' ? ':is(input, button):not(:disabled)' : 'textarea:not(:disabled)';
+      const field = tab === 'fields' ? ':is(input, button):not(:disabled)'
+        : tab === 'info' ? '.markdown-editor .cm-content' : 'textarea:not(:disabled)';
       editors.current?.querySelector(`[role="tabpanel"]:not([hidden]) ${field}`)
         ?.focus({ preventScroll: true });
     }
@@ -582,7 +583,7 @@ export function HtmlDialog({ title, initialViews = [], initialInfo = '', initial
               className="screen-editor-panel"
               hidden={tab !== 'info'}
             >
-              <MarkdownEditor text={info} onChange={setInfo} active={!viewInfoOpen && !readOnly && !reading && tab === 'info'} autoFocus={false} />
+              <MarkdownEditor text={info} onChange={setInfo} active={!viewInfoOpen && !readOnly && !reading && tab === 'info'} autoFocus={false} onReady={(editor) => { if (tab === 'info' && !reading && !readOnly) editor.focus(); }} />
             </div>
             {!readOnly && (
               <div
