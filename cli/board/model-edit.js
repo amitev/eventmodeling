@@ -496,10 +496,12 @@ function getChapter(model, { params, query }) {
     chapter.slices = chapter.slices.filter((s) => s.id === slice);
     if (!chapter.slices.length) throw unknown('slice', slice);
   }
-  if (screenContent === 'false') {
-    for (const s of chapter.slices) for (const e of s.elements) if (e.type === 'SCREEN' && e.views) {
-      e.views = e.views.map(({ html, ...view }) => view);
-    }
+  for (const s of chapter.slices) for (const e of s.elements) if (e.type === 'SCREEN' && e.views) {
+    e.views = e.views.map((view) => {
+      if (screenContent !== 'false' && !(slice !== undefined && view.isFigmaDesign === true)) return view;
+      const { html, ...rest } = view;
+      return rest;
+    });
   }
   if (slice === undefined) return chapter;
   const { slices, ...chapterDetails } = chapter;
