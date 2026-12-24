@@ -284,7 +284,7 @@ export function StickyNode({ id, data, selected }) {
   if (data.kind === 'notes') {
     return (
       <>
-        <NotesCard id={id} data={data} selected={selected} width={width} onEdit={openInfo} onRead={readInfo} lowZoom={lowZoom} />
+        <NotesCard id={id} data={data} selected={selected} width={width} onEdit={openInfo} onRead={readInfo} lowZoom={lowZoom} overview={overview} />
         {!lowZoom && toolbar}
       </>
     );
