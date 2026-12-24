@@ -10,7 +10,7 @@
 | `COMMAND` element | the handler's name (imperative), input `fields` (`generated` fields are filled by the system, e.g. time or acting user, not by the caller), and `info` implementation constraints |
 | `EVENT` elements (arrow Command → Event) | the facts the handler records; each Event's `fields` are its payload and its `info` gives implementation constraints |
 | `SCREEN` element (arrow Screen → Command) | context only: its `fields` are what the caller supplies and its `info` gives relevant implementation constraints. No UI is built |
-| `SCENARIOS` element in the Spec lane, if present | each scenario's `name`, `description`, `given` (Events), `when` (Command), `then` (Events), `error` (refusal) and example data; description supplies test requirements too |
+| `SPECIFICATIONS` element in the Spec lane, if present | each scenario's `name`, `description`, `given` (Events), `when` (Command), `then` (Events), `error` (refusal) and example data; description supplies test requirements too |
 | Events in `given` from other slices | the state the Command decides on; read each one's fields and `info` with `GET /elements/<id>` |
 
 ## Step 4 — Implement (neutral part)

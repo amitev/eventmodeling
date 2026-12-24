@@ -22,7 +22,7 @@ Use requested **Context name**; ask only if absent.
 
 Use `model-navigation`: `GET /api/model/outline` for Context id/name, then only needed Chapter content.
 
-Chapter = lanes/slices/elements (`SCREEN`, `COMMAND`, `EVENT`, `READ_MODEL`, `PROCESSOR`, `SCENARIOS`, `NOTES`) + `connectsTo` arrows. First four have fields; `SCENARIOS` holds scenarios.
+Chapter = lanes/slices/elements (`SCREEN`, `COMMAND`, `EVENT`, `READ_MODEL`, `PROCESSOR`, `SPECIFICATIONS`, `NOTES`) + `connectsTo` arrows. First four have fields; `SPECIFICATIONS` holds scenarios.
 
 Track all slice titles/types, per-slice scenario counts (including zero), Event/Command/Read Model/Screen names and relationships.
 

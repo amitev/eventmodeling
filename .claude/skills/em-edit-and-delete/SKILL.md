@@ -21,10 +21,10 @@ Read `eventmodeling-core-rules` first; use `model-navigation` for lookups. Do no
 | Read Model list | `isList`: list result shape/code-generation hint; default `false`. `true` stores it; `false`/`null` removes it; other values or element types: 400. Query Then examples must match the new shape; incompatible writes are rejected |
 | Linked copy | PATCH only `slice`, `lane`, `x`, Screen `selectedView`/`viewHighlights`; other fields: 409 naming original. Edit original for Views |
 | Move | `slice` + `lane` together; lane must accept type. Omitted `x`: board placement; supplied: given offset. `x` alone moves within Cell. Keeps arrows, adds none. Moving a Query's Read Model out of its slice deletes scenarios using that Query |
-| Cross-Chapter move | Allowed, including copies; **deletes scenarios using element**. Scenario references include Query `when.readModel`. Existing arrows may cross Chapters: report, offer local-copy replacements (`em-connections`, Across Chapters). `SCENARIOS` cannot change Chapter (409) |
+| Cross-Chapter move | Allowed, including copies; **deletes scenarios using element**. Scenario references include Query `when.readModel`. Existing arrows may cross Chapters: report, offer local-copy replacements (`em-connections`, Across Chapters). `SPECIFICATIONS` cannot change Chapter (409) |
 | Spec lane | At most one element per slice; occupied destination Cell refused |
 | Rename | References use id; scenarios/copies show new name automatically. Field renames never propagate (`element-fields`) |
-| Info | Markdown, default empty; not on Scenarios/Notes. Mainly implementation details (formats, limits, integrations, technical constraints); never citations, summaries or traceability. Summaries go in Notes, which may also hold implementation details |
+| Info | Markdown, default empty; not on Specifications/Notes. Mainly implementation details (formats, limits, integrations, technical constraints); never citations, summaries or traceability. Summaries go in Notes, which may also hold implementation details |
 | Delete | `DELETE /elements/:id`: element **and linked copies, all their incoming/outgoing arrows, every scenario using them**; `{ removed: { elements, scenarios } }` |
 | Copied fields | Element/arrow deletion leaves previously copied downstream fields |
 
@@ -62,4 +62,4 @@ Several changes: one atomic `POST /ops` (all or none).
 
 - Run `model-check` on Chapter; report findings (removed arrows/elements may orphan Commands, Events or Read Models).
 - Report changes (names, ids, Chapter), `removed.elements`, `removed.scenarios`, losses and automatic board updates (pull behavior: API reference).
-- Errors: 400 invalid body/value or incompatible lane; 404 unknown id; 409 copy content or `SCENARIOS` Chapter move. Read `error`, fix cause, retry.
+- Errors: 400 invalid body/value or incompatible lane; 404 unknown id; 409 copy content or `SPECIFICATIONS` Chapter move. Read `error`, fix cause, retry.

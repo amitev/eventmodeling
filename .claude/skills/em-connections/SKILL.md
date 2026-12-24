@@ -18,7 +18,7 @@ Read `eventmodeling-core-rules` first (elements, Connections Read Forward). Use 
 | Allowed pairs | Screen → Command, Processor → Command, Command → Event, Event → Read Model, Read Model → Screen, Read Model → Processor. No others (including same-type pairs, Screen → Event). `GET /rules`: `connections` |
 | Direction | Pair determines direction; POST accepts **either order** |
 | Back arrows | Same-slice Automation TODO feedback follows `eventmodeling-core-rules`; cross-slice arrows stay forward |
-| Forbidden | Self, repeated pair (400), any arrow on `SCENARIOS`/`NOTES` |
+| Forbidden | Self, repeated pair (400), any arrow on `SPECIFICATIONS`/`NOTES` |
 | Chapters | **Create same-Chapter arrows only.** Use local linked copies for cross-Chapter dependencies (below). Server accepts direct cross-Chapter arrows; this is a recommendation, not enforced |
 | Move | Keeps arrows, even across Chapters; adds none |
 | Linked copies | Reuse rules: `eventmodeling-core-rules`. Connect each occurrence explicitly, except eligible distant-copy arrows. Receive no fields, supply original's fields; content edits target original |
@@ -86,7 +86,7 @@ For a dependency on another Chapter's Event/Screen, place a **linked copy in the
 
 An alternative business-failure flow may start a new Chapter with a linked copy of the Command's failure Event (e.g. `Payment Capture Failed`), then model the reaction. Follow `eventmodeling-core-rules`; do not create an independent failure Event or make a local Command appear to produce the copied fact.
 
-1. Resolve original (copy of copy means original); `SCENARIOS`/`NOTES` cannot be copied.
+1. Resolve original (copy of copy means original); `SPECIFICATIONS`/`NOTES` cannot be copied.
 2. Event copy placement:
    - Event lane of **closest earlier slice already containing Events** (state change/automation; extra Event preserves type).
    - **Never a state-read slice:** copy counts as original type; Event would invalidate it.

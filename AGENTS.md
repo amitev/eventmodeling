@@ -77,7 +77,7 @@ Board code, all in `event-modeling-board/src/`:
   - `Hotkeys.jsx`: the hotkey help dialog and the keys that add an element to a Cell.
   - `AgentCockpit.jsx`: the non-modal Agent cockpit popup: Chapters, slices, their build status and slice selection with bulk actions (R14).
   - `popup.js`: `useBackdropClose` and `useModalFocus`, which every popup must use (R1.17); `useOutsideClose` and `useBelowHeader` for non-modal header popups.
-- `scenarios/`: `Scenarios.jsx`: the Scenarios card, its popup and scenario pruning. `ExampleTree.jsx`: the example data tree editor.
+- `scenarios/`: `Scenarios.jsx`: the Specifications card, its popup and scenario pruning. `ExampleTree.jsx`: the example data tree editor.
 
 ## Testing
 

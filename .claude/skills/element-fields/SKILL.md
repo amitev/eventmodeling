@@ -17,7 +17,7 @@ Read `eventmodeling-core-rules` first (elements, lineage); use `model-navigation
 
 | | Rule |
 |---|---|
-| Holders | Only `SCREEN`, `COMMAND`, `EVENT`, `READ_MODEL`; no fields on `PROCESSOR`, `SCENARIOS`, `NOTES` |
+| Holders | Only `SCREEN`, `COMMAND`, `EVENT`, `READ_MODEL`; no fields on `PROCESSOR`, `SPECIFICATIONS`, `NOTES` |
 | Field | `{ name, type?, list?, id?, identifier?, optional?, generated?, pii?, technical?, inheritedFrom?, fields? }`; types: `string` (default), `integer`, `decimal`, `boolean`, `date`, `datetime`, `uuid`, `object` (`GET /rules`: `fieldTypes`). `id` is the stable field ID; `inheritedFrom` is `{ elementId, id, fieldPath }`. Only `object` has nested `fields`, any depth. Preserve metadata from reads |
 | Provenance | `inheritedFrom` must resolve to an original field at its recorded path. Preserve it unless the user unlinks/removes the field |
 | Tracked copies | Source field changes, including nested changes and renames, update tracked copies; source field or element deletion removes them. Untracked fields stay. Unlink removes the target field |

@@ -10,7 +10,7 @@
 | `READ_MODEL` element | name (noun phrase), one result item's `fields`, `isList` (`true` means list results; omitted = `false`), and `info` implementation constraints; copies use original content |
 | `EVENT` elements with an arrow to the Read Model (also copies) | what the projection listens to; each Event's `fields` are what it can copy into the read model, and its `info` gives implementation constraints |
 | `SCREEN` element (arrow Read Model → Screen) | context only: who consumes the Read Model; its `info` gives relevant implementation constraints. No UI is built |
-| `SCENARIOS` element in the Spec lane, if present | Query scenarios: `name`, `description`, `given` Events, `when` Query and its input example, `then` matching Read Model and its expected example (a list of item examples when `isList`, possibly empty); description supplies test requirements too |
+| `SPECIFICATIONS` element in the Spec lane, if present | Query scenarios: `name`, `description`, `given` Events, `when` Query and its input example, `then` matching Read Model and its expected example (a list of item examples when `isList`, possibly empty); description supplies test requirements too |
 
 Given may use any Event in the Chapter, including linked copies. Keep copy ids; use the original's name and fields. A copied Event in this slice's Chapter stands for an Event of another Chapter: the projection handles the original. Read its `info`. Events that feed the Read Model change it; others are ignored.
 

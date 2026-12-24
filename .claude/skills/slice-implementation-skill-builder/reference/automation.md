@@ -14,7 +14,7 @@ Both share one shape: a todo list (Read Model) feeds a Processor, which issues a
 | `PROCESSOR` element | the automation's name: it takes todo items and issues the Command. No fields of its own: it passes the Read Model's fields on; its `info` gives implementation constraints |
 | `COMMAND` element (arrow Processor → Command) | the action: `fields` (`generated` ones are filled by the system) and `info` implementation constraints |
 | `EVENT` elements after the Command | the facts recorded; these Events **close** the item they belong to (automation); each Event's `info` gives implementation constraints |
-| `SCENARIOS` element in the Spec lane, if present | Command scenarios: `name`, `description`, `given`, `when`, `then`, `error` and example data; description supplies test requirements too |
+| `SPECIFICATIONS` element in the Spec lane, if present | Command scenarios: `name`, `description`, `given`, `when`, `then`, `error` and example data; description supplies test requirements too |
 | Translation only: the Integration-lane element | the external Event/Read Model: its fields are the source data; the lane's `info` (the system, how it reaches us: format, delivery, ordering, retention, authentication) and the element's `info` bind the code; if required information is missing, stop and report it |
 
 ## Step 4 — Implement (neutral part)

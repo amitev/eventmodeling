@@ -27,7 +27,7 @@ Top-to-bottom order below; multiple lanes per type allowed. **Retain ≥1 Actor,
 | `INTERACTION` | COMMAND, READ_MODEL | Incoming business intent or outgoing query result |
 | `EVENT` | EVENT | Recorded fact in system/entity's own story |
 | `INTEGRATION` | EVENT, READ_MODEL | Optional. Facts and views of external systems |
-| `SPEC` | SCENARIOS, NOTES | Slice's GWT scenarios/notes; **at most one element per Cell** |
+| `SPEC` | SPECIFICATIONS, NOTES | Slice's GWT scenarios/notes; **at most one element per Cell** |
 
 Types/allowed elements also in `GET /api/model/rules`; table defines membership, not placement.
 
@@ -43,7 +43,7 @@ Types/allowed elements also in `GET /api/model/rules`; table defines membership,
 
 A **slice** is a vertical band across all lanes: thinnest behavior cut, one Command or one Read Model view, never combined outside automation/translation. Slices communicate **only via Events**, except consecutive state-read reuse below.
 
-Board derives **type**, never user-selected; ignores SCENARIOS/NOTES, counts copies as original type:
+Board derives **type**, never user-selected; ignores SPECIFICATIONS/NOTES, counts copies as original type:
 
 ```
 state change = SCREEN? → COMMAND → EVENT(s)                    only Screen, Command and Event, at least a Command and an Event
@@ -149,7 +149,7 @@ The new slice may contain only a Screen and still be state read. Do not add a Re
 
 ## Linked Copies
 
-**Linked copy**: `copyOf` original id; same type, mirrors element in another slice/Chapter. All types except Scenarios/Notes; copy of copy resolves original.
+**Linked copy**: `copyOf` original id; same type, mirrors element in another slice/Chapter. All types except Specifications/Notes; copy of copy resolves original.
 - **Keep arrows within Chapter** (recommendation, not enforced): cross-Chapter dependency uses local copy, never direct arrow (`em-connections`, Across Chapters).
 - Never duplicate another lane's recorded fact under unlinked identity: connect forward to original or use copy.
 - When another occurrence is needed, repeated Read Model/Screen definitions **must be linked copies of one canonical original**. Check consecutive state-read reuse first; search and resolve copies before creating an element. Never create an independent duplicate merely to connect a later Event.

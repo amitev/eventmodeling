@@ -6,7 +6,7 @@ test('only Screens, Events and Read Models can be copied', () => {
   for (const kind of ['screen', 'event', 'read_model']) {
     assert.equal(isCopyableKind(kind), true);
   }
-  for (const kind of ['command', 'processor', 'notes', 'scenarios']) {
+  for (const kind of ['command', 'processor', 'notes', 'specifications']) {
     assert.equal(isCopyableKind(kind), false);
   }
 });
@@ -38,7 +38,7 @@ test('copy picker offers Events across Chapters in the destination Context only'
 });
 
 test('copy picker excludes noncopyable kinds and handles missing destination lanes', () => {
-  for (const kind of ['command', 'processor', 'notes', 'scenarios']) {
+  for (const kind of ['command', 'processor', 'notes', 'specifications']) {
     for (const type of ['actor', 'interaction', 'event', 'integration', 'spec']) {
       assert.equal(canCopyToLane(element(kind), lane(type)), false);
     }

@@ -808,6 +808,10 @@ function applyContent(el, p) {
     only('markdown', ['NOTES']);
     setOptional(el, 'markdown', p.markdown);
   }
+  if ('businessRules' in p) {
+    only('businessRules', ['SPECIFICATIONS']);
+    setOptional(el, 'businessRules', p.businessRules);
+  }
   if ('color' in p) {
     only('color', ['NOTES']);
     if (p.color !== null && !NOTE_COLORS.includes(p.color)) throw bad(`color must be one of ${NOTE_COLORS.join(', ')}, or null for white`);
@@ -836,7 +840,7 @@ function applyContent(el, p) {
 }
 
 const INSTANCE_CONTENT = ['selectedView', 'viewHighlights', 'viewMovieStripExclusions'];
-const CONTENT = ['name', 'info', 'icon', 'isList', 'views', ...INSTANCE_CONTENT, 'markdown', 'color', 'fields'];
+const CONTENT = ['name', 'info', 'icon', 'isList', 'views', ...INSTANCE_CONTENT, 'markdown', 'color', 'fields', 'businessRules'];
 
 function laneOf(chapter, id, type) {
   const lane = chapter.lanes.find((l) => l.id === id);
@@ -870,7 +874,7 @@ function createElement(model, { body: b }) {
       x: 0,
       connectsTo: [],
       ...(p.type === 'PROCESSOR' ? { icon: DEFAULT_PROCESSOR_ICON } : {}),
-      ...(p.type === 'SCENARIOS' ? { scenarios: [] } : {}),
+      ...(p.type === 'SPECIFICATIONS' ? { scenarios: [] } : {}),
     };
     applyContent(el, p);
     if (el.type === 'SCREEN' && !el.views?.length) el.views = [{ id: newId(ix), name: 'Default' }];
@@ -912,7 +916,7 @@ function patchElement(model, { params, body: b }) {
     const target = referenced(ix.slices, p.slice, 'slice');
     const lane = laneOf(target.chapter, p.lane, el.type);
     if (target.chapter !== chapter) {
-      if (el.type === 'SCENARIOS') throw new HttpError(409, 'A Scenarios element cannot move to another Chapter');
+      if (el.type === 'SPECIFICATIONS') throw new HttpError(409, 'A Specifications element cannot move to another Chapter');
       removeScenariosUsing(model, el.id);
     } else if (el.type === 'READ_MODEL' && target.slice !== slice) {
       removeScenariosUsing(model, el.id, true);
@@ -957,7 +961,7 @@ function connection(model, b) {
   let target = referenced(ix.elements, to, 'element').element;
   if (source === target) throw bad('An element cannot connect to itself (R4.6)');
   if (UNCONNECTABLE.includes(source.type) || UNCONNECTABLE.includes(target.type)) {
-    throw bad('A Scenarios or Notes element cannot be connected (R4.7)');
+    throw bad('A Specifications or Notes element cannot be connected (R4.7)');
   }
   if (!FLOWS_TO[source.type]?.includes(target.type)) {
     if (!FLOWS_TO[target.type]?.includes(source.type)) throw bad(`A ${source.type} and a ${target.type} cannot be connected (R4.7)`);
@@ -1066,7 +1070,7 @@ function createScenario(model, { params, body: b }) {
   const p = body(b, [...SCENARIO_KEYS, 'index']);
   const ix = index(model);
   const { chapter, slice, element } = found(ix.elements, params.id, 'element');
-  if (element.type !== 'SCENARIOS') throw bad(`A ${element.type} element has no scenarios`);
+  if (element.type !== 'SPECIFICATIONS') throw bad(`A ${element.type} element has no scenarios`);
   const scenario = { id: newId(ix), name: '', description: '', given: [], when: null, then: [], error: null };
   text(p.name, 'name');
   applyScenario(ix, chapter, slice, scenario, p);
@@ -1184,7 +1188,7 @@ function sliceSummary(ix, id) {
         ...(FIELD_HOLDERS.includes(e.type) ? { fields: (definition.fields ?? []).map((f) => f.name) } : {}),
         ...(e.type === 'READ_MODEL' ? { isList: definition.isList === true } : {}),
         ...(e.type === 'SCREEN' ? viewSummary(definition) : {}),
-        ...(e.type === 'SCENARIOS' ? { scenarios: e.scenarios.map((s) => ({
+        ...(e.type === 'SPECIFICATIONS' ? { scenarios: e.scenarios.map((s) => ({
           id: s.id,
           name: s.name,
           given: s.given.map((entry) => entry.element),
@@ -1248,7 +1252,7 @@ function ops(model, { body: b }) {
 }
 
 const ELEMENT_KEYS = ['name', 'info', 'icon', 'isList', 'views', 'views.meta', 'selectedView', 'viewHighlights', 'viewMovieStripExclusions',
-  'markdown', 'color', 'fields', 'lane', 'x', 'connectsTo', 'copyOf', 'scenarios'];
+  'markdown', 'color', 'fields', 'lane', 'x', 'connectsTo', 'copyOf', 'scenarios', 'businessRules'];
 
 // `only` lists element keys to return, with `id` and `type` always; `views.meta` is `views` without HTML.
 function getElement(model, { params, query }) {

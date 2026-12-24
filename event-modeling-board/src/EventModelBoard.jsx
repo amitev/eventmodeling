@@ -372,7 +372,7 @@ function Board() {
   const hiddenChapters = useMemo(() => new Set(hiddenKey ? hiddenKey.split('|') : []), [hiddenKey]);
   const isHidden = useCallback(
     (n) => hiddenChapters.has(n.id) || hiddenChapters.has(n.parentId) ||
-      (overview && n.type === 'sticky' && ['scenarios', 'notes'].includes(n.data.kind)),
+      (overview && n.type === 'sticky' && ['specifications', 'notes'].includes(n.data.kind)),
     [hiddenChapters, overview]
   );
   const hoveredElementEdge = edges.find((edge) => edge.id === hoveredElementEdgeId);
@@ -509,6 +509,7 @@ function Board() {
   // The Chapter, lane or slice whose info is being edited.
   const [infoId, setInfoId] = useState(null);
   const [infoReading, setInfoReading] = useState(false); // the info panel opens in read mode
+  const [businessRulesId, setBusinessRulesId] = useState(null);
   // The Context whose info is being edited (toolbar button).
   const [contextInfoId, setContextInfoId] = useState(null);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -542,12 +543,12 @@ function Board() {
   // The Screen whose HTML mockup is being edited.
   const [htmlId, setHtmlId] = useState(null);
   const [htmlReading, setHtmlReading] = useState(false); // the popup opens in preview mode
-  // The Scenarios element whose scenarios are shown in the read-only view.
+  // The Specifications element whose scenarios are shown in the read-only view.
   const [scenariosViewId, setScenariosViewId] = useState(null);
   // The Chapter whose movie strip is open.
   const [movieId, setMovieId] = useState(null);
   const scenarioOpen = useRef(false);
-  scenarioOpen.current = !!scenarioEdit || !!infoId || !!contextInfoId || globalInfoOpen || !!fieldsId || !!htmlId || !!scenariosViewId || !!movieId;
+  scenarioOpen.current = !!scenarioEdit || !!infoId || !!businessRulesId || !!contextInfoId || globalInfoOpen || !!fieldsId || !!htmlId || !!scenariosViewId || !!movieId;
   // The search box (R1e): whether it is open, and a counter that refocuses it on Ctrl+F.
   const [search, setSearch] = useState({ open: false, tick: 0, copyCell: null });
   const modalOpen = useRef(false);
@@ -681,6 +682,7 @@ function Board() {
     }
   };
   const infoNode = nodes.find((n) => n.id === infoId);
+  const businessRulesNode = nodes.find((n) => n.id === businessRulesId && n.data.kind === 'specifications');
   // A Notes element keeps its Markdown in `markdown`; Chapters, lanes and slices in `info`.
   const infoField = infoNode?.data.kind === 'notes' ? 'markdown' : 'info';
   const saveInfo = (text) => {
@@ -693,6 +695,19 @@ function Board() {
       })
     );
     setInfoId(null);
+  };
+  const saveBusinessRules = (text) => {
+    const value = text.trim() ? text : '';
+    setNodes((ns) =>
+      ns.map((n) => {
+        if (n.id !== businessRulesId) return n;
+        const data = { ...n.data };
+        if (value) data.businessRules = value;
+        else delete data.businessRules;
+        return { ...n, data };
+      })
+    );
+    setBusinessRulesId(null);
   };
   // Saves the fields of the open element and copies the new ones it was asked to propagate
   // down the chain, as one undo step.
@@ -1378,6 +1393,7 @@ function Board() {
         setInfoReading(true);
         setInfoId(id);
       },
+      openBusinessRules: (id) => !overview && setBusinessRulesId(id),
       openFields: (id) => !overview && setFieldsId(id),
       openModelingTask: (id) => latest.current.openModelingTask(id),
       openHtml: (id) => {
@@ -1666,7 +1682,7 @@ function Board() {
             type: 'sticky',
             parentId: slice.parentId,
             position: pos,
-            data: { kind, name: '', ...(kind === 'screen' && !copyOf ? { views: [{ id: viewId, name: 'Default' }] } : {}), ...(kind === 'processor' && !copyOf ? { icon: DEFAULT_PROCESSOR_ICON } : {}), ...(copyOf ? { copyOf } : {}), ...(kind === 'scenarios' ? { scenarios: [] } : {}) },
+            data: { kind, name: '', ...(kind === 'screen' && !copyOf ? { views: [{ id: viewId, name: 'Default' }] } : {}), ...(kind === 'processor' && !copyOf ? { icon: DEFAULT_PROCESSOR_ICON } : {}), ...(copyOf ? { copyOf } : {}), ...(kind === 'specifications' ? { scenarios: [] } : {}) },
           },
         ],
         only
@@ -1766,7 +1782,7 @@ function Board() {
   };
 
   cellKeys.current = (e) => {
-    if (cellMenu || modelingTarget || infoId || helpOpen || scenarioEdit || fieldsId || htmlId || scenariosViewId || movieId) return;
+    if (cellMenu || modelingTarget || infoId || businessRulesId || helpOpen || scenarioEdit || fieldsId || htmlId || scenariosViewId || movieId) return;
     const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
     if (step && !selectedCell && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey &&
         !contextInfoId && !globalInfoOpen && !tasksOpen && !buildQueueOpen && !search.open &&
@@ -1795,12 +1811,12 @@ function Board() {
     // Ctrl+←/→ moves the slice.
     const moveKey =
       e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight');
-    // 1 ... 9 open the scenario of that place in the selected Scenarios element.
+    // 1 ... 9 open the scenario of that place in the selected Specifications element.
     if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && /^[1-9]$/.test(e.key)) {
       const el = e.target;
       if (el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
       const selected = getNodes().filter((n) => n.selected);
-      const scenario = selected.length === 1 && selected[0].data.kind === 'scenarios' ? selected[0].data.scenarios[Number(e.key) - 1] : null;
+      const scenario = selected.length === 1 && selected[0].data.kind === 'specifications' ? selected[0].data.scenarios[Number(e.key) - 1] : null;
       if (scenario) {
         e.preventDefault();
         setScenarioEdit({ nodeId: selected[0].id, scenarioId: scenario.id });
@@ -1831,7 +1847,7 @@ function Board() {
     if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     if (e.key.toLowerCase() === 'i' && !e.shiftKey) {
       const selected = getNodes().filter((n) => n.selected);
-      if (selected.length === 1 && selected[0].type === 'sticky' && selected[0].data.kind !== 'notes' && selected[0].data.kind !== 'scenarios' && !selected[0].data.copyOf) {
+      if (selected.length === 1 && selected[0].type === 'sticky' && selected[0].data.kind !== 'notes' && selected[0].data.kind !== 'specifications' && !selected[0].data.copyOf) {
         e.preventDefault();
         setInfoReading(false);
         setInfoId(selected[0].id);
@@ -1849,7 +1865,7 @@ function Board() {
     const hk = e.key.toLowerCase();
     if (hk === 'v' && !e.shiftKey) {
       const selected = getNodes().filter((n) => n.selected);
-      if (selected.length === 1 && selected[0].data.kind === 'scenarios') {
+      if (selected.length === 1 && selected[0].data.kind === 'specifications') {
         e.preventDefault();
         setScenariosViewId(selected[0].id);
         return;
@@ -1893,7 +1909,7 @@ function Board() {
     }
     if (e.key.toLowerCase() === 'a' && !e.shiftKey) {
       const selected = getNodes().filter((n) => n.selected);
-      if (selected.length === 1 && selected[0].data.kind === 'scenarios') {
+      if (selected.length === 1 && selected[0].data.kind === 'specifications') {
         e.preventDefault();
         setScenarioEdit({ nodeId: selected[0].id, scenarioId: null });
       }
@@ -1985,7 +2001,7 @@ function Board() {
       const first = (membersOf(ns).get(selectedCell.sliceId) ?? [])
         .filter((n) => {
           const mid = n.position.y + stickyH(n) / 2;
-          return !n.data.copyOf && !['scenarios', 'notes'].includes(n.data.kind) && lane && mid >= lane.position.y && mid < lane.position.y + lane.data.height;
+          return !n.data.copyOf && !['specifications', 'notes'].includes(n.data.kind) && lane && mid >= lane.position.y && mid < lane.position.y + lane.data.height;
         })
         .sort((a, b) => a.position.x - b.position.x)[0];
       if (first) {
@@ -2463,7 +2479,7 @@ function Board() {
           autoPanOnNodeDrag={false}
           disableKeyboardA11y
           snapGrid={[20, 20]}
-          deleteKeyCode={overview || scenarioEdit || fieldsId || htmlId || screenInfo || scenariosViewId || movieId || selectedCell || cellMenu || modelingTarget ? null : ['Backspace', 'Delete']}
+          deleteKeyCode={overview || scenarioEdit || fieldsId || htmlId || screenInfo || scenariosViewId || businessRulesId || movieId || selectedCell || cellMenu || modelingTarget ? null : ['Backspace', 'Delete']}
           onBeforeDelete={async ({ nodes: doomed }) => confirmCopies(getNodes(), new Set(doomed.map((n) => n.id)))}
         >
           <CellHighlight cell={overview ? null : selectedCell} />
@@ -2654,6 +2670,16 @@ function Board() {
           initial={infoNode.data[infoField] ?? ''}
           onSave={saveInfo}
           onCancel={() => setInfoId(null)}
+        />
+      )}
+      {businessRulesNode && (
+        <InfoDialog
+          key={`business-rules-${businessRulesNode.id}`}
+          title="Business rules"
+          editorLabel="Business rules"
+          initial={businessRulesNode.data.businessRules ?? ''}
+          onSave={saveBusinessRules}
+          onCancel={() => setBusinessRulesId(null)}
         />
       )}
       {contextInfo && (

@@ -40,11 +40,11 @@ After reporting findings, offer Tasks; skip if none.
 | `/revision` | `{ revision }` |
 | `/events` | SSE `data: {"revision":"…"}` on connect/server changes, not manual file edits |
 | `/rules` | `{ elementTypes, laneTypes: [{ type, label, takes }], connections: [{ from, to }], laneColors, noteColors, fieldTypes, fieldFlags }` |
-| `/outline?context=` | Contexts → Chapters `{ id, name, x, y, connectsTo, lanes: [{ id, name, type }], slices: [{ id, name, type, flowEnd?, informational?, width, elements: [{ id, type, name, lane, x, copyOf?, connectsTo }] }] }`. Optional Context id filter; excludes `html`, `url`, `fields`, `info`, `markdown`, scenarios; copies use original names |
+| `/outline?context=` | Contexts → Chapters `{ id, name, x, y, connectsTo, lanes: [{ id, name, type }], slices: [{ id, name, type, flowEnd?, informational?, width, elements: [{ id, type, name, lane, x, copyOf?, connectsTo }] }] }`. Optional Context id filter; excludes `html`, `url`, `fields`, `info`, `markdown`, `businessRules`, scenarios; copies use original names |
 | `/outline?detail=chapters&context=` | Context `{ id, name, chapters }`; Chapter `{ id, name, x, y }`. Same filter; default `detail=full` |
 | `/search?q=&type=&context=` | `[{ id, type, name, chapterId, sliceId, lane }]`; `q`: case-insensitive name substring; `type`: element type; `context`: Context id |
 | `/chapters/:id?screenContent=&slice=` | No `slice` query: stored Chapter. With `slice=<sliceId>`: `{ chapter, context, globalInfo, slices }`; `chapter` includes lanes, `context` excludes tasks, `globalInfo` = global info (`""` when empty), `slices` contains only requested slice (404 if absent). `screenContent=false` omits Screen `html` |
-| `/elements/:id?only=` | Stored element, copy's own entry. `only`: comma list of element keys (`name`, `info`, `icon`, `isList`, `views`, `views.meta`, `selectedView`, `viewHighlights`, `markdown`, `color`, `fields`, `lane`, `x`, `connectsTo`, `copyOf`, `scenarios`) returns `id`, `type` and those keys; `views.meta` = `views: [{ id, name, hasHtml, hasUrl, url?, isFigmaDesign }]`, no HTML |
+| `/elements/:id?only=` | Stored element, copy's own entry. `only`: comma list of element keys (`name`, `info`, `icon`, `isList`, `views`, `views.meta`, `selectedView`, `viewHighlights`, `markdown`, `color`, `fields`, `lane`, `x`, `connectsTo`, `copyOf`, `scenarios`, `businessRules`) returns `id`, `type` and those keys; `views.meta` = `views: [{ id, name, hasHtml, hasUrl, url?, isFigmaDesign }]`, no HTML |
 | `/tasks?context=` | `[{ context, id, title, description, status, chapter }]`; omitted filter = all Contexts. Context order, then creation order |
 | `/tasks/:id` | Stored task `{ id, title, description, status, chapter }` |
 | `/contexts/:id?screenContent=` | `application/yaml`: one `---` document/Chapter, sorted by `x`, `y`, `id`; empty if none. Default `screenContent=true`; `false` omits Screen `html` |
@@ -75,7 +75,7 @@ Unknown body keys/ids: 400; unknown path ids: 404. Board-pull validation. Return
 | `DELETE /elements/:id` | | Deletes linked copies, arrows, scenarios using it; `{ removed: { elements, scenarios } }` |
 | `POST /connections` | `{ from, to }` | Either element order; flow rules set direction. Invalid/repeated pair: 400. Copies source fields |
 | `DELETE /connections` | `{ from, to }` | Either order; 404 if not connected |
-| `POST /elements/:id/scenarios` | `{ name, description?, given?, when?, then?, error?, index? }` | Requires `SCENARIOS` element |
+| `POST /elements/:id/scenarios` | `{ name, description?, given?, when?, then?, error?, index? }` | Requires `SPECIFICATIONS` element |
 | `PATCH /scenarios/:id` | Same fields | |
 | `DELETE /scenarios/:id` | | `{ removed }` |
 | `POST /scenarios/:id/copy` | | Insert after original |
@@ -86,22 +86,22 @@ Unknown body keys/ids: 400; unknown path ids: 404. Board-pull validation. Return
 ### Elements
 
 `POST /elements`:
-- New: `{ slice, lane, type, name?, info?, isList?, views?, selectedView?, viewHighlights?, markdown?, color?, fields?, x?, autoConnect? }`.
+- New: `{ slice, lane, type, name?, info?, isList?, views?, selectedView?, viewHighlights?, markdown?, color?, fields?, businessRules?, x?, autoConnect? }`.
 - New original Screen: omitted/empty/null Views creates one empty `Default` View with fresh id; supplied non-empty Views stay. No default on copies or PATCH.
-- Copy: `{ slice, lane, copyOf, selectedView?, viewHighlights?, x?, autoConnect? }`; original cannot be copy/`SCENARIOS`/`NOTES`.
+- Copy: `{ slice, lane, copyOf, selectedView?, viewHighlights?, x?, autoConnect? }`; original cannot be copy/`SPECIFICATIONS`/`NOTES`.
 - Lane: same Chapter as slice, accepts type (`/rules`); `SPEC`: one element/slice.
-- Type-only keys: `SCREEN`: `views`, `selectedView`, `viewHighlights`; `NOTES`: `markdown`, `color` (`red`, `green`, `yellow`); `READ_MODEL`: `isList`. No `info`/`name` on `SCENARIOS`/`NOTES`. `fields`: `SCREEN`, `COMMAND`, `EVENT`, `READ_MODEL` only.
+- Type-only keys: `SCREEN`: `views`, `selectedView`, `viewHighlights`; `NOTES`: `markdown`, `color` (`red`, `green`, `yellow`); `READ_MODEL`: `isList`; `SPECIFICATIONS`: `businessRules` (non-empty Markdown; empty or `null` removes it). Neither `SPECIFICATIONS` nor `NOTES` has `info`; Notes may have an editable name, while Specifications has no visible title. `fields`: `SCREEN`, `COMMAND`, `EVENT`, `READ_MODEL` only.
 - `views`: ordered `[{ id, name, info?, html?, url?, isFigmaDesign? }]`; unique nonempty ids per Screen and trimmed case-insensitive names. View `info`: nonblank Markdown shared with copies, separate from Screen info; omit to remove. Empty content allowed; URL must be HTTP(S); `isFigmaDesign` is boolean, default `false`. HTML takes precedence; URL is fallback when HTML is blank. First is default; `selectedView` optionally names another. PATCH replaces whole list; preserve unrequested Views and their properties. `[]`/`null` removes all. Top-level `html`, `url`, `highlights` are rejected; no legacy migration.
 - `viewHighlights`: `{ "<view id>": [{ id: "customer-name", color: "blue" }] }`; prefer unique nonempty HTML ids, else `{ path: "body/form[1]/input[2]", color: "blue" }`. Exactly one target key/entry; no duplicate targets/extra keys. Lane colours except `none`; omit empty lists/object, `{}`/`null` removes all. Invalid colour/target/view: 400. Copies own selection/highlights. Across Contexts, edits clear affected targets only in changed Views; id targets survive while unique. Deleting Views clears their selection/highlights. Response `clearedHighlights?`: affected Screen ids. Explicit state applies after clearing; formatting/text edits preserve selections.
 - `isList`: list result shape/code-generation hint, default `false`; `true` stores, `false`/`null` removes, other values: 400. Fields describe one result item; field `list` marks collection-valued attributes. Query Then examples must match the flag.
-- `x`: offset from slice left, ≥40 (≥20 for `SCENARIOS`/`NOTES`); omitted: board placement. Slice grows as needed.
+- `x`: offset from slice left, ≥40 (≥20 for `SPECIFICATIONS`/`NOTES`); omitted: board placement. Slice grows as needed.
 - Default `autoConnect=true`: Screen→Command, Command→Event, Read Model→Screen, Event→Read Model.
 - `fields`: `[{ name, type?, list?, id?, optional?, generated?, pii?, technical?, fields? }]`; defaults: type `string`, flags `false`; `object` nests `fields`.
 
-`PATCH /elements/:id`: `{ name?, info?, isList?, views?, selectedView?, viewHighlights?, markdown?, color?, fields?, slice?, lane?, x? }`.
+`PATCH /elements/:id`: `{ name?, info?, isList?, views?, selectedView?, viewHighlights?, markdown?, color?, fields?, businessRules?, slice?, lane?, x? }`.
 - `null` removes optional field.
 - `isList`: POST rules; read from element/Chapter content, not outline/search; copies use original's value.
-- Move: `slice` + `lane` together, even across Chapters; deletes scenarios using element. `SCENARIOS` cannot change Chapter.
+- Move: `slice` + `lane` together, even across Chapters; deletes scenarios using element. `SPECIFICATIONS` cannot change Chapter.
 - Copies accept only `slice`, `lane`, `x`, Screen `selectedView`/`viewHighlights`; otherwise 409 naming original.
 
 ### Scenario data
@@ -137,7 +137,7 @@ Push list, then each Context; pass previous `ETag` as next `If-Match` (required)
 |---|---|
 | 400 | Invalid body/value or board-rule violation |
 | 404 | Unknown path id (or missing connection/slice as noted) |
-| 409 | Forbidden model change: Default deletion, last required lane/slice, linked-copy fields, `SCENARIOS` Chapter move, file-name collision |
+| 409 | Forbidden model change: Default deletion, last required lane/slice, linked-copy fields, `SPECIFICATIONS` Chapter move, file-name collision |
 | 412 | Stale `If-Match` |
 | 422 | Invalid stored model |
 | 428 | Push missing `If-Match` |

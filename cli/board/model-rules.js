@@ -19,7 +19,7 @@ export const LANE_TYPES = {
   INTERACTION: { label: 'Interaction', takes: ['COMMAND', 'READ_MODEL'] },
   EVENT: { label: 'Event', takes: ['EVENT'] },
   INTEGRATION: { label: 'Integration', takes: ['EVENT', 'READ_MODEL'] },
-  SPEC: { label: 'Spec', takes: ['SCENARIOS', 'NOTES'] },
+  SPEC: { label: 'Spec', takes: ['SPECIFICATIONS', 'NOTES'] },
 };
 export const LANE_ORDER = Object.keys(LANE_TYPES);
 export const REQUIRED_LANES = ['ACTOR', 'INTERACTION'];
@@ -34,11 +34,11 @@ export const KINDS = {
   READ_MODEL: { w: 160, pad: SLICE_PADDING },
   EVENT: { w: 160, pad: SLICE_PADDING },
   PROCESSOR: { w: 160, pad: SLICE_PADDING },
-  SCENARIOS: { w: 280, pad: SLICE_PADDING / 2 },
+  SPECIFICATIONS: { w: 280, pad: SLICE_PADDING / 2 },
   NOTES: { w: 280, pad: SLICE_PADDING / 2 },
 };
 export const ELEMENT_TYPES = Object.keys(KINDS);
-export const UNCONNECTABLE = ['SCENARIOS', 'NOTES'];
+export const UNCONNECTABLE = ['SPECIFICATIONS', 'NOTES'];
 export const FIELD_HOLDERS = ['SCREEN', 'COMMAND', 'EVENT', 'READ_MODEL'];
 
 // Element types an element of each type can point to (R4.7).
@@ -69,7 +69,7 @@ const ID_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789
 // 6 characters of a-zA-Z0-9 from the secure random source (R1.14).
 export const randomId = () => Array.from({ length: 6 }, () => ID_CHARS[randomInt(ID_CHARS.length)]).join('');
 
-// The type of a slice from its elements `{ type, laneType }` (R5b.1); Scenarios and Notes do not count.
+// The type of a slice from its elements `{ type, laneType }` (R5b.1); Specifications and Notes do not count.
 export function sliceType(elements) {
   const flow = elements.filter((e) => !UNCONNECTABLE.includes(e.type));
   const types = new Set(flow.map((e) => e.type));
@@ -111,7 +111,7 @@ const KEYS = {
   chapter: ['id', 'name', 'info', 'context', 'x', 'y', 'connectsTo', 'lanes', 'slices'],
   lane: ['id', 'name', 'type', 'info', 'color'],
   slice: ['id', 'name', 'updatedAt', 'info', 'flowEnd', 'informational', 'type', 'width', 'connectsTo', 'elements'],
-  element: ['id', 'type', 'lane', 'name', 'info', 'icon', 'isList', 'views', 'selectedView', 'viewHighlights', 'viewMovieStripExclusions', 'markdown', 'color', 'fields', 'x', 'connectsTo', 'scenarios'],
+  element: ['id', 'type', 'lane', 'name', 'info', 'icon', 'isList', 'views', 'selectedView', 'viewHighlights', 'viewMovieStripExclusions', 'markdown', 'color', 'fields', 'x', 'connectsTo', 'scenarios', 'businessRules'],
   copy: ['id', 'type', 'lane', 'copyOf', 'selectedView', 'viewHighlights', 'viewMovieStripExclusions', 'x', 'connectsTo'],
   scenario: ['id', 'name', 'description', 'given', 'when', 'then', 'error'],
   field: ['name', 'type', 'list', 'id', ...FIELD_FLAGS, 'inheritedFrom', 'fields'],
@@ -365,14 +365,14 @@ export function validateModel({ info, contexts, chapters }) {
         if (isCopy) {
           if (UNCONNECTABLE.includes(e.type)) fail(`${ep}.copyOf`, `a ${e.type} element cannot be a copy`);
           copies.push({ path: `${ep}.copyOf`, id: e.copyOf, type: e.type });
-          for (const k of ['name', 'info', 'icon', 'isList', 'views', 'markdown', 'color', 'fields']) {
+          for (const k of ['name', 'info', 'icon', 'isList', 'views', 'markdown', 'color', 'fields', 'businessRules']) {
             if (e[k] !== undefined) fail(`${ep}.${k}`, 'a linked copy has no content of its own');
           }
         } else if (typeof e.name !== 'string') {
           fail(`${ep}.name`, 'must be a text');
         }
         if (e.info !== undefined && (!isText(e.info) || UNCONNECTABLE.includes(e.type))) {
-          fail(`${ep}.info`, 'must be a non-empty text, not for a scenarios or notes element');
+          fail(`${ep}.info`, 'must be a non-empty text, not for a specifications or notes element');
         }
         if (e.icon !== undefined && (e.type !== 'PROCESSOR' || !PROCESSOR_ICONS.includes(e.icon))) {
           fail(`${ep}.icon`, `must be one of ${PROCESSOR_ICONS.join(', ')} for a processor`);
@@ -389,6 +389,9 @@ export function validateModel({ info, contexts, chapters }) {
         if (e.views !== undefined) validateViews(e.views, fail, `${ep}.views`);
         if (e.markdown !== undefined && (!isText(e.markdown) || e.type !== 'NOTES')) {
           fail(`${ep}.markdown`, 'only a notes element can have markdown, not empty');
+        }
+        if (e.businessRules !== undefined && (!isText(e.businessRules) || e.type !== 'SPECIFICATIONS')) {
+          fail(`${ep}.businessRules`, 'only a specifications element can have non-empty business rules');
         }
         if (e.color !== undefined && (e.type !== 'NOTES' || !NOTE_COLORS.includes(e.color))) {
           fail(`${ep}.color`, `only a notes element has a color: ${NOTE_COLORS.join(', ')}`);
@@ -407,7 +410,7 @@ export function validateModel({ info, contexts, chapters }) {
         if (!Array.isArray(e.connectsTo)) fail(`${ep}.connectsTo`, 'must be a list');
         links.push({ owner: e.id, kind: 'element', path: `${ep}.connectsTo`, ids: e.connectsTo });
         elements.set(e.id, { chapter: c.id, slice: s.id, type: e.type, copy: isCopy, element: e, path: ep });
-        if (e.type === 'SCENARIOS') {
+        if (e.type === 'SPECIFICATIONS') {
           if (!Array.isArray(e.scenarios)) fail(`${ep}.scenarios`, 'must be a list');
           e.scenarios.forEach((sc, k) => {
             const scp = `${ep}.scenarios[${k}]`;
@@ -434,7 +437,7 @@ export function validateModel({ info, contexts, chapters }) {
             if (sc.error !== null && sc.then.length) fail(`${scp}.error`, 'must be null when "then" is not empty');
           });
         } else if (e.scenarios !== undefined) {
-          fail(`${ep}.scenarios`, 'only a scenarios element has scenarios');
+          fail(`${ep}.scenarios`, 'only a specifications element has scenarios');
         }
       });
     });
@@ -490,7 +493,7 @@ export function validateModel({ info, contexts, chapters }) {
       if (t === chapter) fail(p, 'a slice cannot connect to its own chapter');
       if (used.get(t) !== kind) fail(p, `no ${kind} with id "${t}"`);
       if (kind === 'element' && (UNCONNECTABLE.includes(elements.get(owner).type) || UNCONNECTABLE.includes(elements.get(t).type))) {
-        fail(p, 'a scenarios or notes element cannot be connected');
+        fail(p, 'a specifications or notes element cannot be connected');
       }
       if (seen.has(t)) fail(p, `id "${t}" is listed twice`);
       seen.add(t);

@@ -48,12 +48,12 @@ export function StickyNode({ id, data, selected }) {
     return (compactKind || emptyScreen) && s.transform[2] < compactThreshold;
   });
   const lowZoom = useBoardStore((s) => s.transform[2] <= LOW_ZOOM_THRESHOLD);
-  // The shown width: Scenarios and Notes stretch to fill the slice when alone in their Cell.
+  // The shown width: Specifications and Notes stretch to fill the slice when alone in their Cell.
   const width = useBoardStore((s) => {
     const me = s.nodeLookup.get(id);
     return me && KINDS[data.kind]?.stretch ? chapterStretchWidths(s, me.parentId).get(id) ?? kindW(data.kind) : kindW(data.kind);
   });
-  const { titleEditId, clearTitleEdit, editScenario, viewScenarios, newScenarioId, openInfo, openHtml, viewHtml, readInfo, goToOriginal, overview, screenHoverZoom } = useContext(BoardActions);
+  const { titleEditId, clearTitleEdit, editScenario, viewScenarios, openBusinessRules, newScenarioId, openInfo, openHtml, viewHtml, readInfo, goToOriginal, overview, screenHoverZoom } = useContext(BoardActions);
   useEffect(() => {
     if (!screenHoverZoom) {
       clearTimeout(growTimer.current);
@@ -138,7 +138,7 @@ export function StickyNode({ id, data, selected }) {
 
   // The toolbar starts with Agent Task, Copy Context and Info, then other actions where they
   // apply. It grows with zoom-in, from 24px buttons up to 28px (R1c.1a). A linked copy
-  // (R3.22) has Screen content/view buttons; Notes and Scenarios have Agent Task and Copy Context.
+  // (R3.22) has Screen content/view buttons; Notes and Specifications have Agent Task and Copy Context.
   const toolbarScale = useBoardStore((s) => Math.min(28 / 24, Math.max(1, s.transform[2])));
   const contentButton = (
     <button
@@ -176,7 +176,7 @@ export function StickyNode({ id, data, selected }) {
     >
       <AgentTaskButton id={id} />
       {copyContextButton}
-      {data.kind !== 'notes' && data.kind !== 'scenarios' && (isCopy ? (
+      {data.kind !== 'notes' && data.kind !== 'specifications' && (isCopy ? (
         <>
           {isScreen && <>{contentButton}{eyeButton}</>}
         </>
@@ -273,10 +273,10 @@ export function StickyNode({ id, data, selected }) {
     </NodeToolbar>
   );
 
-  if (data.kind === 'scenarios') {
+  if (data.kind === 'specifications') {
     return (
       <>
-        <ScenariosCard id={id} data={data} selected={selected} width={width} onEdit={editScenario} onView={viewScenarios} newId={newScenarioId} lowZoom={lowZoom} />
+        <ScenariosCard id={id} data={data} selected={selected} width={width} onEdit={editScenario} onView={viewScenarios} onBusinessRules={openBusinessRules} newId={newScenarioId} lowZoom={lowZoom} />
         {!lowZoom && toolbar}
       </>
     );

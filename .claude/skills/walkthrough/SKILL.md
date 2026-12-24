@@ -18,7 +18,7 @@ Follow [HTTP request rules](../em-board-api.md#http-requests).
 Use the subject named by the person. If there is no subject, ask what flow or planned change they mean; do not guess from the open board or selection. If names match several Contexts or Chapters, ask which one.
 
 1. Read `GET /outline` (or its Context-filtered form) to find relevant Contexts, Chapters, slices, element names and arrows.
-2. Read only the chosen Chapter or slices with `GET /chapters/:id?screenContent=false&slice=<sliceId>`; use `GET /elements/:id` only for needed element details. Read Scenarios and Notes for business rules and context; use element, slice or Chapter `info` only for relevant implementation details.
+2. Read only the chosen Chapter or slices with `GET /chapters/:id?screenContent=false&slice=<sliceId>`; use `GET /elements/:id` only for needed element details. Read Specifications and Notes for business rules and context; use element, slice or Chapter `info` only for relevant implementation details.
 3. Use outline arrows and Event dependencies to follow the flow. Resolve linked copies with `model-navigation`. Do not treat arrows as proof of strict event order or business correctness.
 
 Keep the scope to slices that explain the feature or are needed to understand its impact. Follow upstream for required inputs and downstream for affected Events, views, Screens and Processors. Do not include an unrelated Chapter just because it is nearby. If the flow spans more than about 20 slices, explain that it likely contains multiple features and ask which part to cover first.

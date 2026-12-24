@@ -5,10 +5,10 @@ import { CloseButton } from './CloseButton.jsx';
 
 // Keys that add an element of that type to the selected Cell (R5a.11).
 export const CELL_ADD_KEYS = { s: 'screen', c: 'command', r: 'read_model', q: 'read_model', e: 'event', p: 'processor', n: 'notes' };
-// S adds a Scenarios element instead of a Screen in a Spec lane, which takes no Screen.
-export const kindOfKey = (key, laneType) => (key === 's' && laneType === 'spec' ? 'scenarios' : CELL_ADD_KEYS[key]);
+// S adds a Specifications element instead of a Screen in a Spec lane, which takes no Screen.
+export const kindOfKey = (key, laneType) => (key === 's' && laneType === 'spec' ? 'specifications' : CELL_ADD_KEYS[key]);
 export const hotkeyOf = (kind) =>
-  (kind === 'scenarios' ? ['s'] : Object.keys(CELL_ADD_KEYS).filter((k) => CELL_ADD_KEYS[k] === kind))
+  (kind === 'specifications' ? ['s'] : Object.keys(CELL_ADD_KEYS).filter((k) => CELL_ADD_KEYS[k] === kind))
     .map((k) => k.toUpperCase())
     .join(' / ');
 
@@ -45,7 +45,7 @@ const HOTKEYS = [
       ['Ctrl+← / Ctrl+→', 'Move the slice left / right'],
       ['Shift+I', 'Open the slice info'],
       ['Shift+E', 'Mark / unmark the slice as the end of a flow'],
-      ['S', 'Add a Screen in the Cell (a Scenarios element in a Spec lane)'],
+      ['S', 'Add a Screen in the Cell (a Specifications element in a Spec lane)'],
       ['C', 'Add a Command in the Cell'],
       ['R / Q', 'Add a Read Model in the Cell'],
       ['E', 'Add an Event in the Cell'],
@@ -72,7 +72,7 @@ const HOTKEYS = [
     group: 'Selected element',
     keys: [
       ['Ctrl+click another element', 'Connect using board flow rules; select only the clicked element'],
-      ['I', 'Open element info; Screens open the Info tab (not for Notes, Scenarios or a linked copy)'],
+      ['I', 'Open element info; Screens open the Info tab (not for Notes, Specifications or a linked copy)'],
       ['F', 'Open the fields of a Screen, Command, Event or Read Model (not a linked copy)'],
       ['E', 'Open Screen Content (linked copies: code is read-only)'],
       ['V', 'View Screen views, including linked copies (see also Scenarios, Notes)'],
@@ -81,7 +81,7 @@ const HOTKEYS = [
     ],
   },
   {
-    group: 'Selected Scenarios element',
+    group: 'Selected Specifications element',
     keys: [
       ['A', 'Add a scenario'],
       ['V', 'View the scenarios'],

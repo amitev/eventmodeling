@@ -24,22 +24,22 @@ Read `eventmodeling-core-rules` first (Events, Commands, naming); use `model-nav
 | Query | `{ type: "query", name, readModel, example }`; only in `STATE_READ`; `readModel` is a non-copy Read Model in the same slice |
 | Example | Field-name keys; values: **text** (`"42"`, never JSON number `42`), booleans, lists, nested objects. See [Scenario data](../em-board-api.md#scenario-data) for list output shape and default |
 | Name / description | Name nonempty/nonblank; description free text, may be `""` |
-| Container | `SCENARIOS` in Spec lane; at most one element per slice/lane Cell. No arrows, `name`, `info` or `fields` |
+| Container | `SPECIFICATIONS` in Spec lane; at most one element per slice/lane Cell. No visible title, arrows, `info` or `fields` |
 | Delete / move | Deleting an Event/Command or moving it across Chapters deletes scenarios using it; deleting a Query's Read Model or moving it out of the slice does too |
 
 ## Step 1 — Find the context
 
 1. `GET /rules` once: lane/element types.
 2. Locate the target Command or `STATE_READ` slice's Read Model; retain exact-name matches. Several: ask which, naming Chapters; never guess.
-3. `GET /outline`: Chapter lanes/slices/elements (`id`, `type`, `name`, `lane`, `copyOf?`, `connectsTo`). Find the target, all Chapter Events or the Read Model, and existing Scenarios containers.
+3. `GET /outline`: Chapter lanes/slices/elements (`id`, `type`, `name`, `lane`, `copyOf?`, `connectsTo`). Find the target, all Chapter Events or the Read Model, and existing Specifications containers.
 4. `GET /elements/:id` for the target, its Read Model and Events; use `fields` for examples.
 5. For a copied Given Event, keep its id and use the original's name/fields. Other scenario references must use non-copy elements.
 
-## Step 2 — Get a Scenarios element
+## Step 2 — Get a Specifications element
 
-Reuse slice's existing `SCENARIOS`. Otherwise:
+Reuse the slice's existing `SPECIFICATIONS` element. Otherwise:
 1. No `SPEC` lane: **ask**, then add via `chapter-setup`: `POST /chapters/:id/lanes` `{ type: "SPEC", after: "<last Event/Integration lane id>" }`; preserve `/rules` lane order.
-2. `POST /elements` `{ slice, lane: "<Spec lane id>", type: "SCENARIOS" }`. Occupied Cell (Notes/Scenarios): ask, never remove user's element.
+2. `POST /elements` `{ slice, lane: "<Spec lane id>", type: "SPECIFICATIONS" }`. Occupied Cell (Notes/Specifications): ask, never remove the user's element.
 
 ## Step 3 — Design the scenarios (do not invent facts)
 

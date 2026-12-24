@@ -28,12 +28,12 @@ export function pruneScenarios(nodes) {
   const memberMap = membersOf(nodes);
   const removed = [];
   const next = nodes.map((n) => {
-    if (n.type !== 'sticky' || n.data.kind !== 'scenarios') return n;
+    if (n.type !== 'sticky' || n.data.kind !== 'specifications') return n;
     const slice = sliceOf(slices(nodes, n.parentId), n);
     const members = slice ? memberMap.get(slice.id) ?? [] : [];
     const stateRead =
       members.some((member) => member.data.kind === 'read_model') &&
-      members.every((member) => ['read_model', 'screen', 'scenarios', 'notes'].includes(member.data.kind));
+      members.every((member) => ['read_model', 'screen', 'specifications', 'notes'].includes(member.data.kind));
     const kept = n.data.scenarios.filter((s) => {
       const querySource = s.when?.type === 'query' ? byId.get(s.when.readModel) : null;
       const queryOk =
@@ -49,8 +49,8 @@ export function pruneScenarios(nodes) {
   return removed.length ? { nodes: next, removed } : null;
 }
 
-// The Scenarios card of a Scenarios element: its list of scenarios.
-export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId, lowZoom = false }) {
+// The Specifications card: a list of scenarios.
+export function ScenariosCard({ id, data, selected, width, onEdit, onView, onBusinessRules, newId, lowZoom = false }) {
   const { setNodes } = useReactFlow();
   const { hovered, ...hoverHandlers } = useDelayedHover();
   const scenarios = data.scenarios;
@@ -81,7 +81,7 @@ export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId
   return (
     <div className={`sticky scenarios ${selected ? 'selected' : ''}${hovered ? ' hovered' : ''}${lowZoom ? ' low-zoom' : ''}`} style={{ width }} {...hoverHandlers}>
       <div className="scenarios-head">
-        <span>Scenarios</span>
+        <span>Specifications</span>
         <button
           className="scenario-btn nodrag"
           title="Add a scenario (A)"
@@ -90,6 +90,17 @@ export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId
           onClick={() => onEdit(id, null)}
         >
           +
+        </button>
+        <button
+          className="scenario-btn nodrag"
+          title="Business rules"
+          aria-label="Business rules"
+          onDoubleClick={stop}
+          onClick={() => onBusinessRules(id)}
+        >
+          <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.2">
+            <path d="M2.5 1.5h5l4 4v7h-9zM7.5 1.5v4h4M4.5 7.5h5M4.5 9.5h5" />
+          </svg>
         </button>
         <button
           className="notes-eye nodrag"
@@ -158,7 +169,7 @@ export function ScenariosCard({ id, data, selected, width, onEdit, onView, newId
   );
 }
 
-// The read-only view of all scenarios of a Scenarios element: Given, When and Then side by side.
+// The read-only view of all scenarios of a Specifications element: Given, When and Then side by side.
 // `elements` maps an element id to { name, kind }.
 export function ScenariosView({ scenarios, elements, onClose }) {
   const backdrop = useBackdropClose(onClose);

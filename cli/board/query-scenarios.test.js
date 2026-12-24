@@ -50,7 +50,7 @@ const board = () => ({
         },
         {
           id: 'scn001',
-          type: 'SCENARIOS',
+          type: 'SPECIFICATIONS',
           lane: 'lan004',
           name: 'Scenarios',
           scenarios: [{
@@ -100,7 +100,7 @@ const stateChangeBoardWithEventCopy = () => {
       { id: 'evt001', type: 'EVENT', lane: 'lan003', name: 'Order Placed', x: 240, connectsTo: [] },
       {
         id: 'scn001',
-        type: 'SCENARIOS',
+        type: 'SPECIFICATIONS',
         lane: 'lan004',
         name: 'Scenarios',
         scenarios: [{
@@ -131,11 +131,11 @@ const stateChangeBoardWithEventCopy = () => {
 test('board and server classify Screen-only slices as state read without classifying empty or mixed slices', () => {
   for (const [types, expected] of [
     [['SCREEN'], 'STATE_READ'],
-    [['SCREEN', 'SCREEN', 'NOTES', 'SCENARIOS'], 'STATE_READ'],
+    [['SCREEN', 'SCREEN', 'NOTES', 'SPECIFICATIONS'], 'STATE_READ'],
     [['READ_MODEL'], 'STATE_READ'],
     [['READ_MODEL', 'SCREEN'], 'STATE_READ'],
     [[], null],
-    [['NOTES', 'SCENARIOS'], null],
+    [['NOTES', 'SPECIFICATIONS'], null],
     [['SCREEN', 'EVENT'], null],
     [['SCREEN', 'COMMAND', 'EVENT'], 'STATE_CHANGE'],
   ]) {
@@ -182,10 +182,33 @@ test('Query scenarios round-trip and pass server model validation', () => {
 
   const parsed = parseBoard(JSON.stringify(input));
   const output = serialize(parsed.nodes, parsed.edges, parsed.contexts);
-  const storedScenario = output.chapters[0].slices[0].elements.find((element) => element.type === 'SCENARIOS').scenarios[0];
+  const storedScenario = output.chapters[0].slices[0].elements.find((element) => element.type === 'SPECIFICATIONS').scenarios[0];
 
   assert.deepEqual(storedScenario.when, query);
   assert.deepEqual(storedScenario.then, input.chapters[0].slices[0].elements[1].scenarios[0].then);
+});
+
+test('Specifications business rules round-trip and reject other element types', () => {
+  const input = board();
+  const specifications = input.chapters[0].slices[0].elements[1];
+  specifications.businessRules = '# Business rules\n\nRules text.';
+  validateModel(input);
+
+  const parsed = parseBoard(JSON.stringify(input));
+  const output = serialize(parsed.nodes, parsed.edges, parsed.contexts);
+  const saved = output.chapters[0].slices[0].elements.find((element) => element.type === 'SPECIFICATIONS');
+  assert.equal(saved.businessRules, specifications.businessRules);
+
+  const apiModel = board();
+  const patch = findRoute('PATCH', '/elements/scn001');
+  const updated = execute(apiModel, patch, {}, { businessRules: 'Saved rules' });
+  assert.equal(updated.body.businessRules, 'Saved rules');
+  const cleared = execute(apiModel, patch, {}, { businessRules: null });
+  assert.equal('businessRules' in cleared.body, false);
+
+  input.chapters[0].slices[0].elements[0].businessRules = 'Not allowed';
+  assert.throws(() => validateModel(input), /only a specifications element/);
+  assert.throws(() => parseBoard(JSON.stringify(input)), /only a specifications element/);
 });
 
 test('scenario editing accepts Query When and matching Read Model Then', () => {
@@ -233,7 +256,7 @@ test('STATE_READ Given accepts same-Chapter Event copies through import and API 
 
   const parsed = parseBoard(JSON.stringify(input));
   const output = serialize(parsed.nodes, parsed.edges, parsed.contexts);
-  const saved = output.chapters[0].slices[0].elements.find((element) => element.type === 'SCENARIOS').scenarios[0];
+  const saved = output.chapters[0].slices[0].elements.find((element) => element.type === 'SPECIFICATIONS').scenarios[0];
   assert.equal(saved.given[0].element, 'evtcpy');
 
   const create = findRoute('POST', '/elements/scn001/scenarios');
@@ -277,7 +300,7 @@ test('list Read Model Query Then uses result-row examples and allows empty resul
 
   const parsed = parseBoard(JSON.stringify(input));
   const output = serialize(parsed.nodes, parsed.edges, parsed.contexts);
-  const saved = output.chapters[0].slices[0].elements.find((element) => element.type === 'SCENARIOS').scenarios[0];
+  const saved = output.chapters[0].slices[0].elements.find((element) => element.type === 'SPECIFICATIONS').scenarios[0];
   assert.deepEqual(saved.then[0].example, scenario.then[0].example);
 
   const empty = structuredClone(input);

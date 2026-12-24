@@ -134,10 +134,10 @@ export function serialize(nodes, edges, contexts, info = '') {
                 type: n.data.kind.toUpperCase(),
                 lane: lane.id,
                 name: n.data.name ?? '',
-                ...(n.data.info && n.data.kind !== 'scenarios' ? { info: n.data.info } : {}),
+                ...(n.data.info && n.data.kind !== 'specifications' ? { info: n.data.info } : {}),
                 ...(n.data.kind === 'processor' ? { icon: n.data.icon ?? DEFAULT_PROCESSOR_ICON } : {}),
                 ...(n.data.kind === 'read_model' && n.data.isList ? { isList: true } : {}),
-                ...(n.data.kind === 'scenarios' ? { scenarios: n.data.scenarios.map(serializeScenario) } : {}),
+                ...(n.data.kind === 'specifications' ? { scenarios: n.data.scenarios.map(serializeScenario) } : {}),
                 ...(n.data.kind === 'notes' && n.data.markdown ? { markdown: n.data.markdown } : {}),
                 ...(n.data.kind === 'notes' && n.data.color ? { color: n.data.color } : {}),
                 ...(n.data.kind === 'screen' && n.data.views?.length ? { views: n.data.views } : {}),
@@ -147,6 +147,7 @@ export function serialize(nodes, edges, contexts, info = '') {
                 ...(n.data.fields?.length ? { fields: serializeFields(n.data.fields) } : {}),
                 x: n.position.x - sl.position.x,
                 connectsTo: links,
+                ...(n.data.kind === 'specifications' && n.data.businessRules ? { businessRules: n.data.businessRules } : {}),
               };
             }),
         })),
@@ -259,7 +260,7 @@ export function parseBoard(text) {
     kindOf.set(id, kind);
   };
   const links = []; // connectsTo lists to check once every id is known
-  const unconnectable = new Set(); // ids of Scenarios and Notes elements
+  const unconnectable = new Set(); // ids of Specifications and Notes elements
   const elements = new Map(); // element id -> { chapter, type, copy }
   const copies = []; // linked copies' copyOf ids, checked once every element is known
   const references = []; // scenario entries' element ids, checked once every element is known
@@ -511,13 +512,13 @@ export function parseBoard(text) {
       sl.elements.forEach((el, ei) => {
         const ep = `${sp}.elements[${ei}]`;
         exportType(el, ep, Object.keys(KINDS));
-        const isScenarios = isObject(el) && el.type === 'scenarios';
+        const isSpecifications = isObject(el) && el.type === 'specifications';
         const isCopy = isObject(el) && hasKey(el, 'copyOf');
         object(
           el,
-          ['id', 'type', 'lane', isCopy ? 'copyOf' : 'name', 'x', 'connectsTo', ...(isScenarios ? ['scenarios'] : [])],
+          ['id', 'type', 'lane', isCopy ? 'copyOf' : 'name', 'x', 'connectsTo', ...(isSpecifications ? ['scenarios'] : [])],
           ep,
-          isCopy ? ['selectedView', 'viewHighlights', 'viewMovieStripExclusions'] : ['views', 'selectedView', 'viewHighlights', 'viewMovieStripExclusions', 'markdown', 'color', 'info', 'icon', 'isList', 'fields']
+          isCopy ? ['selectedView', 'viewHighlights', 'viewMovieStripExclusions'] : ['views', 'selectedView', 'viewHighlights', 'viewMovieStripExclusions', 'markdown', 'color', 'info', 'icon', 'isList', 'fields', 'businessRules']
         );
         claim(el.id, 'element', at(ep, 'id'));
         if (typeof el.type !== 'string' || !hasKey(KINDS, el.type)) {
@@ -536,13 +537,13 @@ export function parseBoard(text) {
         }
         if (isCopy) {
           string(el.copyOf, at(ep, 'copyOf'));
-          if (el.type === 'scenarios' || el.type === 'notes') fail(at(ep, 'copyOf'), `a ${el.type} element cannot be a copy`);
+          if (el.type === 'specifications' || el.type === 'notes') fail(at(ep, 'copyOf'), `a ${el.type} element cannot be a copy`);
           copies.push({ path: at(ep, 'copyOf'), id: el.copyOf, type: el.type });
         } else {
           string(el.name, at(ep, 'name'));
         }
         optionalInfo(el, ep);
-        if (hasKey(el, 'info') && (el.type === 'notes' || el.type === 'scenarios')) fail(at(ep, 'info'), `a ${el.type} element has no info`);
+        if (hasKey(el, 'info') && (el.type === 'notes' || el.type === 'specifications')) fail(at(ep, 'info'), `a ${el.type} element has no info`);
         if (hasKey(el, 'icon') && (el.type !== 'processor' || !PROCESSOR_ICONS.some((icon) => icon.name === el.icon))) {
           fail(at(ep, 'icon'), 'must be a supported icon name for a processor');
         }
@@ -557,6 +558,11 @@ export function parseBoard(text) {
           string(el.markdown, at(ep, 'markdown'));
           if (el.markdown === '') fail(at(ep, 'markdown'), 'must be left out when empty');
           if (el.type !== 'notes') fail(at(ep, 'markdown'), 'only a notes element can have markdown');
+        }
+        if (hasKey(el, 'businessRules')) {
+          string(el.businessRules, at(ep, 'businessRules'));
+          if (!el.businessRules.trim()) fail(at(ep, 'businessRules'), 'must be left out when empty');
+          if (el.type !== 'specifications') fail(at(ep, 'businessRules'), 'only a specifications element can have businessRules');
         }
         if (hasKey(el, 'color')) {
           if (el.type !== 'notes') fail(at(ep, 'color'), 'only a notes element can have a color');
@@ -579,9 +585,9 @@ export function parseBoard(text) {
           );
         }
         list(el.connectsTo, at(ep, 'connectsTo'));
-        if (isScenarios || el.type === 'notes') unconnectable.add(el.id);
+        if (isSpecifications || el.type === 'notes') unconnectable.add(el.id);
         elements.set(el.id, { chapter: c.id, slice: sl.id, type: el.type, copy: isCopy, isList: el.isList === true, path: ep });
-        const scenarios = isScenarios ? scenarioList(el.scenarios, at(ep, 'scenarios'), c.id, sl.id, stateRead) : null;
+        const scenarios = isSpecifications ? scenarioList(el.scenarios, at(ep, 'scenarios'), c.id, sl.id, stateRead) : null;
         links.push({ owner: el.id, kind: 'element', path: at(ep, 'connectsTo'), ids: el.connectsTo });
         nodes.push({
           id: el.id,
@@ -597,6 +603,7 @@ export function parseBoard(text) {
             ...(hasKey(el, 'viewHighlights') ? { viewHighlights: el.viewHighlights } : {}),
             ...(hasKey(el, 'viewMovieStripExclusions') ? { viewMovieStripExclusions: el.viewMovieStripExclusions } : {}),
             ...(el.markdown ? { markdown: el.markdown } : {}),
+            ...(el.businessRules ? { businessRules: el.businessRules } : {}),
             ...(el.color ? { color: el.color } : {}),
             ...(el.info ? { info: el.info } : {}),
             ...(el.type === 'processor' && !isCopy ? { icon: el.icon ?? DEFAULT_PROCESSOR_ICON } : {}),
@@ -650,7 +657,7 @@ export function parseBoard(text) {
       if (kindOf.get(t) !== kind) {
         fail(p, `"${t}" must be the id of ${kind === 'chapter' ? 'a chapter' : 'an element'}`);
       }
-      if (unconnectable.has(owner) || unconnectable.has(t)) fail(p, 'a scenarios or notes element cannot be connected');
+      if (unconnectable.has(owner) || unconnectable.has(t)) fail(p, 'a specifications or notes element cannot be connected');
       if (seen.has(t)) fail(p, `id "${t}" is listed twice`);
       seen.add(t);
       edges.push(makeEdge(owner, t, kind === 'chapter'));

@@ -117,7 +117,7 @@ test('one compact batch builds and verifies a new Chapter without echoing HTML o
         name: 'Start Subscription' }, 'cmd'),
       post('/elements', { slice: '$ch.slice', lane: '$ch.event', type: 'EVENT',
         name: 'Subscription Started' }, 'event'),
-      post('/elements', { slice: '$ch.slice', lane: '$spec', type: 'SCENARIOS' }, 'specElement'),
+      post('/elements', { slice: '$ch.slice', lane: '$spec', type: 'SPECIFICATIONS' }, 'specElement'),
       post('/elements/$specElement/scenarios', {
         name: 'Accept signup',
         when: { element: '$cmd', example: { plan: 'Example plan' } },

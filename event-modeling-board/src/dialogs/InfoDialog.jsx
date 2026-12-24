@@ -72,7 +72,7 @@ export function MarkdownEditor(props) {
 }
 
 // Info and Notes use the shared Draftly Markdown editor.
-export function InfoDialog({ title, initial, initialReading = false, readOnly = false, onSave, onCancel }) {
+export function InfoDialog({ title, initial, initialReading = false, readOnly = false, editorLabel = 'Info Markdown', onSave, onCancel }) {
   const [text, setText] = useState(initial);
   const textRef = useRef(initial);
   textRef.current = text;
@@ -121,7 +121,7 @@ export function InfoDialog({ title, initial, initialReading = false, readOnly = 
         </div>
         <div className="info-panes single">
           <div className="info-left" hidden={reading}>
-            {!readOnly && <MarkdownEditor text={text} onChange={setText} active={!reading} />}
+            {!readOnly && <MarkdownEditor text={text} onChange={setText} active={!reading} label={editorLabel} />}
           </div>
           {reading && <div className="info-preview" dangerouslySetInnerHTML={{ __html: html }} />}
         </div>

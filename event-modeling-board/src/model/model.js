@@ -16,7 +16,7 @@ export const LANE_TYPES = {
   interaction: { label: 'Interaction', letter: 'I', kinds: ['command', 'read_model'] },
   event: { label: 'Event', letter: 'E', kinds: ['event'] },
   integration: { label: 'Integration', letter: '🔗', kinds: ['event', 'read_model'] }, // external integrations
-  spec: { label: 'Spec', letter: 'S', kinds: ['scenarios', 'notes'] },
+  spec: { label: 'Spec', letter: 'S', kinds: ['specifications', 'notes'] },
 };
 export const LANE_TYPE_ORDER = Object.keys(LANE_TYPES);
 // Every Chapter keeps at least one lane of each of these.
@@ -50,8 +50,8 @@ export const KINDS = {
   event: { label: 'Event', lane: 2, color: '#ffb366', h: 146 },
   processor: { label: 'Processor', lane: 1, color: '#d9c2f0', icon: '⚙️', h: 114 }, // a cogwheel under its name (R3.6)
   // Not part of the flow: it connects to nothing (R4.7).
-  scenarios: { label: 'Scenarios', color: '#2f6fdb', w: 280, maxW: 560, h: 200, pad: SLICE_PADDING / 2, stretch: true },
-  // Free Markdown text shown in the element; same size as Scenarios. Connects to nothing.
+  specifications: { label: 'Specifications', color: '#2f6fdb', w: 280, maxW: 560, h: 200, pad: SLICE_PADDING / 2, stretch: true },
+  // Free Markdown text shown in the element; same size as Specifications. Connects to nothing.
   notes: { label: 'Notes', color: '#f5d76e', w: 280, maxW: 560, h: 200, pad: SLICE_PADDING / 2, stretch: true },
 };
 
@@ -104,9 +104,9 @@ export const snap = (v) => Math.round(v / GRID) * GRID;
 export const SLICE_TYPES = ['STATE_CHANGE', 'STATE_READ', 'AUTOMATION', 'TRANSLATION'];
 
 // The type of a slice from its elements, or null when it matches no pattern. `elements` are
-// { kind, lane } with the element's type and the type of its lane. Scenarios and Notes do not count.
+// { kind, lane } with the element's type and the type of its lane. Specifications and Notes do not count.
 export function sliceType(elements) {
-  const flow = elements.filter((e) => e.kind !== 'scenarios' && e.kind !== 'notes');
+  const flow = elements.filter((e) => e.kind !== 'specifications' && e.kind !== 'notes');
   const kinds = new Set(flow.map((e) => e.kind));
   const only = (allowed) => [...kinds].every((k) => allowed.includes(k));
   if (kinds.has('processor') && kinds.has('command') && kinds.has('event')) {
@@ -294,7 +294,7 @@ export function layoutSlices(nodes, ref = nodes, chapterId) {
   return changed ? next : nodes;
 }
 
-// The width an element is shown with. A Scenarios or Notes element fills its slice between the
+// The width an element is shown with. A Specifications or Notes element fills its slice between the
 // margins, within its minimum and maximum width, when it is alone in its Cell; otherwise it keeps
 // its minimum width.
 export function stretchWidth(nodes, node) {

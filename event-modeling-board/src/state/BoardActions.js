@@ -14,6 +14,7 @@ export const BoardActions = createContext({
   goToOriginal: () => {},
   openMovie: () => {},
   viewScenarios: () => {},
+  openBusinessRules: () => {},
   readInfo: () => {},
   titleEditId: null,
   clearTitleEdit: () => {},

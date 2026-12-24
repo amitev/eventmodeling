@@ -41,7 +41,7 @@ Element: `{ id, type, name, lane, x, copyOf?, connectsTo }`.
 - **Children:** `connectsTo` target ids. **Parents:** elements listing this id in `connectsTo`; build target-id → source-ids map once for multiple lookups.
 - **Downstream/upstream:** traverse targets/parents with a visited set; loops exist (Read Model → Screen → Command → Event → Read Model). `PROCESSOR` passes things on.
 - **Linked copy:** `copyOf` = original id; original supplies name/content. Read original for fields/mockup; follow `copyOf` for cross-Chapter dependencies (normally connected through local copies).
-- **Scenarios:** `SCENARIOS` in Spec lane; read entries with `GET /elements/:id`.
+- **Scenarios:** `SPECIFICATIONS` in Spec lane; read entries with `GET /elements/:id`.
 - **Chapter/slice arrows:** their `connectsTo` lists target Chapter ids.
 - Empty slice, Chapter with one empty slice, or Context without Chapters: normal.
 
