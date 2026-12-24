@@ -696,19 +696,6 @@ function Board() {
     );
     setInfoId(null);
   };
-  const saveBusinessRules = (text) => {
-    const value = text.trim() ? text : '';
-    setNodes((ns) =>
-      ns.map((n) => {
-        if (n.id !== businessRulesId) return n;
-        const data = { ...n.data };
-        if (value) data.businessRules = value;
-        else delete data.businessRules;
-        return { ...n, data };
-      })
-    );
-    setBusinessRulesId(null);
-  };
   // Saves the fields of the open element and copies the new ones it was asked to propagate
   // down the chain, as one undo step.
   const fieldsNode = nodes.find((n) => n.id === fieldsId);
@@ -1469,8 +1456,8 @@ function Board() {
   }, [nodes, movieId]);
   // The scenario popup: Chapter Events and Commands, plus Read Models in the current slice.
   // State Read Given can use Event copies from the Chapter too.
-  const scenarioNode = scenarioEdit && nodes.find((n) => n.id === scenarioEdit.nodeId);
-  const editedScenario = scenarioNode?.data.scenarios?.find((s) => s.id === scenarioEdit.scenarioId) ?? null;
+  const scenarioNode = scenarioEdit ? nodes.find((n) => n.id === scenarioEdit.nodeId) : businessRulesNode;
+  const editedScenario = scenarioNode?.data.scenarios?.find((s) => s.id === scenarioEdit?.scenarioId) ?? null;
   const scenarioSliceInfo = useMemo(() => {
     if (!scenarioNode) return { type: null, candidates: [] };
     const ss = slices(nodes, scenarioNode.parentId);
@@ -1509,21 +1496,27 @@ function Board() {
   }, [nodes, scenarioNode]);
   const scenarioCandidates = scenarioSliceInfo.candidates;
 
-  const saveScenario = (scenarios) => {
-    const { nodeId } = scenarioEdit;
+  const saveScenario = (scenarios, businessRules) => {
+    const nodeId = scenarioNode.id;
     const updates = new Map(scenarios.filter((s) => s.id).map((s) => [s.id, s]));
     const added = scenarios.filter((s) => !s.id).map((s) => ({ ...s, id: newIds()[0] }));
-    if (scenarios.length) {
+    if (scenarios.length || businessRules !== undefined) {
       setNodes((ns) =>
         ns.map((n) => {
           if (n.id !== nodeId) return n;
           const list = n.data.scenarios;
           const next = [...list.map((s) => updates.get(s.id) ?? s), ...added];
-          return { ...n, data: { ...n.data, scenarios: next } };
+          const data = { ...n.data, scenarios: next };
+          if (businessRules !== undefined) {
+            if (businessRules) data.businessRules = businessRules;
+            else delete data.businessRules;
+          }
+          return { ...n, data };
         })
       );
     }
     setScenarioEdit(null);
+    setBusinessRulesId(null);
   };
 
   // Sync with the server (R10.1 to R10.7). `serverText` is the board's file (R6.2) as of the last
@@ -2672,16 +2665,6 @@ function Board() {
           onCancel={() => setInfoId(null)}
         />
       )}
-      {businessRulesNode && (
-        <InfoDialog
-          key={`business-rules-${businessRulesNode.id}`}
-          title="Business rules"
-          editorLabel="Business rules"
-          initial={businessRulesNode.data.businessRules ?? ''}
-          onSave={saveBusinessRules}
-          onCancel={() => setBusinessRulesId(null)}
-        />
-      )}
       {contextInfo && (
         <InfoDialog
           key={contextInfo.id}
@@ -2742,15 +2725,20 @@ function Board() {
           onClose={() => setScenariosViewId(null)}
         />
       )}
-      {scenarioNode && (scenarioEdit.scenarioId === null || editedScenario) && (
+      {scenarioNode && (businessRulesId || scenarioEdit?.scenarioId === null || editedScenario) && (
         <ScenarioDialog
-          key={`${scenarioEdit.nodeId}:${scenarioEdit.scenarioId}`}
+          key={`${scenarioNode.id}:${businessRulesId ? 'business-rules' : scenarioEdit.scenarioId}`}
           scenario={editedScenario}
           scenarios={scenarioNode.data.scenarios}
+          businessRules={scenarioNode.data.businessRules ?? ''}
+          initialBusinessRules={!!businessRulesId}
           candidates={scenarioCandidates}
           stateRead={scenarioSliceInfo.type === 'STATE_READ'}
           onSave={saveScenario}
-          onClose={() => setScenarioEdit(null)}
+          onClose={() => {
+            setScenarioEdit(null);
+            setBusinessRulesId(null);
+          }}
         />
       )}
       {movieId && (

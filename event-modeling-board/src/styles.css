@@ -552,18 +552,25 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .sticky.scenarios.hovered .scenarios-head .notes-eye,
 .sticky.scenarios:focus-within .scenarios-head .notes-eye { opacity: 1; }
 .scenarios-list {
-  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto;
+  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
   margin-right: -4px; padding-right: 4px; /* the scrollbar sits at the card's right edge */
 }
 .scenarios-empty { margin: auto; color: #99a; font-size: 12px; font-style: italic; }
 .scenario-item {
-  flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px; height: 32px; box-sizing: border-box;
+  flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px; height: 28px; box-sizing: border-box;
   background: #fff; border: 1px solid #9a9fae; border-radius: 6px; font-size: 13px; cursor: grab;
 }
+.scenario-item.business-rules {
+  background: rgba(141, 110, 99, 0.18); border-color: #8d6e63; color: #5d4037;
+  cursor: pointer; font: inherit; text-align: left;
+}
+.scenario-item.business-rules .scenario-text { display: flex; align-items: center; height: 100%; line-height: 1; }
+.scenario-item.business-rules:hover { background: rgba(141, 110, 99, 0.25); }
 .scenario-item.failed { background: #fff0f0; border-color: #f2a0a0; }
 .scenario-item.over-before { box-shadow: 0 -3px 0 var(--scenarios); }
 .scenario-item.over-after { box-shadow: 0 3px 0 var(--scenarios); }
 .scenario-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.scenario-item .scenario-text { transform: translateY(-1px); }
 .scenario-text.empty { font-style: italic; opacity: 0.4; }
 .scenario-icon { display: none; padding: 0; border: 0; background: none; color: #556; cursor: pointer; }
 .scenario-item:hover .scenario-icon,
@@ -621,6 +628,10 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .scenario-nav button[aria-current="true"]::before { border-color: var(--scenarios); background: var(--scenarios); }
 .scenario-nav button:hover::before { border-color: var(--scenarios); }
 .scenario-nav button:focus-visible { outline: 2px solid var(--scenarios); outline-offset: 1px; border-radius: 2px; }
+.scenario-nav .business-rules-selector::before { border-color: #8d6e63; background: rgba(141, 110, 99, 0.18); }
+.scenario-nav .business-rules-selector[aria-current="true"]::before,
+.scenario-nav .business-rules-selector:hover::before { border-color: #8d6e63; background: #8d6e63; }
+.scenario-dialog.business-rules-active .scenario-form > .info-editor { flex: 1; min-height: 0; }
 .scenario-field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #667; text-transform: uppercase; }
 .scenario-field input.invalid { border-color: #c62828; }
 .scenario-field input, .scenario-field textarea {

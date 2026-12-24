@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useReactFlow } from '@xyflow/react';
 import { useBackdropClose, useModalFocus } from '../dialogs/popup.js';
 import { CloseButton } from '../dialogs/CloseButton.jsx';
+import { MarkdownEditor } from '../dialogs/InfoDialog.jsx';
 import { ExampleList, ExampleTree, FreeEntries } from './ExampleTree.jsx';
 import { exampleLines, fitExample, previewOfRows, rowsOf, valueOfRows } from '../model/examples.js';
 import { KINDS, membersOf, sliceOf, slices } from '../model/model.js';
@@ -117,7 +118,21 @@ export function ScenariosCard({ id, data, selected, width, onEdit, onView, onBus
         <span className="scenario-count">{scenarios.length}</span>
       </div>
       <div ref={listRef} className="scenarios-list">
-        {!scenarios.length && <div className="scenarios-empty">No scenarios yet</div>}
+        {data.businessRules && (
+          <button
+            type="button"
+            className="scenario-item business-rules nodrag"
+            draggable={false}
+            title="Business rules"
+            onDoubleClick={(e) => {
+              stop(e);
+              onBusinessRules(id);
+            }}
+          >
+            <span className="scenario-text">Business rules</span>
+          </button>
+        )}
+        {!scenarios.length && !data.businessRules && <div className="scenarios-empty">No scenarios yet</div>}
         {scenarios.map((s, i) => (
           <div
             key={s.id}
@@ -368,17 +383,19 @@ const draftOf = (scenario, byId) => {
 
 // The popup keeps scenario drafts until Save. `candidates` are Chapter Events and Commands
 // (including Event copies for State Read Given), plus current-slice original Read Models.
-export function ScenarioDialog({ scenario, scenarios, candidates, stateRead = false, onSave, onClose }) {
+export function ScenarioDialog({ scenario, scenarios, candidates, businessRules = '', initialBusinessRules = false, stateRead = false, onSave, onClose }) {
   const byId = useMemo(() => new Map(candidates.map((c) => [c.id, c])), [candidates]);
+  const [businessRulesActive, setBusinessRulesActive] = useState(initialBusinessRules);
+  const [rulesText, setRulesText] = useState(businessRules);
   const [activeId, setActiveId] = useState(scenario?.id ?? null);
   const [drafts, setDrafts] = useState(() => new Map([[scenario?.id ?? null, draftOf(scenario, byId)]]));
-  const changed = useRef(new Set(scenario ? [] : [null]));
+  const changed = useRef(new Set(scenario || initialBusinessRules ? [] : [null]));
   const draft = drafts.get(activeId);
   const setDraft = (update) => {
     changed.current.add(activeId);
     setDrafts((ds) => new Map(ds).set(activeId, update(ds.get(activeId))));
   };
-  const navigation = scenario ? scenarios : [...scenarios, { id: null, name: 'New scenario' }];
+  const navigation = scenario || initialBusinessRules ? scenarios : [...scenarios, { id: null, name: 'New scenario' }];
   const [selected, setSelected] = useState(null); // key of the entry whose example data is shown
   const [picker, setPicker] = useState(null); // section whose list of elements is open
   const [problem, setProblem] = useState('');
@@ -396,7 +413,8 @@ export function ScenarioDialog({ scenario, scenarios, candidates, stateRead = fa
   const readModels = candidates.filter((candidate) => candidate.kind === 'read_model');
 
   const switchScenario = (id) => {
-    if (id === activeId) return;
+    if (id === activeId && !businessRulesActive) return;
+    setBusinessRulesActive(false);
     setDrafts((ds) => ds.has(id) ? ds : new Map(ds).set(id, draftOf(scenarios.find((s) => s.id === id), byId)));
     setActiveId(id);
     setSelected(null);
@@ -405,10 +423,17 @@ export function ScenarioDialog({ scenario, scenarios, candidates, stateRead = fa
     setTitleMissing(false);
     setFocusError(false);
   };
+  const switchBusinessRules = () => {
+    setBusinessRulesActive(true);
+    setPicker(null);
+    setProblem('');
+    setTitleMissing(false);
+    setFocusError(false);
+  };
 
   useEffect(() => {
     activeNavigation.current?.focus({ preventScroll: true });
-  }, [activeId]);
+  }, [activeId, businessRulesActive]);
 
   useEffect(() => {
     if (titleMissing) titleInput.current?.focus();
@@ -527,6 +552,7 @@ export function ScenarioDialog({ scenario, scenarios, candidates, stateRead = fa
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || isTyping(e.target)) return;
+    if (businessRulesActive) return;
     const arrow = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
     if (arrow) {
       if (picker) return;
@@ -649,7 +675,7 @@ export function ScenarioDialog({ scenario, scenarios, candidates, stateRead = fa
         error: d.error,
       });
     }
-    onSave(saved);
+    onSave(saved, rulesText !== businessRules ? (rulesText.trim() ? rulesText : '') : undefined);
   };
 
   const chip = (section) => {
@@ -773,27 +799,43 @@ export function ScenarioDialog({ scenario, scenarios, candidates, stateRead = fa
 
   return createPortal(
     <div className="info-backdrop" {...backdrop}>
-      <div ref={modal} tabIndex={-1} className="scenario-dialog" role="dialog" aria-modal="true" aria-label="Scenario">
+      <div ref={modal} tabIndex={-1} className={`scenario-dialog${businessRulesActive ? ' business-rules-active' : ''}`} role="dialog" aria-modal="true" aria-label={businessRulesActive ? 'Business rules' : 'Scenario'}>
         <button className="scenario-close" title="Close without saving (Esc)" aria-label="Close" onClick={onClose}>
           ×
         </button>
         <div className="scenario-form">
           <nav className="scenario-nav" aria-label="Scenarios in this card">
+            <button
+              className="business-rules-selector"
+              ref={businessRulesActive ? activeNavigation : null}
+              type="button"
+              title="Business rules"
+              aria-label="Business rules"
+              aria-current={businessRulesActive ? 'true' : undefined}
+              onClick={switchBusinessRules}
+            />
             {navigation.map((s, i) => {
               const name = drafts.get(s.id)?.name || s.name || 'Untitled';
               return (
                 <button
                   key={s.id ?? 'new'}
-                  ref={s.id === activeId ? activeNavigation : null}
+                  ref={!businessRulesActive && s.id === activeId ? activeNavigation : null}
                   type="button"
                   title={i < 9 ? `${name} (Ctrl+${i + 1})` : name}
                   aria-label={`Scenario ${i + 1}: ${name}`}
-                  aria-current={s.id === activeId ? 'true' : undefined}
+                  aria-current={!businessRulesActive && s.id === activeId ? 'true' : undefined}
                   onClick={() => switchScenario(s.id)}
                 />
               );
             })}
           </nav>
+          {businessRulesActive ? (
+            <>
+              <div className="scenario-field">Business rules</div>
+              <MarkdownEditor text={rulesText} onChange={setRulesText} label="Business rules" />
+            </>
+          ) : (
+            <>
           <label className="scenario-field">
             Name
             <input
@@ -856,6 +898,8 @@ export function ScenarioDialog({ scenario, scenarios, candidates, stateRead = fa
               </div>
             )}
           </div>
+            </>
+          )}
           <div className="scenario-actions">
             {problem && <span className="scenario-problem">{problem}</span>}
             <button className="primary" title="Save (Ctrl+S)" onClick={save}>
@@ -866,7 +910,7 @@ export function ScenarioDialog({ scenario, scenarios, candidates, stateRead = fa
             </button>
           </div>
         </div>
-        <div className="scenario-example">
+        {!businessRulesActive && <div className="scenario-example">
           {current ? (
             <>
               <div className={`scenario-example-head ${kindOf(current)}`}>
@@ -907,7 +951,7 @@ export function ScenarioDialog({ scenario, scenarios, candidates, stateRead = fa
           ) : (
             <div className="scenario-example-none">Select an Event, Command, Read Model or Query to edit its example data.</div>
           )}
-        </div>
+        </div>}
       </div>
     </div>,
     document.body
