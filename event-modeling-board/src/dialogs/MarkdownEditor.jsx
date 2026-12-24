@@ -35,6 +35,27 @@ const toggleTasks = ({ value, start, end }) => {
   return { value: value.slice(0, from) + next + value.slice(to), start: from, end: from + next.length };
 };
 
+// Makes the selected lines headings of `level`, replacing any heading level they have.
+const toHeading = (level) => ({ value, start, end }) => {
+  const from = start === 0 ? 0 : value.lastIndexOf('\n', start - 1) + 1;
+  // A selection ending at the start of a line does not include that line.
+  const last = end > start && value[end - 1] === '\n' ? end - 1 : end;
+  const nl = value.indexOf('\n', last);
+  const to = nl === -1 ? value.length : nl;
+  const lines = value.slice(from, to).split('\n');
+  const marker = `${'#'.repeat(level)} `;
+  if (lines.length === 1 && !lines[0].trim()) {
+    return {
+      value: `${value.slice(0, from)}${marker}Heading${value.slice(to)}`,
+      start: from + marker.length,
+      end: from + marker.length + 'Heading'.length,
+    };
+  }
+  const next = lines.map((l) => (l.trim() ? marker + l.replace(/^ {0,3}#{1,6}(\s+|$)/, '') : l)).join('\n');
+  const stop = from + next.length;
+  return { value: value.slice(0, from) + next + value.slice(to), start: start === end ? stop : from, end: stop };
+};
+
 const insertTable = ({ value, start, end }) => {
   const atLineStart = start === 0 || value[start - 1] === '\n';
   const ins = `${atLineStart ? '' : '\n'}| Column 1 | Column 2 |\n| --- | --- |\n| Cell | Cell |\n`;
@@ -244,6 +265,20 @@ export default function MarkdownEditor({ text, onChange, active = true, autoFocu
           ↷
         </button>
         <span className="info-sep" />
+        {/* The value stays empty, so picking the same level again fires. */}
+        <select
+          className="info-heading"
+          title="Heading"
+          aria-label="Heading"
+          value=""
+          disabled={disabled}
+          onChange={(e) => apply(toHeading(Number(e.target.value)))}
+        >
+          <option value="" hidden>H</option>
+          {[1, 2, 3, 4, 5, 6].map((level) => (
+            <option key={level} value={level}>H{level}</option>
+          ))}
+        </select>
         {MARKDOWN_TOOLS.map((tool, i) =>
           tool ? (
             <button

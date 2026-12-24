@@ -872,6 +872,13 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .info-toolbar button:hover { background: #ececf2; }
 .info-toolbar button:disabled { opacity: 0.35; cursor: default; }
 .info-toolbar button:disabled:hover { background: none; }
+.info-heading {
+  width: 44px; height: 28px; padding: 0 2px; font: 600 14px system-ui, sans-serif;
+  color: #222; background: transparent; border: 0; border-radius: 4px; cursor: pointer;
+}
+.info-heading:hover { background: #ececf2; }
+.info-heading:disabled { opacity: 0.35; cursor: default; background: none; }
+.info-heading option { font-weight: 400; background: #fff; }
 .info-italic { font-family: Georgia, serif; }
 .info-code { font: 600 12px ui-monospace, Consolas, monospace; }
 .info-sep { width: 1px; height: 18px; margin: 0 6px; background: #ccc; }
@@ -900,8 +907,8 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .markdown-editor[aria-disabled="true"] { color: #99a; background: #f1f2f6; }
 .markdown-editor[aria-disabled="true"] .cm-editor { background: #f1f2f6; }
 .info-preview { padding: 12px 16px; overflow: auto; line-height: 1.5; }
-.info-preview h1, .info-preview h2, .info-preview h3 { margin: 0.8em 0 0.4em; }
-.info-preview h1:first-child, .info-preview h2:first-child, .info-preview h3:first-child { margin-top: 0; }
+.info-preview :is(h1, h2, h3, h4, h5, h6) { margin: 0.8em 0 0.4em; }
+.info-preview :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
 .info-preview p, .info-preview ul, .info-preview ol, .info-preview pre, .info-preview blockquote, .info-preview table { margin: 0 0 0.8em; }
 .info-preview code { background: #f1f1f4; padding: 1px 4px; border-radius: 3px; }
 .info-preview pre { background: #f1f1f4; padding: 8px 10px; border-radius: 4px; overflow: auto; }
