@@ -832,7 +832,9 @@ export function ScenarioDialog({ scenario, scenarios, candidates, businessRules 
           {businessRulesActive ? (
             <>
               <div className="scenario-field">Business rules</div>
-              <MarkdownEditor text={rulesText} onChange={setRulesText} label="Business rules" />
+              <div className="scenario-business-rules-editor">
+                <MarkdownEditor text={rulesText} onChange={setRulesText} label="Business rules" />
+              </div>
             </>
           ) : (
             <>

@@ -631,7 +631,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .scenario-nav .business-rules-selector::before { border-color: #8d6e63; background: rgba(141, 110, 99, 0.18); }
 .scenario-nav .business-rules-selector[aria-current="true"]::before,
 .scenario-nav .business-rules-selector:hover::before { border-color: #8d6e63; background: #8d6e63; }
-.scenario-dialog.business-rules-active .scenario-form > .info-editor { flex: 1; min-height: 0; }
+.scenario-business-rules-editor { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .scenario-field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #667; text-transform: uppercase; }
 .scenario-field input.invalid { border-color: #c62828; }
 .scenario-field input, .scenario-field textarea {
@@ -914,6 +914,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   /* Side padding holds the table's "Add column" button, which sticks out even while hidden. */
   min-height: 100%; box-sizing: border-box; max-width: none; margin: 0; padding: 12px 1.5rem; font-size: inherit;
 }
+.scenario-business-rules-editor .info-editor.markdown-editor .cm-draftly .cm-content { padding-top: 2px; }
 /* Tables are as wide as their content, as in the preview. */
 .info-editor.markdown-editor .cm-draftly .cm-content :is(.cm-draftly-table-wrapper, .cm-draftly-table-widget, .cm-draftly-table) {
   width: auto;
