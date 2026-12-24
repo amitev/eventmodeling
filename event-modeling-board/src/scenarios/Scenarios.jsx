@@ -854,15 +854,18 @@ export function ScenarioDialog({ scenario, scenarios, candidates, businessRules 
               }}
             />
           </label>
-          <label className="scenario-field">
+          <div className="scenario-field">
             Description
-            <textarea
-              rows={3}
-              placeholder="Scenario description"
-              value={draft.description}
-              onChange={(e) => set({ description: e.target.value })}
-            />
-          </label>
+            <div className="scenario-description-editor">
+              <MarkdownEditor
+                key={activeId ?? 'new'}
+                text={draft.description}
+                onChange={(description) => set({ description })}
+                label="Scenario description"
+                autoFocus={false}
+              />
+            </div>
+          </div>
           <div className="gwt-section">
             {chip('given')}
             {draft.given.length > 0 && <div className="gwt-cards">{draft.given.map((e) => card('given', e))}</div>}

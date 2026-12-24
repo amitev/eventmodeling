@@ -632,11 +632,20 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .scenario-nav .business-rules-selector[aria-current="true"]::before,
 .scenario-nav .business-rules-selector:hover::before { border-color: #8d6e63; background: #8d6e63; }
 .scenario-business-rules-editor { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.scenario-field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #667; text-transform: uppercase; }
+.scenario-field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #667; }
 .scenario-field input.invalid { border-color: #c62828; }
 .scenario-field input, .scenario-field textarea {
   font: 18px system-ui, sans-serif; text-transform: none; color: #222; padding: 8px 10px;
   border: 1px solid #ccd; border-radius: 4px; resize: none;
+}
+.scenario-description-editor {
+  display: flex; flex-direction: column; border: 1px solid #ccd; border-radius: 4px;
+  overflow: hidden; text-transform: none; color: #222;
+}
+.scenario-description-editor .info-editor.markdown-editor { flex: none; font-size: 18px; }
+.scenario-description-editor .markdown-editor .cm-editor { height: auto; }
+.scenario-description-editor .markdown-editor .cm-scroller {
+  min-height: calc(3lh + 14px); max-height: calc(30lh + 14px); overflow: auto;
 }
 .gwt-section { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .gwt-cards { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
@@ -911,10 +920,8 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 /* Draftly centres a 48rem column at a fixed 16px; these selectors must outrank its theme. */
 .info-editor.markdown-editor .cm-editor.cm-draftly { font-size: inherit; }
 .info-editor.markdown-editor .cm-draftly .cm-content {
-  /* Side padding holds the table's "Add column" button, which sticks out even while hidden. */
-  min-height: 100%; box-sizing: border-box; max-width: none; margin: 0; padding: 12px 1.5rem; font-size: inherit;
+  min-height: 100%; box-sizing: border-box; max-width: none; margin: 0; padding: 2px 8px 12px; font-size: inherit;
 }
-.scenario-business-rules-editor .info-editor.markdown-editor .cm-draftly .cm-content { padding-top: 2px; }
 /* Tables are as wide as their content, as in the preview. */
 .info-editor.markdown-editor .cm-draftly .cm-content :is(.cm-draftly-table-wrapper, .cm-draftly-table-widget, .cm-draftly-table) {
   width: auto;
