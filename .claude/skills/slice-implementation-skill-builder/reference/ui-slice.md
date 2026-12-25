@@ -20,6 +20,8 @@ Use `model-navigation`; do not type-gate. Report missing/ambiguous slices. If no
 
 Read supplied `globalInfo`, Context/Chapter/lane/slice `info`, Specifications `scenarios`/`businessRules`, Notes `markdown`, and every supported element's `info`.
 
+Interpret scenario `description`, including textual GWT and example tables, alongside structured entries per `eventmodeling-core-rules`. Apply Screen-relevant steps/values to interactions and tests; unresolved ambiguity or conflicts block code writes.
+
 **Implementation details, lowest → highest precedence:** global info < Context info < Chapter info < lane info < slice info < Specifications (`scenarios`, `businessRules`) < Notes `markdown` < element info. Read all applicable sources; higher overrides lower only for conflicting details, preserving nonconflicting details. Report overrides; unresolved same-priority conflicts or ambiguity block code writes, precedence-resolved conflicts do not. This order does not waive model validity or Screen-only scope.
 
 For each Screen, read name, fields, ordered `views` and `selectedView`; each View has id, name, optional `info`, HTML, URL and `isFigmaDesign`. For a linked copy, read its original via `GET /api/model/elements/<copyOf>`, preserving target identity and scope.

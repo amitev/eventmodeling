@@ -186,6 +186,8 @@ external EVENT → todo-list READ_MODEL → translation PROCESSOR → COMMAND �
 
 ## Business Rules, Info and Notes
 
+Scenario `description` is Markdown and may contain Given/When/Then in text with example tables, not just a reason or summary. Read those steps and table values as scenario requirements alongside structured `given`/`when`/`then`/`error`; empty structured fields do not by themselves mean behavior is unspecified. Preserve text/tables unless edits are requested; do not require automatic conversion to structured fields. Report ambiguity or conflicts between the two forms; never silently choose one.
+
 Specifications stores optional Markdown `businessRules`, separate from its `scenarios` array. Read it before modeling, reviewing or implementing the slice; outline/search omit it, so use element/Chapter content or the supplied slice definition. Apply explicit rules alongside scenario descriptions/GWT; report conflicts or ambiguity, never invent rules or choose a source silently. Missing rules alone are not a gap. Preserve existing text unless its edit/removal is requested. Writes: shared API reference; edits: `em-edit-and-delete`. Business rules is not a scenario, even though the board shows it first in the list/selector.
 
 `info`: Markdown on Chapter/lane/slice/element, mainly implementation details (formats, limits, integrations, technical constraints), **never citations/summaries/traceability**. Summaries, open questions, reader remarks go in Notes (Spec lane, one per Cell). Notes may also hold implementation details: read **both `info` and slice Notes**.

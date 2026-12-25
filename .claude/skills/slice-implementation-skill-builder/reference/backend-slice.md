@@ -38,7 +38,7 @@ Every field has `name`, `type`, flags (`list`, `generated`, `pii`, ...) and, for
 
 ## Scenario-driven tests and fallback tests (copy into every generated skill)
 
-Read each scenario's `name`, `description`, `given`, `when`, `then`, `error` and example data before implementing tests. Apply requirements stated in `description` to test setup, actions and assertions; never use it only as a label/comment or ignore it because GWT has example values. Resolve implementation details using Step 2 precedence; do not invent unstated requirements. Remaining ambiguous descriptions or conflicts with GWT/example data block implementation: stop and report before code changes.
+Read each scenario's `name`, `description`, `given`, `when`, `then`, `error` and example data before implementing tests. Interpret textual GWT and example tables in `description` per `eventmodeling-core-rules`; apply their steps/values to test setup, actions and assertions, not just labels/comments. Resolve implementation details using Step 2 precedence; do not invent unstated requirements. Remaining ambiguous descriptions or conflicts with structured GWT/example data block implementation: stop and report before code changes.
 
 When scenarios are absent, do not stop for that reason alone. Add focused tests for behavior directly specified by the model, using synthetic, type-correct fixture values; do not present these as modeled scenarios or make them imply business rules. If a necessary expected outcome is not specified by the model, report that specific gap only when it prevents implementation.
 

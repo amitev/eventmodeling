@@ -26,6 +26,8 @@ Chapter = lanes/slices/elements (`SCREEN`, `COMMAND`, `EVENT`, `READ_MODEL`, `PR
 
 Read global info (`GET /api/model/global`), chosen Context info, Chapter/lane/slice info, Specifications scenarios/`businessRules`, Notes `markdown`, and every supported element's info. Resolve linked copies to original content.
 
+Read scenario `description`, including textual GWT and example tables, alongside structured entries per `eventmodeling-core-rules`. Use both as review evidence; report unresolved conflicts in business language, not empty structured fields as missing behavior.
+
 **Implementation details, lowest → highest precedence:** global info < Context info < Chapter info < lane info < slice info < Specifications (`scenarios`, `businessRules`) < Notes `markdown` < element info. Higher overrides lower only for conflicting details; keep nonconflicting details. Report overrides and unresolved same-priority conflicts, not precedence-resolved conflicts as gaps. This order does not waive model validity.
 
 Track all slice titles/types, per-slice scenario counts (including zero), Event/Command/Read Model/Screen names and relationships.
