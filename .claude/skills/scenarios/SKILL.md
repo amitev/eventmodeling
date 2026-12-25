@@ -23,7 +23,7 @@ Read `eventmodeling-core-rules` first (Events, Commands, naming); use `model-nav
 | Entry | `{ element, example? }`; same-Chapter id. `STATE_READ` Given may reference linked Event copies; other references must be non-copy `EVENT`, `COMMAND` or `READ_MODEL` ids as allowed by scenario type |
 | Query | `{ type: "query", name, readModel, example }`; only in `STATE_READ`; `readModel` is a non-copy Read Model in the same slice |
 | Example | Field-name keys; values: **text** (`"42"`, never JSON number `42`), booleans, lists, nested objects. See [Scenario data](../em-board-api.md#scenario-data) for list output shape and default |
-| Name / description | Name nonempty/nonblank; description free text, may be `""` |
+| Name / description | Name nonempty/nonblank; description Markdown, may be `""` |
 | Container | `SPECIFICATIONS` in Spec lane; at most one element per slice/lane Cell. No visible title, arrows, `info` or `fields` |
 | Delete / move | Deleting an Event/Command or moving it across Chapters deletes scenarios using it; deleting a Query's Read Model or moving it out of the slice does too |
 
@@ -37,7 +37,7 @@ Read `eventmodeling-core-rules` first (Events, Commands, naming); use `model-nav
 
 ## Step 2 — Get a Specifications element
 
-Reuse the slice's existing `SPECIFICATIONS` element. Otherwise:
+Reuse the slice's existing `SPECIFICATIONS` element; read its `businessRules` and existing `scenarios` before designing coverage (`eventmodeling-core-rules`). Otherwise:
 1. No `SPEC` lane: **ask**, then add via `chapter-setup`: `POST /chapters/:id/lanes` `{ type: "SPEC", after: "<last Event/Integration lane id>" }`; preserve `/rules` lane order.
 2. `POST /elements` `{ slice, lane: "<Spec lane id>", type: "SPECIFICATIONS" }`. Occupied Cell (Notes/Specifications): ask, never remove the user's element.
 
@@ -45,6 +45,7 @@ Reuse the slice's existing `SPECIFICATIONS` element. Otherwise:
 
 - **One behavior**, business-sentence name: "Place order with a valid payment", "Reject order when stock is empty"; reason in `description`.
 - Cover happy path, **each** documented precondition rejection (`error` scenario), repeats when relevant. Only user/model rules; ask rather than invent.
+- Derive applicable cases from `businessRules`; preserve the field during scenario edits. Requested rule edits: `em-edit-and-delete`, not scenario routes.
 - **Given:** precondition Events in time order; empty allowed.
 - **State Change:** When is one Command; Then is recorded Events or an error + `then: []`; never both.
 - **State Read:** When is a named inline Query using a Read Model in the same slice. Then is exactly that Read Model with expected example data; no Events or error. Reuse a Read Model already in Then; otherwise select one from the slice and add it.

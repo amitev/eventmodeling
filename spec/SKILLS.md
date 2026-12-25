@@ -52,7 +52,7 @@ Requirements and learnings for skills and agent workflows, not board or server b
 ## 6. Scenario-driven tests
 
 - **A6.1** Test-implementation skills read scenario `description` alongside name, GWT/error and example data; apply stated requirements to setup, actions and assertions, not only labels/comments.
-- **A6.2** Generated implementation skills stop before code changes on ambiguous descriptions, conflicts with GWT/example data, or conflicts between scenarios for the same conditions; never invent requirements or silently choose one source.
+- **A6.2** Generated implementation skills stop before code changes on unresolved ambiguous descriptions, conflicts with GWT/example data, or conflicts between scenarios for the same conditions; resolve implementation details by A20.1 first. Never invent requirements or silently choose one source.
 - **A6.3** Report description requirements covered by tests. Prototype checks report requirements they cannot exercise as coverage gaps; GWT matches alone do not prove full coverage.
 - **A6.4** Generated State Read skills use Query `when.example` as input and the matching Read Model's `then.example` as expected output in scenario tests; an `isList` Read Model's expected output is an array of result items.
 - **A6.5** State Read scenario skills allow Given to reference any Event in the Chapter, including linked copies; use the copy id and the original's definition.
@@ -155,5 +155,21 @@ Requirements and learnings for skills and agent workflows, not board or server b
 - **A18.5** First ask and confirm which implementation skills to generate: UI-only, backend-only or any mix. No skill is mandatory. Read references, interview and generate only for selected skills; UI-only needs no backend stack or implementation.
 - **A18.6** When generating a UI skill, ask how the app represents each Screen's Views. Suggest distinct aspects/states of one screen (e.g. before/after a selection), but confirm the convention; the generated skill follows it.
 - **A18.7** If a Screen's title clearly matches an existing UI implementation, generated UI skills update/extend it from the current slice's Screen content instead of replacing or duplicating it. Never inspect other slices to find matches; unclear identity blocks implementation.
+
+## 19. Specifications business rules
+
+- **A19.1** `eventmodeling-core-rules` defines optional Specifications `businessRules` as Markdown separate from scenarios. Read from element/Chapter content or supplied slice definitions; outline/search omit it.
+- **A19.2** Modeling, review and implementation use explicit rules alongside scenario descriptions/GWT. Report ambiguity/conflicts; never invent rules or silently choose a source. A20.1 governs implementation-detail conflicts for its named skills. Missing rules alone are not a gap; preserve text unless edits/removal are requested.
+- **A19.3** `em-edit-and-delete` owns field edits through element PATCH; shared API reference owns type/value/removal contracts. Keep scenarios unchanged.
+- **A19.4** `scenarios` reads rules before designing coverage. `slice-modeler` captures explicitly supplied rules when requested and passes them to `scenarios`; rules do not replace required GWT.
+- **A19.5** Generated backend/UI skills read supplied Specifications rules and apply relevant requirements to code/tests, including without scenarios. Report conflicts before code writes and test coverage on completion; UI scope stays Screen-only.
+
+## 20. Implementation-detail precedence
+
+- **A20.1** Generated backend/UI implementation skills and `wdyt` read applicable sources, lowest to highest: global info, Context info, Chapter info, lane info, slice info, Specifications (`scenarios`, `businessRules`), Notes `markdown`, element info.
+- **A20.2** Higher-priority implementation details override conflicting lower-priority details; retain nonconflicting details and report overrides. Report unresolved same-priority conflicts/ambiguity; generated skills stop before code writes. Precedence-resolved conflicts are not blockers or review gaps. Never waive model validity or scope.
+- **A20.3** Builder copies precedence into generated skills. Supplied slice definitions provide `globalInfo` and scoped content; linked copies use original content.
+- **A20.4** `wdyt` uses resolved information in all review categories and skips answered questions, including when scenarios are absent.
+- **A20.5** Builder templates: `reference/backend-slice.md` holds shared backend steps; `reference/ui-slice.md` holds UI steps.
 
 Board rules: [Fields](./MODELING_BOARD.md#9-fields). API rules: [Editing API](./SERVER.md#4-editing-api).

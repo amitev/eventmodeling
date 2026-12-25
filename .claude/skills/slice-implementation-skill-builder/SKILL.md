@@ -14,7 +14,7 @@ Generate only user-selected skills: state change, state read, automation (includ
 
 | File | Holds |
 |---|---|
-| [reference/common.md](reference/common.md) | backend skill frontmatter, find/read slice definition, report |
+| [reference/backend-slice.md](reference/backend-slice.md) | backend skill frontmatter, find/read slice definition, report |
 | [reference/state-change.md](reference/state-change.md) | Screen → Command → Event: what to read, what to implement |
 | [reference/state-read.md](reference/state-read.md) | Event(s) → Read Model → Screen: what to read, what to implement |
 | [reference/automation.md](reference/automation.md) | Event → Read Model → Processor → Command → Event, and translation |
@@ -31,7 +31,7 @@ Generate only user-selected skills: state change, state read, automation (includ
 
 ## Step 1 — Select skills and read the base
 
-First ask which skills the user wants; confirm selection before stack questions or reference/API reads. Then read `eventmodeling-core-rules` and only selected references: backend skills use `reference/common.md` plus their type files; UI uses `reference/ui-slice.md`. Only backend generation needs `GET /api/model/rules` for `fieldTypes`/`fieldFlags`. Look for existing `.claude/skills/implement-*`, `stack-*.md`; ask permission before reading project code, show relevant findings, and ask replace/extend/keep. **Change nothing yet.**
+First ask which skills the user wants; confirm selection before stack questions or reference/API reads. Then read `eventmodeling-core-rules` and only selected references: backend skills use `reference/backend-slice.md` plus their type files; UI uses `reference/ui-slice.md`. Only backend generation needs `GET /api/model/rules` for `fieldTypes`/`fieldFlags`. Look for existing `.claude/skills/implement-*`, `stack-*.md`; ask permission before reading project code, show relevant findings, and ask replace/extend/keep. **Change nothing yet.**
 
 ## Step 2 — Interview
 
@@ -69,18 +69,18 @@ Show confirmed answers by topic, "not needed" and open topics. Ask approval/corr
 
 Each generated skill has **five steps**. Present per-skill plan, **confirm before writing**:
 - Full paths of files created/replaced.
-- Backend Steps 1/2/3/5 from `reference/common.md` + type file; **Step 1.3 names confirmed stack**. UI Steps 1/2/3/5 follow `reference/ui-slice.md`; do not impose a backend slice-type check.
+- Backend Steps 1/2/3/5 from `reference/backend-slice.md` + type file; **Step 1.3 names confirmed stack**. UI Steps 1/2/3/5 follow `reference/ui-slice.md`; do not impose a backend slice-type check.
 - Step 4 "Implement": concrete files/locations/names/contents, short templates/examples from confirmed decisions only, commands.
 
 ## Step 5 — Write
 
-Generate selected skills/shared decisions if chosen from `reference/`; backend skills follow `reference/common.md` frontmatter. For the UI skill, use the user-chosen name (default `implement-ui-slice`) and copy its scope, confirmed View handling, and Figma rules from `reference/ui-slice.md`. Skill names must not include a technology name. **Copy needed content; never link generated skill to builder's references.**
+Generate selected skills/shared decisions if chosen from `reference/`; backend skills follow `reference/backend-slice.md` frontmatter. For the UI skill, use the user-chosen name (default `implement-ui-slice`) and copy its scope, confirmed View handling, and Figma rules from `reference/ui-slice.md`. Skill names must not include a technology name. **Copy needed content; never link generated skill to builder's references.**
 - Technology statements trace to confirmed answers/docs; no invented API/option/command. Unknown at implementation time → skill stops with an error naming the missing information; it does not ask the user.
 - Backend generated skills must say explicitly that `INTEGRATION`-lane Events and Read Models belong to an external system, not the current Context. Follow `eventmodeling-core-rules` for translation and internal Read Model inputs.
-- Generated skills read and apply `info` on every element type that supports it, not only translation elements.
-- Scenarios and `info` are optional inputs, not implementation prerequisites. Generated skills must never stop solely because either is absent. Use them when present; otherwise implement behavior supported by the remaining model (structure, fields, connections) and confirmed stack conventions, without inventing business rules. If a necessary decision cannot be derived, report that specific gap and continue with independent implementable behavior.
+- Copy the implementation-detail precedence from each selected reference into generated skills: global info < Context info < Chapter info < lane info < slice info < Specifications (`scenarios`, `businessRules`) < Notes Markdown < element info. Read all applicable sources; higher overrides lower only for conflicting details, preserving nonconflicting details. Report overrides and unresolved same-priority conflicts; never treat a precedence-resolved conflict as a blocker.
+- Specifications `businessRules`, scenarios and `info` are optional inputs, not implementation prerequisites. Generated skills read them from the supplied slice definition and apply them when present; never stop solely because one is absent. Otherwise implement behavior supported by structure, fields, connections and confirmed stack conventions, without inventing rules. If a necessary decision cannot be derived, report that specific gap and continue with independent implementable behavior.
 - Copy the common scenario-test rule into every backend skill. UI skills follow the UI reference: use only relevant, explicit scenario requirements to test UI behavior; never infer business behavior from a scenario unrelated to the Screen.
-- Business rules come only from explicit model facts, including fields, connections, `info`, and scenarios; stack decides how, never what.
+- Business rules come only from explicit model facts, including Specifications `businessRules`, fields, connections, `info` and scenarios; stack decides how, never what. Resolve implementation details by the precedence above; apply core conflict rules to remaining ambiguity before code writes and report rule coverage in tests.
 - Neutral examples (Place Order), user's naming, **never real project data**.
 - Backend skills: **no UI or Screen HTML/URL use**; Screen only supplies fields entering Command/leaving Read Model.
 - Short skills; shared facts once in decisions file, referenced by each.

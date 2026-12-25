@@ -1,4 +1,4 @@
-# Common to backend slice-implementation skills
+# Backend slice implementation
 
 Technology-neutral backend base. Backend skills use Steps 1, 2 and 5 from here; Step 3 and the neutral part of Step 4 come from the per-type file; Step 4 is then made concrete with confirmed decisions. The optional UI skill uses `ui-slice.md` instead; do not apply backend-only rules to it.
 
@@ -26,20 +26,22 @@ Put this rule in every generated skill, as its own section before Step 1:
 
 Read `.em/slices/<sliceId>.json`, supplied by the agent before the build. Do not fetch the slice definition from the server.
 
-Read Chapter metadata and lanes from `chapter`, Context metadata from `context`, and the requested slice from `slices[0]`. Print a projection, not the whole definition (`model-navigation`).
+Read global info from `globalInfo`, Context metadata from `context`, Chapter metadata/lanes from `chapter`, and the requested slice from `slices[0]`. Print a projection, not the whole definition (`model-navigation`).
+
+**Implementation details, lowest → highest precedence:** global info < Context info < Chapter info < lane info < slice info < Specifications (`scenarios`, `businessRules`) < Notes `markdown` < element info. Read all applicable sources, including `info` on every supported element type. Higher overrides lower only for conflicting details; keep nonconflicting details. Report overrides. Unresolved same-priority conflicts or ambiguity block code writes; precedence-resolved conflicts do not. This order does not waive model validity or scope rules.
 
 - Ignore Screen HTML in the definition: the skills are backend only and never use it.
 - Linked copies (`copyOf`) hold no content: read the original with `GET /api/model/elements/<copyOf>`.
-- Chapter, lane and every element type that supports `info`, and the `NOTES` elements of the slice (Spec lane; they may hold implementation details, among other things): implementation details (formats, limits, integrations). Read them all; they bind the code. Do not limit element `info` to translation elements. A red Note is unresolved information: stop and report it; do not guess or ask.
+- Apply resolved Specifications rules to implementation/tests even without scenarios. A red Note is unresolved information: stop and report it; do not guess or ask.
 
 Every field has `name`, `type`, flags (`list`, `generated`, `pii`, ...) and, for `object`, children. Field names are kept exactly. `connectsTo` lists the arrows out of an element; parents are the elements whose `connectsTo` holds its id.
 
 ## Scenario-driven tests and fallback tests (copy into every generated skill)
 
-Read each scenario's `name`, `description`, `given`, `when`, `then`, `error` and example data before implementing tests. Apply requirements stated in `description` to test setup, actions and assertions; never use it only as a label/comment or ignore it because GWT has example values. Do not invent unstated requirements. Ambiguous descriptions or conflicts with GWT/example data block implementation: stop and report before code changes, never choose one silently.
+Read each scenario's `name`, `description`, `given`, `when`, `then`, `error` and example data before implementing tests. Apply requirements stated in `description` to test setup, actions and assertions; never use it only as a label/comment or ignore it because GWT has example values. Resolve implementation details using Step 2 precedence; do not invent unstated requirements. Remaining ambiguous descriptions or conflicts with GWT/example data block implementation: stop and report before code changes.
 
 When scenarios are absent, do not stop for that reason alone. Add focused tests for behavior directly specified by the model, using synthetic, type-correct fixture values; do not present these as modeled scenarios or make them imply business rules. If a necessary expected outcome is not specified by the model, report that specific gap only when it prevents implementation.
 
 ## Step 5 — Report
 
-The slice (id, name, type, Chapter), the files written, the tests and what they cover (including description requirements), the commands run and their result, and any missing information that blocked implementation or `info` that could not be applied. Do not ask follow-up questions.
+The slice (id, name, type, Chapter), the files written, the tests and what they cover (including business rules and description requirements), the commands run and their result, precedence overrides, and any missing information that blocked implementation or model rules/`info` that could not be applied. Do not ask follow-up questions.

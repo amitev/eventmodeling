@@ -184,7 +184,9 @@ external EVENT → todo-list READ_MODEL → translation PROCESSOR → COMMAND �
 - **Recorded business failure:** when failure leads to an alternative flow, a Command may produce an Event such as `Payment Capture Failed`. Its scenario has that Then Event and `error: null`, not a rejection error. The alternative flow may start a new Chapter with a **linked copy of that Event**, then model the reaction (`em-connections`, Across Chapters). The original Command remains the Event's producer.
 - Completeness: only genuinely unanswered question comments count as gaps; don't leave decided failures as unresolved questions.
 
-## Info and Notes
+## Business Rules, Info and Notes
+
+Specifications stores optional Markdown `businessRules`, separate from its `scenarios` array. Read it before modeling, reviewing or implementing the slice; outline/search omit it, so use element/Chapter content or the supplied slice definition. Apply explicit rules alongside scenario descriptions/GWT; report conflicts or ambiguity, never invent rules or choose a source silently. Missing rules alone are not a gap. Preserve existing text unless its edit/removal is requested. Writes: shared API reference; edits: `em-edit-and-delete`. Business rules is not a scenario, even though the board shows it first in the list/selector.
 
 `info`: Markdown on Chapter/lane/slice/element, mainly implementation details (formats, limits, integrations, technical constraints), **never citations/summaries/traceability**. Summaries, open questions, reader remarks go in Notes (Spec lane, one per Cell). Notes may also hold implementation details: read **both `info` and slice Notes**.
 

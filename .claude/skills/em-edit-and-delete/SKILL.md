@@ -1,6 +1,6 @@
 ---
 name: em-edit-and-delete
-description: Rename, edit, move or delete elements via API; check impact and confirm destructive edits, including type changes. Use for renames, moves, deletes, Read Model list changes, Command type changes or cleanup.
+description: Rename, edit, move or delete elements via API; check impact and confirm destructive edits, including type changes. Use for renames, moves, deletes, Specifications business rules, Read Model list changes, Command type changes or cleanup.
 ---
 
 # Edit and Delete Elements
@@ -15,7 +15,7 @@ Read `eventmodeling-core-rules` first; use `model-navigation` for lookups. Do no
 
 | | Rule |
 |---|---|
-| Change | `PATCH /elements/:id` `{ name?, info?, isList?, views?, selectedView?, viewHighlights?, markdown?, color?, fields?, slice?, lane?, x? }`; `null` removes optional property; unknown keys: 400 |
+| Change | `PATCH /elements/:id` `{ name?, info?, isList?, views?, selectedView?, viewHighlights?, markdown?, color?, fields?, businessRules?, slice?, lane?, x? }`; `null` removes optional property; unknown keys: 400 |
 | Type | Immutable; replace element (below), never PATCH `type` |
 | Content | Screen Views/state follow shared API reference. PATCH replaces all Views; preserve unrequested ones. Notes only: `markdown`/`color`. Fields only: Screen, Command, Event, Read Model |
 | Read Model list | `isList`: list result shape/code-generation hint; default `false`. `true` stores it; `false`/`null` removes it; other values or element types: 400. Query Then examples must match the new shape; incompatible writes are rejected |
@@ -44,6 +44,7 @@ Read `eventmodeling-core-rules` first; use `model-navigation` for lookups. Do no
 |---|---|
 | Rename | `PATCH /elements/:id` `{ name }`; use `naming` |
 | Info / mockup / notes | PATCH `info`, `views`, `markdown` or `color`; respect content restrictions above. Screen mockup: `html-screen` |
+| Business rules | Read Specifications with `GET /elements/:id?only=businessRules,scenarios`, then PATCH `{ businessRules }`; type/value/removal contract: shared API reference. Keep scenarios unchanged; flag contradictions per `eventmodeling-core-rules` |
 | List / single Read Model | PATCH `{ isList: true }` / `{ isList: false }`; linked copy: edit original |
 | Move | PATCH `{ slice, lane, x? }`; destination slice/lane may be in another Chapter |
 | Delete | `DELETE /elements/:id` |

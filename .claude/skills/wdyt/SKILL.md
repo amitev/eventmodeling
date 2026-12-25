@@ -22,13 +22,19 @@ Use requested **Context name**; ask only if absent.
 
 Use `model-navigation`: `GET /api/model/outline` for Context id/name, then only needed Chapter content.
 
-Chapter = lanes/slices/elements (`SCREEN`, `COMMAND`, `EVENT`, `READ_MODEL`, `PROCESSOR`, `SPECIFICATIONS`, `NOTES`) + `connectsTo` arrows. First four have fields; `SPECIFICATIONS` holds scenarios.
+Chapter = lanes/slices/elements (`SCREEN`, `COMMAND`, `EVENT`, `READ_MODEL`, `PROCESSOR`, `SPECIFICATIONS`, `NOTES`) + `connectsTo` arrows. First four have fields; `SPECIFICATIONS` holds scenarios and `businessRules`.
+
+Read global info (`GET /api/model/global`), chosen Context info, Chapter/lane/slice info, Specifications scenarios/`businessRules`, Notes `markdown`, and every supported element's info. Resolve linked copies to original content.
+
+**Implementation details, lowest → highest precedence:** global info < Context info < Chapter info < lane info < slice info < Specifications (`scenarios`, `businessRules`) < Notes `markdown` < element info. Higher overrides lower only for conflicting details; keep nonconflicting details. Report overrides and unresolved same-priority conflicts, not precedence-resolved conflicts as gaps. This order does not waive model validity.
 
 Track all slice titles/types, per-slice scenario counts (including zero), Event/Command/Read Model/Screen names and relationships.
 
 ## Step 3 — Analyse from a business perspective
 
 Apply categories per slice, except I (whole graph). Ask short, direct business questions, ideally one sentence; prompt, never prescribe. Focus on production risks, user edge cases and unclear ownership. Skip inapplicable or clearly handled concerns; never force questions.
+
+Use resolved information from Step 2 as evidence in every category. Do not ask questions already answered there; missing scenarios alone does not mean behavior is unspecified. Retain existing business-language reporting rules.
 
 **Questions and summaries:** product-owner language, not developer terms.
 - Never: "no error event", "no actor", "no spec", "not modelled", "no failure modelling", "command", "event", "read model", "actor", "spec", "slice", "GWT".
@@ -49,7 +55,7 @@ Apply categories per slice, except I (whole graph). Ask short, direct business q
 
 ### Category E: Missing GWT scenarios
 - Ground in actual fields: "What happens when a customer registers without a name?" No "missing spec"/"no specs"/"scenario" or technical GWT wording.
-- No scenarios: **2–3 questions**: one happy-path, one/two field-supported edge cases. Happy path only: ask expected behavior for obvious edge case.
+- No scenarios: up to **2–3 unanswered questions**: one happy-path, one/two field-supported edge cases. Happy path only: ask expected behavior for an obvious edge case only if resolved information does not answer it.
 
 ### Category F: Permissions and roles
 - Who acts/is allowed? Acting on another's behalf intentional? Relevant company/team boundary?
