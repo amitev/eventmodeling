@@ -43,7 +43,7 @@ Reuse the slice's existing `SPECIFICATIONS` element; read its `businessRules` an
 
 ## Step 3 — Design the scenarios (do not invent facts)
 
-- **One behavior**, business-sentence name: "Place order with a valid payment", "Reject order when stock is empty". `description` may explain the reason or specify textual GWT with example tables; interpret/preserve both forms per `eventmodeling-core-rules`. Structured API entries still obey the contracts above.
+- **One behavior**, business-sentence name: "Place order with a valid payment", "Reject order when stock is empty". Follow `eventmodeling-core-rules` for structured-GWT authoring preference and reading/preserving textual descriptions. Structured API entries still obey the contracts above.
 - Cover happy path, **each** documented precondition rejection (`error` scenario), repeats when relevant. Only user/model rules; ask rather than invent.
 - Derive applicable cases from `businessRules`; preserve the field during scenario edits. Requested rule edits: `em-edit-and-delete`, not scenario routes.
 - **Given:** precondition Events in time order; empty allowed.

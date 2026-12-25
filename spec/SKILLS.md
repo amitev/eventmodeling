@@ -178,5 +178,6 @@ Requirements and learnings for skills and agent workflows, not board or server b
 - **A21.2** Preserve description text/tables unless edits are requested; no required automatic conversion. Report ambiguity/conflicts between forms; never silently choose one. Structured API entries retain their validation rules.
 - **A21.3** `scenarios` uses A21.1 when designing coverage. Builder copies backend/UI guidance into generated skills: map relevant textual steps/values to implementation and test setup, actions and assertions. UI scope stays Screen-only; unresolved ambiguity/conflicts block code writes.
 - **A21.4** `wdyt` uses both forms as evidence and skips answered questions; report unresolved conflicts in business language.
+- **A21.5** Modeling skills prefer structured GWT/examples when creating or editing scenarios if the API can express the behavior. Use `description` for context or unrepresentable details, not redundant GWT. This authoring preference does not set conflict precedence or waive A21.2.
 
 Board rules: [Fields](./MODELING_BOARD.md#9-fields). API rules: [Editing API](./SERVER.md#4-editing-api).
