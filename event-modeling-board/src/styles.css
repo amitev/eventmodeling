@@ -148,7 +148,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .agent-chat.left .agent-chat-resize { right: -3px; }
 .agent-chat-resize:hover { background: rgba(26, 115, 232, 0.35); }
 .agent-chat :is(.agent-chat-header, .chat-header, .cockpit-heading) {
-  flex: none; padding: 8px 12px; border-bottom: 1px solid var(--chrome-line);
+  flex: none; padding: 2px 12px; border-bottom: 1px solid var(--chrome-line);
   background: var(--chrome-subtle); color: var(--chrome-ink); font-size: 1rem;
 }
 .agent-chat-header { position: relative; display: flex; align-items: center; gap: 2px; }

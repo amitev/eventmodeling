@@ -70,7 +70,7 @@ Business requirements agreed so far. They describe behaviour, not implementation
 - **R1.26** The zoom buttons center visible selected nodes and arrow endpoints at the next zoom level. If none, use the selected slice header or Cell bounds. With no target, zoom around the viewport center. Keep wheel, pinch and zoom steps unchanged. Zoom does not change selection, the model or undo history.
 - **R1.27** The minimap stays visible; no hide/show control.
 - **R1.28** Canvas controls use 28px buttons with centred 16px icons. Tint toggles to distinguish them from zoom and fit actions. Use a pale canvas and low-contrast grid; keep model colours unchanged.
-- **R1.29** Agent Chat, Agent Cockpit and Element Info share tinted dock headers with matching padding, dividers and title sizes. Toolbar and dock controls share hover, focus and active colours.
+- **R1.29** Agent Chat, Agent Cockpit and Element Info share tinted dock headers with 2px vertical and 12px horizontal padding, matching dividers and title sizes. Toolbar and dock controls share hover, focus and active colours.
 
 ## 1a. Multiple Chapters
 
