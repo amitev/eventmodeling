@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { renderMarkdown } from './InfoDialog.jsx';
-import { DockControls, DockPanel } from './DockPanel.jsx';
+import { renderMarkdown, ScaleButtons } from './InfoDialog.jsx';
+import { DockCloseButton, DockPanel, DockSideButton } from './DockPanel.jsx';
 import { CommandSelect, formatCost, formatDuration, formatTotalCost, McpCheckbox, TaskStatusIcon, useMcpFlag } from './ModelingTasks.jsx';
 import { SpeechInput, useTextEdit } from './SpeechInput.jsx';
 
@@ -41,7 +41,7 @@ function ChatMessages({ task }) {
   );
 }
 
-function ChatInput({ task, agents, alwaysMcp, onReply }) {
+function ChatInput({ task, connected, alwaysMcp, onReply }) {
   const active = task.status === 'queued' || task.status === 'running';
   const [prompt, setPrompt] = useState('');
   const { input, apply } = useTextEdit(prompt, setPrompt);
@@ -49,11 +49,7 @@ function ChatInput({ task, agents, alwaysMcp, onReply }) {
   const [mcp, setMcp] = useMcpFlag(alwaysMcp);
   const [error, setError] = useState('');
   const inFlight = useRef(false);
-  const modeler = (agents ?? []).find((agent) => agent.agentType === 'modeler' &&
-    agent.name.toLowerCase() === task.modeler.toLowerCase());
-  const blocked = active || !modeler;
-  const notice = active ? 'Wait for the current reply to finish.'
-    : !modeler ? `Connect modeler "${task.modeler}" to continue this conversation.` : '';
+  const blocked = active || !connected;
   const send = async () => {
     if (inFlight.current || blocked || !prompt.trim()) return;
     inFlight.current = true;
@@ -92,7 +88,7 @@ function ChatInput({ task, agents, alwaysMcp, onReply }) {
       </div>}
       <div className="chat-send">
         <div className="chat-send-notices">
-          {notice && <p className="modeling-task-empty">{notice}</p>}
+          {active && <p className="modeling-task-empty">Wait for the current reply to finish.</p>}
           {error && <div className="chat-error" role="alert">{error}</div>}
         </div>
         {!active && <McpCheckbox checked={mcp} onChange={setMcp} disabled={blocked || sending} />}
@@ -101,6 +97,66 @@ function ChatInput({ task, agents, alwaysMcp, onReply }) {
         </button>
       </div>
     </div>
+  );
+}
+
+function ChatHeader({ task, side, onSide, onBack, onGoTo, onClose }) {
+  const title = task ? task.title || task.label : 'Agent Chat';
+  return (
+    <header className="chat-header">
+      <div className="chat-title-row">
+        {task && (
+          <button type="button" className="agent-chat-button agent-chat-back" title="Back to chats" aria-label="Back to chats" onClick={onBack}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7 3L2 8l5 5M2 8h12" />
+            </svg>
+          </button>
+        )}
+        {task && <TaskStatusIcon status={task.status} />}
+        <h2 className="chat-title" title={title}>{title}</h2>
+        <details className="chat-options" onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        }} onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !event.currentTarget.open) return;
+          event.preventDefault();
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector('summary').focus();
+        }}>
+          <summary className="agent-chat-button" title="Chat options" aria-label="Chat options">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <circle cx="3" cy="8" r="1.3" />
+              <circle cx="8" cy="8" r="1.3" />
+              <circle cx="13" cy="8" r="1.3" />
+            </svg>
+          </summary>
+          <div className="chat-option-controls">
+            <ScaleButtons />
+            <DockSideButton side={side} onSide={onSide} />
+          </div>
+        </details>
+        <DockCloseButton onClose={onClose} />
+      </div>
+      {task && (
+        <div className="chat-target-row">
+          {task.scope.type === 'context' ? (
+            <span className="chat-target" title={task.label}>{task.label}</span>
+          ) : (
+            <button
+              type="button" className="chat-target" title={`Go to target on the board: ${task.label}`}
+              aria-label={`Go to target on the board: ${task.label}`} onClick={() => onGoTo(task.scope)}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                <circle cx="8" cy="8" r="4.5" />
+                <circle cx="8" cy="8" r="1" fill="currentColor" />
+                <path d="M8 .8v2.4M8 12.8v2.4M.8 8h2.4M12.8 8h2.4" />
+              </svg>
+              <span>{task.label}</span>
+            </button>
+          )}
+          <span className="chat-cost">{formatTotalCost(task.turns)}</span>
+        </div>
+      )}
+    </header>
   );
 }
 
@@ -120,6 +176,8 @@ export function AgentChatPanel({ queue, agents, alwaysMcp, side, width, onSide, 
   }, [ids]);
   const task = queue.tasks.find((item) => item.id === selectedId);
   const openTask = showList ? null : task;
+  const connected = !!openTask && (agents ?? []).some((agent) => agent.agentType === 'modeler' &&
+    agent.name.toLowerCase() === openTask.modeler.toLowerCase());
 
   const remove = async (item) => {
     if (item.status === 'queued' || item.status === 'running' || !window.confirm(`Delete task "${item.title || item.label}"?`)) return;
@@ -132,43 +190,16 @@ export function AgentChatPanel({ queue, agents, alwaysMcp, side, width, onSide, 
 
   return (
     <DockPanel label="Agent Chat" side={side} width={width} onWidth={onWidth} hidden={hidden}>
-      <div className="agent-chat-header">
-        {openTask && (
-          <button
-            type="button" className="agent-chat-button agent-chat-back" title="Back to chats" aria-label="Back to chats"
-            onClick={() => setShowList(true)}
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M7 3L2 8l5 5M2 8h12" />
-            </svg>
-          </button>
-        )}
-        {openTask && <TaskStatusIcon status={openTask.status} />}
-        <div className="agent-chat-heading">
-          <span className="agent-chat-title" title={openTask?.label}>{openTask ? openTask.title || openTask.label : 'Agent Chat'}</span>
-          <DockControls side={side} onSide={onSide} onClose={onClose}>
-            {openTask && openTask.scope.type !== 'context' && (
-              <button
-                type="button" className="agent-chat-button" title="Go to target on the board"
-                aria-label="Go to target on the board" onClick={() => onGoTo(openTask.scope)}
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="8" cy="8" r="4.5" />
-                  <circle cx="8" cy="8" r="1" fill="currentColor" />
-                  <path d="M8 .8v2.4M8 12.8v2.4M.8 8h2.4M12.8 8h2.4" />
-                </svg>
-              </button>
-            )}
-          </DockControls>
-        </div>
-        {openTask && <span className="chat-cost">{formatTotalCost(openTask.turns)}</span>}
-      </div>
+      <ChatHeader task={openTask} side={side} onSide={onSide} onBack={() => setShowList(true)} onGoTo={onGoTo} onClose={onClose} />
       {queue.error && <div className="chat-error" role="alert">{queue.error}</div>}
       {error && <div className="chat-error" role="alert">{error}</div>}
       {openTask ? (
         <>
-          <ChatMessages task={task} />
-          <ChatInput key={task.id} task={task} agents={agents} alwaysMcp={alwaysMcp} onReply={queue.reply} />
+          <div role="status" className={connected ? undefined : 'chat-connection-notice'}>
+            {!connected && <><strong>{openTask.modeler} disconnected</strong> Connect this modeler to reply.</>}
+          </div>
+          <ChatMessages task={openTask} />
+          <ChatInput key={openTask.id} task={openTask} connected={connected} alwaysMcp={alwaysMcp} onReply={queue.reply} />
         </>
       ) : queue.tasks.length ? (
         <nav className="agent-chat-list" aria-label="Chats">

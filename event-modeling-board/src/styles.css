@@ -135,6 +135,37 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
   background: #fff; opacity: 0; pointer-events: none;
 }
 .agent-chat-header:is(:hover, :focus-within) .agent-chat-controls { opacity: 1; pointer-events: auto; }
+.chat-header { flex: none; padding: 8px 10px; border-bottom: 1px solid #ddd; }
+.chat-title-row, .chat-target-row { display: flex; align-items: center; gap: 6px; }
+.chat-title {
+  flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 1rem; line-height: 1.25;
+}
+.chat-target-row { margin-top: 4px; }
+.chat-target {
+  min-width: 0; flex: 1; padding: 3px 4px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font: 13px/1.4 system-ui, sans-serif; color: #556;
+}
+button.chat-target {
+  display: flex; align-items: center; gap: 4px; border: 0; border-radius: 4px;
+  background: none; color: #174ea6; text-align: left; cursor: pointer;
+}
+button.chat-target:hover { background: #eaf1ff; }
+button.chat-target > svg { flex: none; }
+button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
+.chat-target-row .chat-cost { font-size: 13px; }
+.chat-options { position: relative; flex: none; }
+.chat-options > summary { list-style: none; }
+.chat-options > summary::-webkit-details-marker { display: none; }
+.chat-options[open] > summary, .chat-options > summary:hover { background: #ececf2; }
+.chat-option-controls {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 6; display: flex; align-items: center; gap: 4px;
+  padding: 4px; background: #fff; border: 1px solid #d7dce5; border-radius: 6px; box-shadow: 0 4px 12px #26324726;
+}
+.chat-connection-notice {
+  flex: none; padding: 8px 12px; border-bottom: 1px solid #edd49a;
+  background: #fff6df; color: #67460f; font: 13px/1.4 system-ui, sans-serif; overflow-wrap: anywhere;
+}
 .agent-chat .md-scale { display: flex; align-items: center; gap: 4px; }
 .agent-chat .md-scale button {
   min-width: 28px; height: 26px; padding: 0 6px; cursor: pointer; font-size: 13px; font-weight: 700; line-height: 1;
