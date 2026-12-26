@@ -34,6 +34,7 @@ export function SliceNode({ id, data }) {
   // The last slice of a Chapter cannot be deleted.
   const canRemove = useBoardStore((s) => chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).sliceCount > 1);
   const lowZoom = zoom <= LOW_ZOOM_THRESHOLD;
+  const isFirst = useBoardStore((s) => s.nodeLookup.get(id)?.position.x === SLICE_MIN_X);
   // The last slice of a Chapter has no right border: the Chapter outline is there.
   const isLast = useBoardStore((s) => {
     const me = s.nodeLookup.get(id);
@@ -183,7 +184,7 @@ export function SliceNode({ id, data }) {
 
   return (
     <div
-      className={`slice${isLast ? ' last' : ''}${data.flowEnd ? ' flow-end' : ''}${lowZoom ? ' low-zoom' : ''}${lift !== null ? ' dragging' : ''}`}
+      className={`slice${isFirst ? ' first' : ''}${isLast ? ' last' : ''}${data.flowEnd ? ' flow-end' : ''}${lowZoom ? ' low-zoom' : ''}${lift !== null ? ' dragging' : ''}`}
       style={{ width: data.width, height: SLICE_HEADER + lanesHeight, ...(lift !== null ? { transform: `translateX(${lift}px)` } : {}) }}
     >
       <div style={{ display: 'contents', visibility: showConnections ? 'visible' : 'hidden' }}>

@@ -8,6 +8,7 @@
   --scenarios: #2f6fdb;
   --notes: #f5d76e;
   --chapter-border: #a4a4b8;
+  --chapter-divider: #d6d6e0;
 }
 html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif; }
 .app {
@@ -305,20 +306,20 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 .lane {
   position: relative; box-sizing: border-box; pointer-events: none;
   background: rgba(255, 255, 255, 0.55);
-  /* The Chapter outline: left on every lane, top on the first, bottom on the last. */
-  border: 0 solid var(--chapter-border);
-  border-left-width: 2px; border-top: 1px solid #d6d6e0;
+  /* Reserve space for the shared Chapter outline without shifting lane contents. */
+  border: 0 solid transparent;
+  border-left-width: 2px; border-top: 1px solid var(--chapter-divider);
 }
-.lane.first { border-top: 2px solid var(--chapter-border); }
-.lane.last { border-bottom: 2px solid var(--chapter-border); }
+.lane.first { border-top: 2px solid transparent; }
+.lane.last { border-bottom-width: 2px; }
 /* Rounded outer corners, as on the slice headers (4px); the label column follows the inner radius. */
 .lane.first { border-top-left-radius: 4px; border-top-right-radius: 4px; }
 .lane.last { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
 .lane.first .lane-header { border-top-left-radius: 2px; }
 .lane.last .lane-header { border-bottom-left-radius: 2px; }
-.chapter-right-border {
-  position: absolute; z-index: 1; top: 0; right: 0; bottom: 0; width: 2px;
-  border-radius: 0 3px 3px 0; background: var(--chapter-border); pointer-events: none;
+.chapter-outline {
+  position: absolute; inset: 0; box-sizing: border-box;
+  border: 2px solid var(--chapter-border); border-radius: 4px; pointer-events: none;
 }
 /* Lane colours: a light, transparent tint over the base; `none` leaves it as is. */
 .lane.color-orange, .swatch.color-orange { --lane-rgb: 255, 159, 64; }
@@ -339,13 +340,11 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 }
 .lane.low-zoom { background: transparent; border-top-color: transparent; }
 .lane.low-zoom[class*="color-"]:not(.color-none) { background-image: none; }
-.lane.low-zoom.first { border-top-color: var(--chapter-border); }
-.lane.low-zoom.last { border-bottom-color: var(--chapter-border); }
-.lane.low-zoom > * { visibility: hidden; }
-.lane-label {
-  display: inline-block; margin: 6px 8px;
+.lane.low-zoom > *, .slice.low-zoom > .slice-header { visibility: hidden; }
+.lane-label, .slice-name {
   font-size: 12px; font-weight: 700; text-transform: uppercase; color: #667;
 }
+.lane-label { display: inline-block; margin: 6px 8px; }
 
 .sticky {
   --card-shadow: 0 2px 6px rgba(38, 50, 71, 0.14);
@@ -412,16 +411,17 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
   position: relative; box-sizing: border-box; pointer-events: none;
   background: rgba(255, 255, 255, 0.15);
 }
-/* Border covers the area below the 40px header only. */
 .slice::after {
-  content: ''; position: absolute; top: 40px; right: 0; bottom: 0; left: 0; pointer-events: none;
-  box-sizing: border-box; border-right: 2px dashed rgba(138, 127, 201, 0.5);
+  content: ''; position: absolute; inset: 2px 0 0 auto; z-index: 1; pointer-events: none;
+  border-right: 2px dashed rgba(138, 127, 201, 0.5);
 }
 .slice.last::after { border-right: 0; }
 /* A Flow end slice has a red right border, also when it is the last slice. */
 .slice.flow-end::after { border-right: 2px dashed #e53935; }
 .slice.low-zoom::after { border-right: 0; }
-.slice-add.active { background: rgba(255, 255, 255, 0.9); color: #333; }
+.slice-add.active, .slice-add.active:hover {
+  background: var(--chrome-active); border-color: #9db8ed; color: var(--chrome-active-ink);
+}
 .slice-actions { display: none; align-items: center; gap: 4px; flex: none; }
 /* Keep the compact header's buttons hidden until it is hovered, focused, or dragged. */
 .slice-header.hovered .slice-actions, .slice-header:focus-within .slice-actions, .slice.dragging .slice-actions { display: flex; }
@@ -430,25 +430,35 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 /* The slice being reordered follows the pointer; its elements settle in the new place on release. */
 .slice.dragging { background: rgba(138, 127, 201, 0.15); box-shadow: 0 0 0 2px rgba(138, 127, 201, 0.6); }
 .slice.dragging .slice-grip { cursor: grabbing; }
+.lane-header, .slice-header {
+  background: rgba(255, 255, 255, 0.9);
+}
+.lane-header { border-right: 2px solid var(--chapter-border); }
 .slice-header {
   pointer-events: auto; height: 40px; box-sizing: border-box;
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  padding: 0 8px; background: rgba(138, 127, 201, 0.6); color: #fff; border-radius: 4px 4px 0 0;
-  text-shadow: 0 0 2px rgba(0, 0, 0, 0.35);
+  padding: 0 8px; border-top: 2px solid var(--chapter-border);
   cursor: grab; user-select: none; touch-action: none;
 }
+.slice.first > .slice-header {
+  border-left: 2px solid var(--chapter-border); border-top-left-radius: 4px;
+}
+.slice.last > .slice-header {
+  border-right: 2px solid var(--chapter-border); border-top-right-radius: 4px;
+}
+.slice.last.flow-end > .slice-header { border-right-color: transparent; }
 .slice-header:active { cursor: grabbing; }
 .slice-header.selected { outline: 1px solid #1a73e8; outline-offset: -1px; }
 .slice-header input { cursor: text; user-select: text; }
 .slice-add {
   display: grid; place-items: center; flex: none; width: 18px; height: 18px; padding: 0;
-  cursor: pointer; color: #fff; background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 3px;
+  cursor: pointer; color: #667; background: #fff;
+  border: 1px solid #aab; border-radius: 3px;
 }
-.slice-add.slice-auto-name svg { color: #ffd54f; }
+.slice-add.slice-auto-name svg { color: #8a6000; }
 .slice-add.slice-remove svg { color: #b85c5c; }
-.slice-add:hover { background: rgba(255, 255, 255, 0.25); }
-.slice-name { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slice-add:hover { background: var(--chrome-hover); }
+.slice-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .slice-header input { min-width: 0; flex: 1; font: inherit; font-weight: 700; }
 
 /* The Screen mockup popup: the preview is a sandboxed iframe, so the mockup's styles stay inside it. */
@@ -540,7 +550,6 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 .lane-header {
   pointer-events: auto; position: absolute; top: 0; bottom: 0; left: 0; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0;
-  background: rgba(255, 255, 255, 0.9); border-right: 2px solid var(--chapter-border);
   cursor: grab; user-select: none; touch-action: none;
 }
 .lane-header:active { cursor: grabbing; }
@@ -969,10 +978,10 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
   cursor: pointer; border: 1px solid #aab; border-radius: 3px; background: #fff; color: #2b6cb0;
 }
 .info-btn.has-info { background: #2b6cb0; border-color: #2b6cb0; color: #fff; }
-.slice-header .info-btn, .chapter-handle .info-btn {
+.chapter-handle .info-btn {
   background: transparent; border-color: rgba(255, 255, 255, 0.7); color: #fff;
 }
-.slice-header .info-btn.has-info, .chapter-handle .info-btn.has-info {
+.chapter-handle .info-btn.has-info {
   background: rgba(255, 255, 255, 0.9); color: #333;
 }
 .slice-title { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }

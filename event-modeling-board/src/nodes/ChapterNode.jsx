@@ -40,7 +40,7 @@ export function ChapterNode({ id, data }) {
 
   return (
     <div style={{ width, height }}>
-      <div className="chapter-right-border" />
+      <div className="chapter-outline" />
       <div style={{ display: 'contents', visibility: showConnections ? 'visible' : 'hidden' }}>
         <Handle type="target" position={Position.Left} className="chapter-port" />
         <Handle type="source" position={Position.Right} className="chapter-port" />

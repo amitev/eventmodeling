@@ -18,7 +18,6 @@ export function LaneNode({ id, data }) {
     return !REQUIRED_LANE_TYPES.includes(data.type) || count > 1;
   });
   const sliceColumns = useBoardStore((s) => chapterMetadataOf(s, s.nodeLookup.get(id)?.parentId).sliceColumns);
-  // Outline classes: only the top lane draws the Chapter's top edge, the bottom lane its bottom edge.
   const edges = useBoardStore((s) => {
     const me = s.nodeLookup.get(id);
     if (!me) return '';
