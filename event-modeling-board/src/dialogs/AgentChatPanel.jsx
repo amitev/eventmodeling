@@ -67,14 +67,10 @@ function ChatInput({ task, connected, alwaysMcp, onReply }) {
   };
   return (
     <div className="chat-input">
-      {!active && <div className="modeling-task-skills">
-        <CommandSelect text={prompt} onChange={setPrompt} disabled={blocked || sending} showLabel={false} />
-        <SpeechInput onInsert={apply} disabled={blocked || sending} />
-      </div>}
-      {!active && <div className="chat-editor">
+      {!active && (
         <textarea
           ref={input}
-          className="info-editor" value={prompt} onChange={(event) => setPrompt(event.target.value)}
+          className="info-editor chat-editor" rows={1} value={prompt} onChange={(event) => setPrompt(event.target.value)}
           aria-label={`Reply to ${task.title || task.label}`} placeholder="Reply" disabled={blocked || sending}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
@@ -85,14 +81,19 @@ function ChatInput({ task, connected, alwaysMcp, onReply }) {
             }
           }}
         />
-      </div>}
-      <div className="chat-send">
-        <div className="chat-send-notices">
-          {active && <p className="modeling-task-empty">Wait for the current reply to finish.</p>}
-          {error && <div className="chat-error" role="alert">{error}</div>}
-        </div>
-        {!active && <McpCheckbox checked={mcp} onChange={setMcp} disabled={blocked || sending} />}
-        <button type="button" className="primary" title="Send (Enter or Ctrl+S)" disabled={blocked || sending || !prompt.trim()} onClick={send}>
+      )}
+      {error && <div className="chat-error" role="alert">{error}</div>}
+      <div className={`chat-reply-actions${active ? ' waiting' : ''}`}>
+        {active ? (
+          <p className="modeling-task-empty">Wait for the current reply to finish.</p>
+        ) : (
+          <>
+            <CommandSelect text={prompt} onChange={setPrompt} disabled={blocked || sending} showLabel={false} />
+            <SpeechInput onInsert={apply} disabled={blocked || sending} />
+            <McpCheckbox checked={mcp} onChange={setMcp} disabled={blocked || sending} />
+          </>
+        )}
+        <button type="button" className="chat-reply-send" title="Send (Enter or Ctrl+S)" disabled={blocked || sending || !prompt.trim()} onClick={send}>
           {sending ? 'Sending...' : 'Send'}
         </button>
       </div>
