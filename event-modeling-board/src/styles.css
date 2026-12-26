@@ -144,6 +144,8 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .agent-chat.left { order: -1; border-left: 0; border-right: 1px solid var(--chrome-line); }
 .agent-chat[hidden] { display: none; }
 .element-info-content { flex: 1; min-height: 0; overflow-wrap: anywhere; }
+.element-info-editor { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.element-info-editor .info-toolbar { flex-wrap: wrap; }
 .agent-chat-resize { position: absolute; z-index: 5; top: 0; bottom: 0; width: 6px; cursor: col-resize; touch-action: none; }
 .agent-chat.right .agent-chat-resize { left: -3px; }
 .agent-chat.left .agent-chat-resize { right: -3px; }

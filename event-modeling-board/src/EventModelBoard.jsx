@@ -507,6 +507,8 @@ function Board() {
   const [dismissedInfoId, setDismissedInfoId] = useState(null);
   useEffect(() => setDismissedInfoId(null), [dockSource?.id]);
   const dockInfoElement = elementInfoEnabled && dockSource?.id !== dismissedInfoId ? dockSource : null;
+  // The element being edited in the Element Info dock; a pull keeps it selected.
+  const dockEditingId = useRef(null);
   useEffect(() => {
     try {
       localStorage.setItem(AGENT_CHAT_KEY, JSON.stringify(agentChat));
@@ -866,7 +868,7 @@ function Board() {
   );
   const historyBlocked = useRef(false); // no undo or redo behind a popup or in the overview
   historyBlocked.current = scenarioOpen.current || overview || !!cellMenu || !!toolbarMenu;
-  const { hist, undo, redo, api: historyApi, markSilent, gesture, settled } = useHistory({
+  const { hist, undo, redo, api: historyApi, markSilent, markSession, gesture, settled } = useHistory({
     nodes,
     edges,
     contexts,
@@ -874,6 +876,19 @@ function Board() {
     restore,
     blocked: historyBlocked,
   });
+  // Text typed in the Element Info dock: one undo step per editing session.
+  const saveDockText = (id, field, text, session) => {
+    const value = text.trim() ? text : '';
+    if ((nodes.find((n) => n.id === id)?.data[field] ?? '') === value) return;
+    markSession(session);
+    setNodes((ns) =>
+      ns.map((n) => {
+        if (n.id !== id) return n;
+        const { [field]: _old, ...rest } = n.data;
+        return { ...n, data: value ? { ...rest, [field]: value } : rest };
+      })
+    );
+  };
 
   // Scenarios whose Events/Commands were deleted (or left the Chapter) are deleted too. The
   // change is folded into the user's operation (see markSilent).
@@ -1569,7 +1584,8 @@ function Board() {
       }
       setSelectedCell(null);
       setActiveId(null);
-      setNodes(pulled.board.nodes);
+      const editingId = dockEditingId.current;
+      setNodes(pulled.board.nodes.map((n) => (n.id === editingId ? { ...n, selected: true } : n)));
       setEdges(pulled.board.edges);
       setContexts(pulled.board.contexts);
       setGlobalInfo(pulled.board.info ?? '');
@@ -2614,15 +2630,9 @@ function Board() {
           onSide={(side) => setAgentChat((chat) => ({ ...chat, side }))}
           onWidth={(width) => setAgentChat((chat) => ({ ...chat, width }))}
           onClose={() => setDismissedInfoId(dockInfoElement.id)}
-          onEdit={() => {
-            if (overview) return;
-            if (dockInfoElement.data.kind === 'specifications') {
-              setBusinessRulesId(dockInfoElement.id);
-              return;
-            }
-            setInfoReading(false);
-            setInfoId(dockInfoElement.id);
-          }}
+          canEdit={!overview && !dockInfoElement.data.copyOf}
+          editingId={dockEditingId}
+          onChange={saveDockText}
         />
       )}
       {buildQueueOpen && (

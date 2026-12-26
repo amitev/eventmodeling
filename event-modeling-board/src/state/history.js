@@ -29,6 +29,8 @@ export function useHistory({ nodes, edges, contexts, info = '', restore, blocked
   const present = useRef(null);
   const gesture = useRef(0); // >0 while a drag/resize is in progress
   const silentAt = useRef(0); // when the board last re-settled itself after a measure
+  const nextSession = useRef(null); // editing session of the change being made
+  const lastSession = useRef(null); // editing session of the newest history entry
   const [tick, setTick] = useState(0);
   const [hist, setHist] = useState({ undo: 0, redo: 0 });
   const syncHist = () => setHist({ undo: past.current.length, redo: future.current.length });
@@ -40,16 +42,21 @@ export function useHistory({ nodes, edges, contexts, info = '', restore, blocked
       present.current = { nodes, edges, contexts, info, key };
       return;
     }
+    const session = nextSession.current;
+    nextSession.current = null;
     if (key === present.current.key) return;
     // Changes made by the board itself right after an element was measured (such as
     // re-centring it) are folded into the user's operation instead of being separate steps.
-    const silent = performance.now() - silentAt.current < 300;
+    const silent = !session && performance.now() - silentAt.current < 300;
     silentAt.current = 0;
     if (!silent) {
-      past.current.push(present.current);
-      if (past.current.length > MAX_HISTORY) past.current.shift();
-      future.current = [];
-      syncHist();
+      if (!session || session !== lastSession.current) {
+        past.current.push(present.current);
+        if (past.current.length > MAX_HISTORY) past.current.shift();
+        future.current = [];
+        syncHist();
+      }
+      lastSession.current = session;
     }
     present.current = { nodes, edges, contexts, info, key };
   }, [nodes, edges, contexts, info, tick]);
@@ -71,10 +78,16 @@ export function useHistory({ nodes, edges, contexts, info = '', restore, blocked
     silentAt.current = performance.now();
   }, []);
 
+  // Call before a change: later changes of the same session join its history entry.
+  const markSession = useCallback((session) => {
+    nextSession.current = session;
+  }, []);
+
   const undo = useCallback(() => {
     if (gesture.current > 0) return;
     const prev = past.current.pop();
     if (!prev) return;
+    lastSession.current = null;
     future.current.push(present.current);
     present.current = prev;
     restore(prev);
@@ -85,6 +98,7 @@ export function useHistory({ nodes, edges, contexts, info = '', restore, blocked
     if (gesture.current > 0) return;
     const next = future.current.pop();
     if (!next) return;
+    lastSession.current = null;
     past.current.push(present.current);
     present.current = next;
     restore(next);
@@ -106,5 +120,5 @@ export function useHistory({ nodes, edges, contexts, info = '', restore, blocked
     return () => window.removeEventListener('keydown', onKey);
   }, [undo, redo, blocked]);
 
-  return { hist, undo, redo, api, markSilent, gesture, settled: tick };
+  return { hist, undo, redo, api, markSilent, markSession, gesture, settled: tick };
 }
