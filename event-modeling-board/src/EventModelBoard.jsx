@@ -2616,6 +2616,10 @@ function Board() {
           onClose={() => setDismissedInfoId(dockInfoElement.id)}
           onEdit={() => {
             if (overview) return;
+            if (dockInfoElement.data.kind === 'specifications') {
+              setBusinessRulesId(dockInfoElement.id);
+              return;
+            }
             setInfoReading(false);
             setInfoId(dockInfoElement.id);
           }}
