@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { RobotIcon } from '../AgentIcons.jsx';
-import { useBelowHeader, useModalFocus, useOutsideClose } from './popup.js';
+import { useModalFocus } from './popup.js';
 import { CloseButton } from './CloseButton.jsx';
+import { DockPanel } from './DockPanel.jsx';
 import { McpCheckbox, useMcpFlag } from './ModelingTasks.jsx';
 
 const STATUS = { queued: 'Queued', running: 'In progress', done: 'Done', failed: 'Failed', blocked: 'Blocked', changed: 'Changed' };
@@ -25,11 +25,11 @@ function formatCost(cost, currency) {
   return `${prefix}${cost.toFixed(3)}`;
 }
 
-// Menu of builders with their robot heads. Fixed position escapes the dialog's overflow clipping;
-// .tasks-dialog must not have a transform, or it becomes the menu's containing block.
+// Fixed position keeps the builder menu anchored to viewport coordinates.
 function BuilderMenu({ builders, label, text, disabled, onBuild }) {
   const [at, setAt] = useState(null);
   const root = useRef(null);
+  const trigger = useRef(null);
   useEffect(() => {
     if (!at) return undefined;
     const close = (e) => {
@@ -51,10 +51,12 @@ function BuilderMenu({ builders, label, text, disabled, onBuild }) {
         if (e.key === 'Escape' && at) {
           e.stopPropagation();
           setAt(null);
+          trigger.current?.focus();
         }
       }}
     >
       <button
+        ref={trigger}
         type="button"
         aria-label={label}
         aria-haspopup="menu"
@@ -169,10 +171,9 @@ function SliceTile({ slice, task, selected, logOpen, onSelect, onToggleLog }) {
 }
 
 // chapters: [{ id, contextId, title, slices: [{ id, name, fieldWarning }] }] in board order.
-export function AgentCockpit({ chapters, queue, alwaysMcp, buttonRef, headerRef, onClose }) {
-  const popup = useModalFocus();
-  useOutsideClose(popup, onClose, buttonRef);
-  const top = useBelowHeader(headerRef);
+export function AgentCockpit({ chapters, queue, alwaysMcp, side, width, onWidth, onClose }) {
+  const heading = useModalFocus();
+  const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState('');
   const [picked, setPicked] = useState(() => new Set());
   const [mcp, setMcp] = useMcpFlag(alwaysMcp);
@@ -236,23 +237,29 @@ export function AgentCockpit({ chapters, queue, alwaysMcp, buttonRef, headerRef,
   };
   const remove = (list) => each('remove', list, (slice) => queue.remove(tasks.get(slice.id).id));
 
-  return createPortal(
-    <div
-      ref={popup}
-      tabIndex={-1}
-      className="tasks-dialog agent-cockpit"
-      style={{ top, height: `calc(100vh - ${top + 20}px)` }}
-      role="dialog"
-      aria-modal="false"
-      aria-label="Agent cockpit"
+  return (
+    <DockPanel
+      label="Agent cockpit"
+      className={`cockpit-dock${expanded ? ' expanded' : ''}`}
+      side={side}
+      width={expanded ? undefined : width}
+      onWidth={expanded ? undefined : onWidth}
       onKeyDown={(e) => {
-        e.stopPropagation();
-        if (e.key === 'Escape') onClose();
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          onClose();
+        }
       }}
     >
+      <div ref={heading} tabIndex={-1} className="info-title cockpit-heading">
+        <span>Agent cockpit</span>
+        <button type="button" className="info-maximize" onClick={() => setExpanded((value) => !value)}>
+          {expanded ? 'Dock' : 'Expand'}
+        </button>
+        <CloseButton onClose={onClose} />
+      </div>
       <div className="cockpit-wrapper">
         <div className="cockpit-main">
-          <div className="info-title tasks-title"><span>Agent cockpit</span><CloseButton onClose={onClose} /></div>
           <div className="cockpit-bulk">
             <BuildControl builders={queue.builders} label="Build selected slices" count={toBuild.length} onBuild={(builder) => build(toBuild, builder)} />
             <McpCheckbox checked={mcp} onChange={setMcp} />
@@ -309,7 +316,6 @@ export function AgentCockpit({ chapters, queue, alwaysMcp, buttonRef, headerRef,
           </div>
         )}
       </div>
-    </div>,
-    document.body
+    </DockPanel>
   );
 }

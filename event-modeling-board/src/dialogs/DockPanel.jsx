@@ -4,7 +4,7 @@ export const DOCK_MIN_WIDTH = 300;
 const maxWidth = () => Math.max(DOCK_MIN_WIDTH, Math.floor(window.innerWidth * 0.7));
 export const clampDockWidth = (width) => Math.min(maxWidth(), Math.max(DOCK_MIN_WIDTH, Math.round(width)));
 
-export function DockPanel({ label, side, width, onWidth, hidden = false, children }) {
+export function DockPanel({ label, side, width, onWidth, hidden = false, className = '', onKeyDown, children }) {
   const startResize = (event) => {
     event.preventDefault();
     const handle = event.currentTarget;
@@ -21,11 +21,14 @@ export function DockPanel({ label, side, width, onWidth, hidden = false, childre
   };
 
   return (
-    <aside className={`agent-chat ${side}`} style={{ width }} aria-label={label} hidden={hidden} onKeyDown={(e) => e.stopPropagation()}>
-      <div
+    <aside className={`agent-chat ${side}${className ? ` ${className}` : ''}`} style={{ width }} aria-label={label} hidden={hidden} onKeyDown={(e) => {
+      e.stopPropagation();
+      onKeyDown?.(e);
+    }}>
+      {onWidth && <div
         className="agent-chat-resize" role="separator" aria-orientation="vertical" aria-label={`Resize ${label}`}
         onPointerDown={startResize}
-      />
+      />}
       {children}
     </aside>
   );

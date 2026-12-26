@@ -625,7 +625,7 @@ function Board() {
   const fullscreenAvailable = !!(document.fullscreenEnabled &&
     document.documentElement.requestFullscreen && document.exitFullscreen);
   const fullscreenPopupOpen = useRef(false);
-  fullscreenPopupOpen.current = modalOpen.current || tasksOpen || buildQueueOpen || search.open;
+  fullscreenPopupOpen.current = modalOpen.current || tasksOpen || search.open;
   useEffect(() => {
     const keyboard = navigator.keyboard;
     const canLock = typeof keyboard?.lock === 'function' && typeof keyboard?.unlock === 'function';
@@ -661,7 +661,7 @@ function Board() {
         e.stopPropagation();
         return;
       }
-      if (fullscreenPopupOpen.current) return;
+      if (fullscreenPopupOpen.current || (e.target instanceof Element && e.target.closest('.cockpit-dock'))) return;
       e.stopPropagation();
       document.exitFullscreen().catch((err) => setNotice(`Could not exit full screen: ${err.message}`));
     };
@@ -1781,7 +1781,7 @@ function Board() {
     if (toolbarMenu || cellMenu || modelingTarget || infoId || businessRulesId || helpOpen || scenarioEdit || fieldsId || htmlId || scenariosViewId || movieId) return;
     const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
     if (step && !selectedCell && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey &&
-        !contextInfoId && !globalInfoOpen && !tasksOpen && !buildQueueOpen && !search.open &&
+        !contextInfoId && !globalInfoOpen && !tasksOpen && !search.open &&
         !getNodes().some((n) => n.selected) && !getEdges().some((edge) => edge.selected)) {
       const t = e.target;
       if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
@@ -2266,7 +2266,6 @@ function Board() {
           title={`Agent cockpit (${activeBuilds} active) (Shift+C)`}
           aria-label={`Agent cockpit (${activeBuilds} active)`}
           aria-keyshortcuts="Shift+C"
-          aria-haspopup="dialog"
           aria-expanded={buildQueueOpen}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -2283,14 +2282,15 @@ function Board() {
         <button
           className="tasks-button labeled"
           onClick={() => {
+            setBuildQueueOpen(false);
             if (dockInfoElement) {
               setDismissedInfoId(dockInfoElement.id);
-              setAgentChat((chat) => ({ ...chat, open: true }));
-            } else setAgentChat((chat) => ({ ...chat, open: !chat.open }));
+            }
+            setAgentChat((chat) => ({ ...chat, open: buildQueueOpen || !!dockInfoElement || !chat.open }));
           }}
           title={`Agent Chat (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''})`}
           aria-label={`Agent Chat (${activeModelingTasks} active${waitingModelingTasks ? `, ${waitingModelingTasks} waiting for you` : ''})`}
-          aria-expanded={agentChat.open && !dockInfoElement}
+          aria-expanded={agentChat.open && !dockInfoElement && !buildQueueOpen}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
             <path d="M2.5 2.5h11v8h-6l-3.5 3v-3H2.5z" />
@@ -2567,7 +2567,7 @@ function Board() {
       </div>
       {agentChat.open && (
         <AgentChatPanel
-          hidden={!!dockInfoElement}
+          hidden={!!dockInfoElement || buildQueueOpen}
           queue={modelingTasks} agents={agents} alwaysMcp={settings.alwaysMcp} side={agentChat.side} width={agentChat.width}
           onGoTo={goToModelingScope}
           onSide={(side) => setAgentChat((chat) => ({ ...chat, side }))}
@@ -2575,7 +2575,7 @@ function Board() {
           onClose={() => setAgentChat((chat) => ({ ...chat, open: false }))}
         />
       )}
-      {dockInfoElement && (
+      {dockInfoElement && !buildQueueOpen && (
         <ElementInfoPanel
           key={dockInfoElement.id}
           element={dockInfoElement}
@@ -2588,6 +2588,32 @@ function Board() {
             if (overview) return;
             setInfoReading(false);
             setInfoId(dockInfoElement.id);
+          }}
+        />
+      )}
+      {buildQueueOpen && (
+        <AgentCockpit
+          chapters={contexts
+            .filter((context) => !filterId || context.id === filterId)
+            .flatMap((context) => chapters
+              .filter((chapter) => chapter.data.context === context.id)
+              .map((chapter) => ({
+                id: chapter.id,
+                contextId: context.id,
+                title: filterId ? chapter.data.name : `${context.name} / ${chapter.data.name}`,
+                slices: slices(nodes, chapter.id).map((slice) => ({
+                  id: slice.id, name: slice.data.name, informational: slice.data.informational === true,
+                  fieldWarning: fieldWarningSlices.has(slice.id),
+                })),
+              })))}
+          queue={buildQueue}
+          alwaysMcp={settings.alwaysMcp}
+          side={agentChat.side}
+          width={agentChat.width}
+          onWidth={(width) => setAgentChat((chat) => ({ ...chat, width }))}
+          onClose={() => {
+            setBuildQueueOpen(false);
+            buildQueueButtonRef.current?.focus({ preventScroll: true });
           }}
         />
       )}
@@ -2647,28 +2673,6 @@ function Board() {
           onDelete={deleteTask}
           onGoToChapter={goToTaskChapter}
           onClose={() => setTasksOpen(false)}
-        />
-      )}
-      {buildQueueOpen && (
-        <AgentCockpit
-          chapters={contexts
-            .filter((context) => !filterId || context.id === filterId)
-            .flatMap((context) => chapters
-              .filter((chapter) => chapter.data.context === context.id)
-              .map((chapter) => ({
-                id: chapter.id,
-                contextId: context.id,
-                title: filterId ? chapter.data.name : `${context.name} / ${chapter.data.name}`,
-                slices: slices(nodes, chapter.id).map((slice) => ({
-                  id: slice.id, name: slice.data.name, informational: slice.data.informational === true,
-                  fieldWarning: fieldWarningSlices.has(slice.id),
-                })),
-              })))}
-          queue={buildQueue}
-          alwaysMcp={settings.alwaysMcp}
-          buttonRef={buildQueueButtonRef}
-          headerRef={headerRef}
-          onClose={() => setBuildQueueOpen(false)}
         />
       )}
       {search.open && (
