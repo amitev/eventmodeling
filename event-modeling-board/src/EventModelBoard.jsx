@@ -189,7 +189,7 @@ const FILTER_KEY = 'event-model-board-context-filter';
 const SCREEN_HOVER_ZOOM_KEY = 'event-model-board-screen-hover-zoom';
 const ELEMENT_INFO_KEY = 'event-model-board-element-info';
 const MINIMAP_SIZE_KEY = 'event-model-board-minimap-size';
-const clampMiniMap = (value) => Math.min(800, Math.max(100, Math.round(value)));
+const clampMiniMap = (value) => Math.min(800, Math.max(60, Math.round(value)));
 const AGENT_CHAT_KEY = 'event-model-board-agent-chat';
 const DEFAULT_AGENT_CHAT = { open: false, side: 'right', width: 420 };
 const NEW_CONTEXT = '__new-context__';

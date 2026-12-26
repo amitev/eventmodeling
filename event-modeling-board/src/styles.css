@@ -226,7 +226,7 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 .chat-bubble .info-preview { padding: 0 0 6px; font-size: inherit; overflow: visible; }
 .chat-bubble .info-preview > :first-child { margin-top: 0; }
 .chat-bubble .info-preview > :last-child { margin-bottom: 0; }
-.chat-bubble.own { align-self: flex-end; background: #dceaff; border-bottom-right-radius: 3px; }
+.chat-bubble.own { align-self: flex-end; background: var(--chrome-active); border-bottom-right-radius: 3px; }
 .chat-bubble.agent { align-self: stretch; background: #fff; border: 1px solid #e0e3e8; border-bottom-left-radius: 3px; }
 .chat-meta { display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 0.75em; color: #889; }
 .chat-error { padding: 6px 12px; color: #b71c1c; }
@@ -234,7 +234,7 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 .chat-empty { margin: 0; padding: 16px; color: #667; }
 .chat-input {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; flex: none;
-  padding: 8px 10px; border-top: 1px solid #ddd; background: #fff;
+  padding: 8px 10px; border-top: 1px solid var(--chrome-line); background: var(--chrome-surface);
 }
 .mcp-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; cursor: pointer; }
 .modeling-task-composer .mcp-check { margin-top: 8px; }
@@ -254,9 +254,11 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 }
 .chat-reply-send:disabled { opacity: 0.5; cursor: default; }
 .board-opening-fit .react-flow__viewport { opacity: 0; visibility: hidden; pointer-events: none; }
+.canvas :is(.react-flow__controls, .react-flow__minimap) {
+  border-radius: 8px; box-shadow: 0 2px 8px #2632471a;
+}
 .canvas .react-flow__controls {
-  gap: 2px; padding: 3px; border: 1px solid var(--chrome-border); border-radius: 8px;
-  background: var(--chrome-surface); box-shadow: 0 2px 8px #2632471a;
+  gap: 2px; padding: 3px; border: 1px solid var(--chrome-border); background: var(--chrome-surface);
 }
 .canvas .react-flow__controls-button {
   box-sizing: border-box; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--chrome-radius);
@@ -275,6 +277,11 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 }
 .canvas .react-flow__controls-button[aria-pressed="true"]:not(:disabled):hover { background: #dce9ff; }
 .canvas .react-flow__controls-button:not(:is(.react-flow__controls-fitview, .react-flow__controls-interactive)) svg { fill: none; }
+.canvas .react-flow__minimap {
+  --xy-minimap-background-color: var(--chrome-surface);
+  --xy-minimap-mask-background-color: rgba(231, 236, 245, 0.28);
+  overflow: hidden; outline: 1px solid var(--chrome-border); outline-offset: -1px;
+}
 .minimap-resize { position: absolute; z-index: 10; width: 14px; height: 14px; cursor: nwse-resize; touch-action: none; }
 .minimap-resize::before { content: ''; position: absolute; left: 7px; top: 7px; width: 7px; height: 7px; border-left: 2px solid #ddd; border-top: 2px solid #ddd; }
 .cell-menu {
@@ -328,7 +335,7 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 .lane.color-white, .swatch.color-white { --lane-rgb: 255, 255, 255; }
 .lane.color-black, .swatch.color-black { --lane-rgb: 0, 0, 0; }
 .lane[class*="color-"]:not(.color-none) {
-  background-image: linear-gradient(rgba(var(--lane-rgb), 0.18), rgba(var(--lane-rgb), 0.18));
+  background-image: linear-gradient(rgba(var(--lane-rgb), 0.10), rgba(var(--lane-rgb), 0.10));
 }
 .lane.low-zoom { background: transparent; border-top-color: transparent; }
 .lane.low-zoom[class*="color-"]:not(.color-none) { background-image: none; }
@@ -341,15 +348,17 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 }
 
 .sticky {
+  --card-shadow: 0 2px 6px rgba(38, 50, 71, 0.14);
   width: 160px; min-height: 132px; box-sizing: border-box; padding: 0;
   display: flex; flex-direction: column; background: #fff;
-  border: 1px solid rgba(0, 0, 0, 0.35); border-radius: 4px;
-  box-shadow: 2px 3px 5px rgba(0, 0, 0, 0.2); font-size: 13px;
+  border: 1px solid rgba(38, 50, 71, 0.28); border-radius: 6px;
+  box-shadow: var(--card-shadow); font-size: 13px;
 }
+.sticky.low-zoom { --card-shadow: 0 0 transparent; }
 .sticky.selected { outline: 2px solid #1a73e8; }
 .sticky.copy-origin-selected {
   outline: 4px solid #ff9800; outline-offset: 3px;
-  box-shadow: 0 0 0 5px rgba(255, 152, 0, 0.28), 2px 3px 5px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 0 0 5px rgba(255, 152, 0, 0.28), var(--card-shadow);
 }
 .sticky.copy { border-style: dashed; opacity: 0.75; }
 .sticky-header .copy-mark {
@@ -364,7 +373,7 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 .sticky.event { --kind-color: var(--event); }
 .sticky .sticky-header {
   display: flex; align-items: center; gap: 6px; min-height: 26px; box-sizing: border-box;
-  background: var(--kind-color); border-bottom: 1px solid rgba(0, 0, 0, 0.25); border-radius: 3px 3px 0 0;
+  background: var(--kind-color); border-bottom: 1px solid rgba(38, 50, 71, 0.18); border-radius: 5px 5px 0 0;
   padding: 4px 8px; font-size: 12px; font-weight: 700; color: rgba(0, 0, 0, 0.8);
 }
 .sticky.screen.low-zoom .sticky-header { background: #fff; }
@@ -378,11 +387,11 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
   font: inherit; font-weight: 600; line-height: 16px; color: inherit; background: #fff;
   outline: 1px solid rgba(0, 0, 0, 0.45); outline-offset: 2px; /* no layout space */
 }
-.sticky .sticky-body { flex: 1; background: #fff; border-radius: 0 0 3px 3px; padding: 6px 8px 8px; }
+.sticky .sticky-body { flex: 1; background: #fff; border-radius: 0 0 5px 5px; padding: 6px 8px 8px; }
 .sticky.compact .sticky-body { display: none; }
 .sticky.compact .sticky-header {
   position: relative; flex: 1; justify-content: center; padding: 4px 20px;
-  border-bottom: 0; border-radius: 3px; text-align: center; font-size: 22px;
+  border-bottom: 0; border-radius: 5px; text-align: center; font-size: 22px;
 }
 .sticky.screen.compact .sticky-header { background: #fff; }
 .sticky.compact .sticky-header .title { justify-content: center; white-space: normal; line-height: 26px; }
@@ -406,7 +415,7 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 /* Border covers the area below the 40px header only. */
 .slice::after {
   content: ''; position: absolute; top: 40px; right: 0; bottom: 0; left: 0; pointer-events: none;
-  box-sizing: border-box; border-right: 2px dashed #8a7fc9;
+  box-sizing: border-box; border-right: 2px dashed rgba(138, 127, 201, 0.5);
 }
 .slice.last::after { border-right: 0; }
 /* A Flow end slice has a red right border, also when it is the last slice. */
@@ -615,7 +624,7 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 /* Notes: a fixed 280x200 card showing rendered Markdown; vertical scrolling only. */
 .sticky.notes {
   width: 280px; height: 200px; min-height: 0; padding: 3px 10px 6px; gap: 4px; overflow: hidden;
-  background: #fff; border-radius: 4px; /* border and shadow come from .sticky */
+  background: #fff;
 }
 .notes-head {
   display: flex; align-items: center; gap: 6px;
@@ -666,7 +675,7 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 /* Scenarios: a fixed 280x200 card, not a sticky; it has no header bar or handles. */
 .sticky.scenarios {
   width: 280px; height: 200px; min-height: 0; padding: 3px 4px 0; gap: 4px; overflow: hidden;
-  background: #f8f9fb; border-radius: 4px; /* border and shadow come from .sticky */
+  background: #f8f9fb;
 }
 .sticky.notes.low-zoom > *,
 .sticky.scenarios.low-zoom > * { display: none; }
@@ -1217,18 +1226,18 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 .cockpit-slices { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .cockpit-slice {
   position: relative; display: flex; flex-direction: column; gap: 4px; width: 180px; max-width: 100%; box-sizing: border-box; padding: 8px;
-  border: 1px solid #ccd; border-left-width: 6px; border-radius: 4px; background: #f6f6f8; font-size: 12px;
+  border: 1px solid var(--chrome-border); border-radius: 6px; background: var(--chrome-surface); font-size: 12px;
 }
-.cockpit-slice.informational { border-color: #68778a; background: #edf0f4; cursor: default; }
-.cockpit-slice.queued { border-color: #bc8500; background: #fff6df; }
-.cockpit-slice.running { border-color: #1a73e8; background: #e3eeff; }
-.cockpit-slice.done { border-color: #169143; background: #e3f5e9; }
-.cockpit-slice.failed { border-color: #c62828; background: #fde7e7; }
-.cockpit-slice.changed { border-color: #7b1fa2; background: #f3e5f5; }
+.cockpit-slice.informational { background: var(--chrome-subtle); }
 .cockpit-slice-name { display: flex; align-items: center; gap: 4px; font-size: 13px; overflow-wrap: anywhere; }
 .cockpit-agent { display: flex; flex: none; }
 .cockpit-agent svg { width: 20px; height: 20px; }
-.cockpit-slice-status { color: #556; }
+.cockpit-slice-status { color: var(--chrome-muted); }
+.cockpit-slice.queued .cockpit-slice-status { color: #785000; }
+.cockpit-slice.running .cockpit-slice-status { color: var(--chrome-active-ink); }
+.cockpit-slice.done .cockpit-slice-status { color: #17663c; }
+.cockpit-slice.failed .cockpit-slice-status { color: #b71c1c; }
+.cockpit-slice.changed .cockpit-slice-status { color: #7b1fa2; }
 .cockpit-slice.has-warning .cockpit-slice-name { padding-right: 22px; }
 .cockpit-slice.has-log .cockpit-slice-name { padding-right: 26px; }
 .cockpit-slice.has-log.has-warning .cockpit-slice-name { padding-right: 50px; }
@@ -1246,7 +1255,8 @@ button.chat-target > span { overflow: hidden; text-overflow: ellipsis; }
 }
 .cockpit-slice-actions button:disabled { cursor: default; opacity: 0.5; }
 .cockpit-slice { cursor: pointer; user-select: none; }
-.cockpit-slice.selected { outline: 2px solid #1a73e8; outline-offset: 1px; }
+.cockpit-slice.informational { cursor: default; }
+.cockpit-slice.selected { background: var(--chrome-active); outline: 2px solid var(--chrome-focus); outline-offset: 1px; }
 .cockpit-bulk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 14px; border-bottom: 1px solid #ddd; font-size: 13px; }
 .cockpit-count { color: #556; }
 .cockpit-bulk button {

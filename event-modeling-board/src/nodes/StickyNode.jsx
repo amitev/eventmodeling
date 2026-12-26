@@ -312,7 +312,7 @@ export function StickyNode({ id, data, selected }) {
           )}
       </div>
     <div
-      className={`sticky ${data.kind} ${isCopy ? 'copy' : ''} ${selected ? 'selected' : ''}${compact ? ' compact' : ''}${lowZoom && isScreen ? ' low-zoom' : ''}${isOriginalOfSelectedCopy ? ' copy-origin-selected' : ''}${zoomable ? ' zoomable' : ''}${zoomable && grown ? ' grown' : ''}`}
+      className={`sticky ${data.kind} ${isCopy ? 'copy' : ''} ${selected ? 'selected' : ''}${compact ? ' compact' : ''}${lowZoom ? ' low-zoom' : ''}${isOriginalOfSelectedCopy ? ' copy-origin-selected' : ''}${zoomable ? ' zoomable' : ''}${zoomable && grown ? ' grown' : ''}`}
       onPointerEnter={zoomable ? startGrowing : undefined}
       onPointerLeave={zoomable ? stopGrowing : undefined}
       onPointerDown={zoomable ? stopGrowing : undefined}
