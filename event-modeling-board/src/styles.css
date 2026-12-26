@@ -12,12 +12,18 @@
 html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif; }
 .app { display: flex; flex-direction: column; height: 100%; }
 .toolbar {
-  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
-  border-bottom: 1px solid #ddd; background: #fff; flex-wrap: wrap;
+  display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+  border-bottom: 1px solid #e2e5ec; background: #fff; color: #263247; flex-wrap: wrap;
 }
+.toolbar-context, .toolbar-edit, .toolbar-workspace, .toolbar-panels, .toolbar-tools { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.toolbar-context { flex: none; }
+.toolbar-brand { font-size: 14px; letter-spacing: -0.3px; margin-right: 8px; white-space: nowrap; }
+.toolbar-edit { border-left: 1px solid #e2e5ec; padding-left: 12px; }
+.toolbar-workspace { flex: none; }
+.toolbar-agents { flex-basis: 0; }
 .toolbar button, .toolbar .context-filter {
-  box-sizing: border-box; height: 28px; border: 1px solid #999; border-radius: 4px;
-  background: #fff; font: 13px/1 system-ui, sans-serif;
+  box-sizing: border-box; height: 28px; border: 1px solid #d7dce5; border-radius: 4px;
+  background: #fff; color: inherit; font: 13px/1 system-ui, sans-serif;
 }
 .toolbar button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
@@ -25,6 +31,46 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 }
 .toolbar .history-button { width: 28px; padding: 0; }
 .toolbar .tasks-button { position: relative; width: 28px; padding: 0; }
+.toolbar .tasks-button.labeled { width: auto; padding: 0 8px; }
+.toolbar button:hover:not(:disabled) { background: #f2f5fa; border-color: #aab6c8; }
+.toolbar button:focus-visible, .toolbar select:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
+.toolbar button[aria-expanded="true"] { background: #eaf1ff; border-color: #9db8ed; color: #174ea6; }
+.toolbar .chapter-btn { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+.toolbar .chapter-btn:hover:not(:disabled) { background: #155fc0; border-color: #155fc0; }
+.toolbar-menu { position: relative; flex: none; }
+.toolbar .toolbar-menu-trigger { width: 28px; padding: 0; }
+.toolbar-popover {
+  position: absolute; z-index: 1200; top: calc(100% + 8px); right: 0;
+  width: 240px; max-width: calc(100vw - 32px); box-sizing: border-box;
+  background: #fff; border: 1px solid #d7dce5; border-radius: 8px;
+  box-shadow: 0 8px 24px #26324726; padding: 6px;
+}
+.toolbar-context .toolbar-popover { left: 0; right: auto; }
+.toolbar-popover:focus { outline: none; }
+.toolbar-popover-title { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 6px 8px; font-size: 13px; }
+.toolbar .toolbar-popover-title .dialog-close { position: static; width: 24px; height: 24px; padding: 0; border: 0; }
+.toolbar-menu-actions { display: flex; flex-direction: column; gap: 2px; }
+.toolbar .toolbar-menu-actions > button { width: 100%; height: 34px; padding: 0 8px; justify-content: flex-start; border-color: transparent; }
+.toolbar .toolbar-menu-actions > .danger { color: #b42318; border-top-color: #e2e5ec; border-radius: 0 0 4px 4px; margin-top: 4px; }
+@media (max-width: 1100px) {
+  .toolbar { gap: 8px; }
+  .toolbar-workspace { margin-left: auto; }
+}
+@media (max-width: 760px) {
+  .toolbar { padding: 8px; }
+  .toolbar-brand { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+  .toolbar-context .context-filter { max-width: 140px; }
+  .toolbar-context .toolbar-popover { left: auto; right: 0; }
+  .toolbar-workspace { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
+}
+@media (max-width: 480px) {
+  .toolbar-context { max-width: 100%; }
+  .toolbar-brand { min-width: 0; max-width: 100px; margin-right: 0; }
+  .toolbar-context .context-filter { min-width: 0; max-width: 110px; }
+  .toolbar-workspace { position: relative; justify-content: flex-start; }
+  .toolbar-tools .toolbar-menu { position: static; }
+  .toolbar-tools .toolbar-popover { left: 0; right: auto; }
+}
 .task-count {
   position: absolute; top: -5px; right: -5px; box-sizing: border-box;
   min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px;
@@ -1151,6 +1197,7 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 /* The overview (R1f): read-only and high-level. No toolbar commands, slice borders and titles,
    lane buttons, Chapter handle, element toolbars or card buttons; lanes keep their names. */
 .app.overview .toolbar > :not(.keep) { display: none; }
+.app.overview .toolbar .edit-action, .app.overview .toolbar-edit { display: none; }
 .toolbar .hotkeys-btn.pressed { background: #1a73e8; border-color: #1a73e8; color: #fff; }
 .app.overview .slice { background: none; }
 .app.overview .slice::after, .app.overview .slice-header, .app.overview .slice-handle { display: none; }
@@ -1200,7 +1247,6 @@ html, body, #root { height: 100%; margin: 0; font-family: system-ui, sans-serif;
 .react-flow__handle.chapter-port.react-flow__handle-left { left: -2px; }
 .react-flow__handle.chapter-port.react-flow__handle-right { right: -2px; }
 .react-flow__handle.slice-port { bottom: -2px; pointer-events: auto; }
-.chip.chapter-btn { background: #d6d6e0 !important; }
 .toolbar .context-info.has-info { background: #2b6cb0; color: #fff; }
 
 .react-flow__node.edge-hover-muted,

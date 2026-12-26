@@ -68,6 +68,7 @@ import { clampDockWidth } from './dialogs/DockPanel.jsx';
 import { ElementInfoPanel } from './dialogs/ElementInfoPanel.jsx';
 import { AgentCockpit } from './dialogs/AgentCockpit.jsx';
 import { SettingsDialog } from './dialogs/SettingsDialog.jsx';
+import { ToolbarMenu } from './dialogs/ToolbarMenu.jsx';
 import { useBoardSettings } from './state/settings.js';
 import { cleanName } from './model/names.js';
 import { readSketch } from './model/sketch.js';
@@ -517,6 +518,8 @@ function Board() {
   const [buildQueueOpen, setBuildQueueOpen] = useState(false);
   const [settings, updateSettings] = useBoardSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [toolbarMenu, setToolbarMenu] = useState(null);
+  const closeToolbarMenu = useCallback(() => setToolbarMenu(null), []);
   const settingsButtonRef = useRef(null);
   const fieldWarningSlices = useMemo(() => {
     if (!buildQueueOpen) return new Set();
@@ -552,7 +555,7 @@ function Board() {
   // The search box (R1e): whether it is open, and a counter that refocuses it on Ctrl+F.
   const [search, setSearch] = useState({ open: false, tick: 0, copyCell: null });
   const modalOpen = useRef(false);
-  modalOpen.current = scenarioOpen.current || helpOpen || !!cellMenu || !!modelingTarget;
+  modalOpen.current = scenarioOpen.current || helpOpen || !!cellMenu || !!modelingTarget || !!toolbarMenu;
   useEffect(() => {
     const onKey = (e) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'f') return;
@@ -837,7 +840,7 @@ function Board() {
     [setNodes, setEdges]
   );
   const historyBlocked = useRef(false); // no undo or redo behind a popup or in the overview
-  historyBlocked.current = scenarioOpen.current || overview || !!cellMenu;
+  historyBlocked.current = scenarioOpen.current || overview || !!cellMenu || !!toolbarMenu;
   const { hist, undo, redo, api: historyApi, markSilent, gesture, settled } = useHistory({
     nodes,
     edges,
@@ -1775,7 +1778,7 @@ function Board() {
   };
 
   cellKeys.current = (e) => {
-    if (cellMenu || modelingTarget || infoId || businessRulesId || helpOpen || scenarioEdit || fieldsId || htmlId || scenariosViewId || movieId) return;
+    if (toolbarMenu || cellMenu || modelingTarget || infoId || businessRulesId || helpOpen || scenarioEdit || fieldsId || htmlId || scenariosViewId || movieId) return;
     const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
     if (step && !selectedCell && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey &&
         !contextInfoId && !globalInfoOpen && !tasksOpen && !buildQueueOpen && !search.open &&
@@ -2137,31 +2140,10 @@ function Board() {
   return (
     <div className={`app${overview ? ' overview' : ''}`}>
       <header ref={headerRef} className="toolbar">
-        <strong className="keep">Event Modeling Board</strong>
-        <button className="history-button" onClick={undo} disabled={!hist.undo} title="Undo (Ctrl+Z)" aria-label="Undo">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M6 3L2 7l4 4M2 7h7a4 4 0 0 1 4 4v2" />
-          </svg>
-        </button>
-        <button className="history-button" onClick={redo} disabled={!hist.redo} title="Redo (Ctrl+Y)" aria-label="Redo">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M10 3l4 4-4 4M14 7H7a4 4 0 0 0-4 4v2" />
-          </svg>
-        </button>
-        <button
-          className={`hotkeys-btn search-btn global-info`}
-          onClick={() => setGlobalInfoOpen(true)}
-          title="Global info"
-          aria-label="Global info"
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <circle cx="8" cy="8" r="6.5" />
-            <ellipse cx="8" cy="8" rx="2.8" ry="6.5" />
-            <path d="M1.5 8h13" />
-          </svg>
-        </button>
+        <div className="toolbar-context keep" role="group" aria-label="Board and Context">
+        <strong className="toolbar-brand" title="Event Modeling Board">Event Modeling Board</strong>
         <select
-          className="context-filter keep"
+          className="context-filter"
           value={filterId}
           onChange={(e) =>
             e.target.value === NEW_CONTEXT ? addContext() : setContextFilter(e.target.value)
@@ -2177,8 +2159,14 @@ function Board() {
           ))}
           <option value={NEW_CONTEXT}>+ New context...</option>
         </select>
+        <ToolbarMenu
+          label="Context actions"
+          open={toolbarMenu === 'context'}
+          onToggle={() => setToolbarMenu((open) => open === 'context' ? null : 'context')}
+          onClose={closeToolbarMenu}
+        >
         <button
-          className="hotkeys-btn search-btn"
+          className="edit-action"
           onClick={() => openModelingTask({ type: 'context', contextId: filterId })}
           disabled={!filterId}
           title={filterId
@@ -2187,9 +2175,10 @@ function Board() {
           aria-label="Agent Task for the selected Context"
         >
           <AgentTaskIcon />
+          Agent Task
         </button>
         <button
-          className="hotkeys-btn search-btn"
+          className="edit-action"
           onClick={() => renameContext(filterId)}
           disabled={!filterId}
           title={filterId ? 'Rename the selected context' : 'Rename the selected context (choose a context first)'}
@@ -2198,9 +2187,10 @@ function Board() {
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
             <path d="M2 14l.8-3.2L11 2.6l2.4 2.4-8.2 8.2L2 14zM9.6 4l2.4 2.4" />
           </svg>
+          Rename context
         </button>
         <button
-          className={`hotkeys-btn search-btn context-info${contexts.some((c) => c.id === filterId && c.info) ? ' has-info' : ''}`}
+          className={`context-info${contexts.some((c) => c.id === filterId && c.info) ? ' has-info' : ''}`}
           onClick={() => setContextInfoId(filterId)}
           disabled={!filterId}
           title={filterId ? 'Info of the selected context' : 'Info of the selected context (choose a context first)'}
@@ -2211,9 +2201,10 @@ function Board() {
             <path d="M8 7.2V11.5" />
             <circle cx="8" cy="4.8" r="0.4" />
           </svg>
+          Context info
         </button>
         <button
-          className="hotkeys-btn search-btn"
+          className="edit-action danger"
           onClick={() => removeContext(filterId)}
           disabled={!filterId || filterId === contexts[0]?.id}
           title={
@@ -2226,19 +2217,36 @@ function Board() {
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
             <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4" />
           </svg>
+          Delete context
         </button>
-        <button className="chip chapter-btn" onClick={addChapter} title="Add a new Chapter">
+        </ToolbarMenu>
+        </div>
+        <div className="toolbar-edit keep" role="group" aria-label="Editing">
+        <button className="history-button edit-action" onClick={undo} disabled={!hist.undo} title="Undo (Ctrl+Z)" aria-label="Undo">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 3L2 7l4 4M2 7h7a4 4 0 0 1 4 4v2" />
+          </svg>
+        </button>
+        <button className="history-button edit-action" onClick={redo} disabled={!hist.redo} title="Redo (Ctrl+Y)" aria-label="Redo">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10 3l4 4-4 4M14 7H7a4 4 0 0 0-4 4v2" />
+          </svg>
+        </button>
+        <button className="chip chapter-btn edit-action" onClick={addChapter} title="Add a new Chapter">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
             <path d="M8 3v10M3 8h10" />
           </svg>
           Chapter
         </button>
-        <div className="spacer keep">
+        </div>
+        <div className="spacer toolbar-agents keep">
           <AgentIcons agents={agents} onStop={removeAgent} />
         </div>
+        <div className="toolbar-workspace keep" role="group" aria-label="Workspace">
+        <div className="toolbar-panels" role="group" aria-label="Panels">
         <button
           ref={tasksButtonRef}
-          className="tasks-button keep"
+          className="tasks-button labeled"
           onClick={() => setTasksOpen((open) => !open)}
           title={`Human Tasks (${openTaskCount} open)`}
           aria-label={`Human Tasks (${openTaskCount} open)`}
@@ -2248,11 +2256,12 @@ function Board() {
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
             <path d="M1.5 4l1.5 1.5L5.5 2.5M7 4h7M1.5 10l1.5 1.5L5.5 8.5M7 10h7M7 14h7" />
           </svg>
+          Tasks
           {openTaskCount > 0 && <span className="task-count" aria-hidden="true">{openTaskCount}</span>}
         </button>
         <button
           ref={buildQueueButtonRef}
-          className="tasks-button keep"
+          className="tasks-button labeled"
           onClick={() => setBuildQueueOpen((open) => !open)}
           title={`Agent cockpit (${activeBuilds} active) (Shift+C)`}
           aria-label={`Agent cockpit (${activeBuilds} active)`}
@@ -2268,10 +2277,11 @@ function Board() {
             <path d="M8 11.5l2-2.3" />
             <circle cx="8" cy="11.5" r="0.5" fill="currentColor" />
           </svg>
+          Cockpit
           {activeBuilds > 0 && <span className="task-count" aria-hidden="true">{activeBuilds}</span>}
         </button>
         <button
-          className="tasks-button keep"
+          className="tasks-button labeled"
           onClick={() => {
             if (dockInfoElement) {
               setDismissedInfoId(dockInfoElement.id);
@@ -2285,11 +2295,14 @@ function Board() {
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
             <path d="M2.5 2.5h11v8h-6l-3.5 3v-3H2.5z" />
           </svg>
+          Chat
           <span className="task-counts" aria-hidden="true">
             {waitingModelingTasks > 0 && <span className="task-count waiting">{waitingModelingTasks}</span>}
             {activeModelingTasks > 0 && <span className="task-count">{activeModelingTasks}</span>}
           </span>
         </button>
+        </div>
+        <div className="toolbar-tools" role="group" aria-label="View and options">
         <button
           className={`hotkeys-btn keep${overview ? ' pressed' : ''}`}
           onClick={() => setOverview((v) => !v)}
@@ -2313,9 +2326,28 @@ function Board() {
             <path d="M10 10L14.5 14.5" />
           </svg>
         </button>
+        <ToolbarMenu
+          label="Board menu"
+          open={toolbarMenu === 'board'}
+          onToggle={() => setToolbarMenu((open) => open === 'board' ? null : 'board')}
+          onClose={closeToolbarMenu}
+        >
+        <button
+          className="global-info"
+          onClick={() => setGlobalInfoOpen(true)}
+          title="Global info"
+          aria-label="Global info"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.5" />
+            <ellipse cx="8" cy="8" rx="2.8" ry="6.5" />
+            <path d="M1.5 8h13" />
+          </svg>
+          Global info
+        </button>
         <button
           ref={settingsButtonRef}
-          className={`hotkeys-btn keep${settingsOpen ? ' pressed' : ''}`}
+          className={settingsOpen ? 'pressed' : undefined}
           onClick={() => setSettingsOpen((open) => !open)}
           title="Settings"
           aria-label="Settings"
@@ -2327,13 +2359,16 @@ function Board() {
             <circle cx="10.75" cy="4.5" r="1.75" />
             <circle cx="5.25" cy="11.5" r="1.75" />
           </svg>
+          Settings
         </button>
-        <button className="hotkeys-btn keep" onClick={() => setHelpOpen(true)} title="Hotkeys" aria-label="Hotkeys">
+        <button onClick={() => setHelpOpen(true)} title="Hotkeys" aria-label="Hotkeys">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
             <rect x="1" y="3" width="14" height="10" rx="1.5" />
             <path d="M4 6h.01M6.7 6h.01M9.3 6h.01M12 6h.01M4 8.5h.01M6.7 8.5h.01M9.3 8.5h.01M12 8.5h.01M5 11h6" />
           </svg>
+          Hotkeys
         </button>
+        </ToolbarMenu>
         <button
           className={`hotkeys-btn keep${fullscreen ? ' pressed' : ''}`}
           onClick={toggleFullscreen}
@@ -2352,6 +2387,8 @@ function Board() {
             )}
           </svg>
         </button>
+        </div>
+        </div>
       </header>
       <div className="app-body">
       <div

@@ -1,5 +1,19 @@
-TODO:
-- Generate Java + Axon and to see the dependencies
+!!TODO
+Business rules:
+"so business rules are the general rules that apply - plain text - the given when thens are examples for those rules. And they re always validated against each other.
+ Add a business rule, you´ll  see  what scenarios are missing, add a spec, you´ll see which business rules are missing."
+
+Scenarios:
+Scenario coverage SKILL - the agent should check the coverage of scenarios against the business rules
+
+"this is how I work - talking to business people, we come up with all the rules. Not using GWTs at all. Then we calculate the coverage, adding what´s missing, agreeing on the validity of the examples.
+Then we add the "I wonder what  would happen if scenarios" one after the other - in this case "I wonder what would happen if the user had 3 items, removed one and then adds another one?"
+
+Examples should include ONLY the relevant data
+Tabular view of scenarios for easier navigation?
+
+
+
 
 SKILLs
 - walkthrough skill?
@@ -28,11 +42,6 @@ Slices
 Elements
 - Automatic name from previous element - too hard to do correctly.?
 
-Screens
-
-
-Common
-
 
 Export
 - Generate spec document
@@ -56,8 +65,6 @@ Guardrails
 
 API
 - load slice should include context and chapter info
-
-Agent reconnect every 5 seconds instead of 10
 
 Agent tasks
 - Reply prompt should be much shorter (if any at all) as everything is already in the context
