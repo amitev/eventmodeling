@@ -110,6 +110,15 @@ import {
 import { nodeTypes } from './nodes/index.js';
 import { LOW_ZOOM_THRESHOLD, useBoardStore } from './state/flowStore.js';
 
+function cellBounds(lane, slice) {
+  return {
+    x: slice.internals.positionAbsolute.x,
+    y: lane.internals.positionAbsolute.y,
+    width: slice.data.width,
+    height: lane.data.height,
+  };
+}
+
 // Draws the border of the selected Cell above everything else. It is positioned from the
 // canvas transform, so it follows panning, zooming and moving the Chapter.
 function CellHighlight({ cell }) {
@@ -120,12 +129,8 @@ function CellHighlight({ cell }) {
     const slice = s.nodeLookup.get(cell.sliceId);
     if (!lane || !slice) return null; // the lane or slice was removed
     const [tx, ty, zoom] = s.transform;
-    return [
-      slice.internals.positionAbsolute.x * zoom + tx,
-      lane.internals.positionAbsolute.y * zoom + ty,
-      slice.data.width * zoom,
-      lane.data.height * zoom,
-    ].join(',');
+    const { x, y, width, height } = cellBounds(lane, slice);
+    return [x * zoom + tx, y * zoom + ty, width * zoom, height * zoom].join(',');
   });
   if (!box || !host) return null;
   const [left, top, width, height] = box.split(',').map(Number);
@@ -133,27 +138,27 @@ function CellHighlight({ cell }) {
   return createPortal(<div className="cell-highlight" style={{ left, top, width, height }} />, host);
 }
 
-function ZoomControlButtons() {
+function ZoomControlButtons({ getSelectionBounds }) {
   const zoom = useBoardStore((s) => s.transform[2]);
-  const { zoomIn: flowZoomIn, zoomOut: flowZoomOut, zoomTo } = useReactFlow();
+  const { getZoom, setCenter, zoomTo } = useReactFlow();
   const percentage = Math.round(zoom * 100);
-  const zoomIn = () => {
-    if (zoom < 0.2) {
-      zoomTo(zoom < 0.15 ? 0.15 : 0.2);
-      return;
+  const zoomAt = (target) => {
+    const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, target));
+    const bounds = getSelectionBounds();
+    if (bounds) {
+      setCenter(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { zoom: next });
+    } else {
+      zoomTo(next);
     }
-    flowZoomIn();
+  };
+  const zoomIn = () => {
+    const current = getZoom();
+    zoomAt(current < 0.2 ? (current < 0.15 ? 0.15 : 0.2) : current * 1.2);
   };
   const zoomOut = () => {
-    if (zoom <= 0.2) {
-      zoomTo(zoom > 0.15 ? 0.15 : MIN_ZOOM);
-      return;
-    }
-    if (zoom / 1.2 < 0.2 - 1e-9) {
-      zoomTo(0.15);
-      return;
-    }
-    flowZoomOut();
+    const current = getZoom();
+    const next = current / 1.2;
+    zoomAt(current <= 0.15 ? MIN_ZOOM : (current <= 0.2 || next < 0.2 - 1e-9 ? 0.15 : next));
   };
 
   return <>
@@ -189,6 +194,7 @@ const AGENT_CHAT_KEY = 'event-model-board-agent-chat';
 const DEFAULT_AGENT_CHAT = { open: false, side: 'right', width: 420 };
 const NEW_CONTEXT = '__new-context__';
 const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 2.88;
 
 function loadAgentChat() {
   try {
@@ -311,17 +317,20 @@ function Board() {
       // ignore unavailable storage
     }
   }, [contextFilter]);
-  const { screenToFlowPosition, getNodes, getEdges, getViewport, setViewport, setCenter, getZoom, fitBounds, getNodesBounds } = useReactFlow();
+  const { screenToFlowPosition, getNodes, getInternalNode, getEdges, getViewport, setViewport, setCenter, getZoom, fitBounds, getNodesBounds } = useReactFlow();
   // Fit view: the shown Chapters with their title and handle, which stand above a Chapter's own
   // box (R1.20), so they are not cut off.
+  const fitChapters = useCallback((chapters, duration) => {
+    const b = getNodesBounds(chapters);
+    return fitBounds({ x: b.x, y: b.y - CHAPTER_TITLE_RISE, width: b.width, height: b.height + CHAPTER_TITLE_RISE }, { padding: 0.04, duration });
+  }, [getNodesBounds, fitBounds]);
   const fitBoard = useCallback(
     (duration = 0) => {
       const shown = getNodes().filter((n) => n.type === 'chapter' && !n.hidden);
       if (!shown.length) return;
-      const b = getNodesBounds(shown);
-      return fitBounds({ x: b.x, y: b.y - CHAPTER_TITLE_RISE, width: b.width, height: b.height + CHAPTER_TITLE_RISE }, { padding: 0.04, duration });
+      return fitChapters(shown, duration);
     },
-    [getNodes, getNodesBounds, fitBounds]
+    [getNodes, fitChapters]
   );
   // The board opens fitted, once its Chapters are measured (R1.2).
   const nodesInitialized = useNodesInitialized();
@@ -468,8 +477,9 @@ function Board() {
     }
   }, [elementInfoEnabled]);
   const selectedInfoNodes = displayNodes.filter((node) => node.selected);
+  const selectedVisibleEdges = displayEdges.filter((edge) => edge.selected && !edge.hidden);
   const selectedInfoElement = selectedInfoNodes.length === 1 && selectedInfoNodes[0].type === 'sticky' &&
-    !selectedInfoNodes[0].hidden && !displayEdges.some((edge) => edge.selected)
+    !selectedInfoNodes[0].hidden && !selectedVisibleEdges.length
     ? selectedInfoNodes[0] : null;
   // A slice selected by its header (not a Cell): its info shows in the dock.
   const [headerSliceId, setHeaderSliceId] = useState(null);
@@ -478,6 +488,21 @@ function Board() {
   }, [selectedCell, selectedInfoNodes.length]);
   const headerSlice = headerSliceId
     ? displayNodes.find((node) => node.id === headerSliceId && node.type === 'slice' && !node.hidden) ?? null : null;
+  const getSelectionBounds = () => {
+    if (selectedInfoNodes.length || selectedVisibleEdges.length) {
+      const ids = new Set(selectedInfoNodes.map((node) => node.id));
+      for (const { source, target } of selectedVisibleEdges) {
+        ids.add(source);
+        ids.add(target);
+      }
+      return getNodesBounds([...ids]);
+    }
+    if (headerSlice) return getNodesBounds([headerSlice]);
+    if (!selectedCell) return null;
+    const lane = getInternalNode(selectedCell.laneId);
+    const slice = getInternalNode(selectedCell.sliceId);
+    return lane && slice && !lane.hidden && !slice.hidden ? cellBounds(lane, slice) : null;
+  };
   const dockSource = selectedInfoElement ?? headerSlice;
   const [dismissedInfoId, setDismissedInfoId] = useState(null);
   useEffect(() => setDismissedInfoId(null), [dockSource?.id]);
@@ -1297,11 +1322,7 @@ function Board() {
     setTasksOpen(false);
     setSelectedCell(null);
     setActiveId(id);
-    const bounds = getNodesBounds([chapter]);
-    fitBounds({
-      x: bounds.x, y: bounds.y - CHAPTER_TITLE_RISE,
-      width: bounds.width, height: bounds.height + CHAPTER_TITLE_RISE,
-    }, { padding: 0.04, duration: 400 });
+    fitChapters([chapter], 400);
   };
 
   // Moves the view to the target of an Agent Chat task (R15.23). Context scope has no board target.
@@ -1320,10 +1341,8 @@ function Board() {
     setActiveId(scope.chapterId);
     if (scope.type === 'cell') chooseCell({ chapterId: scope.chapterId, sliceId: scope.sliceId, laneId: scope.laneId });
     else setSelectedCell(null);
-    const bounds = getNodesBounds([node]);
-    const rise = node.type === 'chapter' ? CHAPTER_TITLE_RISE : 0;
-    fitBounds({ x: bounds.x, y: bounds.y - rise, width: bounds.width, height: bounds.height + rise },
-      { padding: node.type === 'chapter' ? 0.04 : 0.2, duration: 400 });
+    if (node.type === 'chapter') fitChapters([node], 400);
+    else fitBounds(getNodesBounds([node]), { padding: 0.2, duration: 400 });
   };
 
   // The context hands out these actions through `latest`, so its value does not change with every
@@ -2503,7 +2522,7 @@ function Board() {
           edgesReconnectable={!overview}
           defaultViewport={{ x: 20, y: 40, zoom: 0.6 }}
           minZoom={MIN_ZOOM}
-          maxZoom={2.88}
+          maxZoom={MAX_ZOOM}
           ariaLabelConfig={{ 'controls.fitView.ariaLabel': 'Fit view (Shift+F)' }}
           snapToGrid
           autoPanOnNodeDrag={false}
@@ -2515,7 +2534,18 @@ function Board() {
           <CellHighlight cell={overview ? null : selectedCell} />
           <Background gap={20} />
           <Controls showZoom={false} onFitView={fitBoard}>
-            <ZoomControlButtons />
+            <ZoomControlButtons getSelectionBounds={getSelectionBounds} />
+            <ControlButton
+              title="Fit chapter"
+              aria-label="Fit chapter"
+              disabled={!active}
+              onClick={() => fitChapters([active], 200)}
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+                <path d="M2 6h12M5.5 6v7M10.5 6v7" />
+              </svg>
+            </ControlButton>
             <ControlButton
               className="screen-hover-zoom-toggle"
               title={screenHoverZoom ? 'Disable Screen hover zoom' : 'Enable Screen hover zoom'}

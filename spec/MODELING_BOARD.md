@@ -66,6 +66,9 @@ Business requirements agreed so far. They describe behaviour, not implementation
 
 - **R1.23** With no Cell, node or arrow selected, unmodified arrow keys pan the view 100 board pixels in their direction, with a minimum of 100 screen pixels per press. Works in high level view. Ignore while typing or while a popup or search is open. Holding a key repeats. No selection, model change or undo step.
 - **R1.24** The minimap resizes by dragging a handle at its top-left corner. Size 100–800px per side, default 200×150. Kept in `localStorage` (`event-model-board-minimap-size`), not in the board.
+- **R1.25** **Fit chapter** uses R1.20 framing for the active visible Chapter (R1a.4), or the first visible Chapter if none is active. Disabled when no Chapter is visible.
+- **R1.26** The zoom buttons center visible selected nodes and arrow endpoints at the next zoom level. If none, use the selected slice header or Cell bounds. With no target, zoom around the viewport center. Keep wheel, pinch and zoom steps unchanged. Zoom does not change selection, the model or undo history.
+- **R1.27** The minimap stays visible; no hide/show control.
 
 ## 1a. Multiple Chapters
 
