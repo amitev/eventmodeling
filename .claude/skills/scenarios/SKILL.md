@@ -55,7 +55,7 @@ Reuse the slice's existing `SPECIFICATIONS` element; read its `businessRules` an
 ### Example data
 
 Read each referenced element's `fields`, including the Query's selected Read Model:
-- Exact field-name keys only; board drops unknown keys on Save. `object` → nested object; `list: true` → list of values/objects.
+- Include only fields relevant to that scenario, not every available field. Use exact field-name keys; board drops unknown keys on Save. `object` → nested object; `list: true` → list of values/objects.
 - Booleans: `true`/`false`; **all other scalar types text**, including numbers, dates and UUIDs (`"3"`, `"19.99"`, `"2026-11-05"`).
 - Keep shared Command/output Event values identical; match State Change Given ids to When references and State Read Given values to Query inputs where relevant; generated ids/timestamps get plausible fixed values.
 - Omit empty text, `false`, empty lists (card hides them). `pii`: **obviously fake**, never real personal data.
